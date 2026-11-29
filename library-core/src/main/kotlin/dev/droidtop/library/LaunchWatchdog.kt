@@ -150,7 +150,7 @@ internal object LaunchWatchPolicy {
      * call) before the task list ([taskList]); null when neither can say. An Enginehost launch waiting on its own
      * question (the no-sandbox warning) is open, still launching, whatever the task list shows. Pure.
      */
-    fun listed(appSays: Boolean?, taskList: Boolean?): Boolean? = appSays ?: taskList
+    inline fun listed(appSays: Boolean?, taskList: () -> Boolean?): Boolean? = appSays ?: taskList()
 
     fun leftBeforePlaying(packageName: String, trouble: LaunchTrouble): Boolean =
         packageName == EngineHost.PACKAGE_NAME && trouble == LaunchTrouble.EXITED_AT_ONCE
@@ -470,7 +470,7 @@ object LaunchWatchdog {
         } else {
             null
         }
-        return LaunchWatchPolicy.listed(enginehost, snapshotListed(context, packageName))
+        return LaunchWatchPolicy.listed(enginehost) { snapshotListed(context, packageName) }
     }
 
     private suspend fun snapshotListed(context: Context, packageName: String): Boolean? {

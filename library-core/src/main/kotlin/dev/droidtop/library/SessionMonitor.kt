@@ -126,8 +126,10 @@ object SessionMonitor {
      */
     private suspend fun taskListed(app: Context, packageName: String): Boolean? {
         val appSays = if (packageName == EngineHost.PACKAGE_NAME) EnginehostCapabilities.holdsTask(app) else null
-        if (!TaskManager.privileges().shell) return appSays
-        val snapshot = TaskManager.snapshotWithin(app, maxAgeMs = 2_000L)
-        return LaunchWatchPolicy.listed(appSays, if (snapshot.fidelity == Fidelity.EXACT) snapshot.apps.any { it.packageName == packageName } else null)
+        return LaunchWatchPolicy.listed(appSays) {
+            if (!TaskManager.privileges().shell) return@listed null
+            val snapshot = TaskManager.snapshotWithin(app, maxAgeMs = 2_000L)
+            if (snapshot.fidelity == Fidelity.EXACT) snapshot.apps.any { it.packageName == packageName } else null
+        }
     }
 }
