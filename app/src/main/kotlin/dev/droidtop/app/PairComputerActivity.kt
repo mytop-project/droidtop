@@ -213,15 +213,17 @@ private fun PairScreen(
     val scope = rememberCoroutineScope()
     var address by rememberSaveable(handheld) { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
-    var connecting by remember { mutableStateOf<String?>(null) }
+    var connecting by remember { mutableStateOf(false) }
+    var connectionError by remember { mutableStateOf<String?>(null) }
     fun canSubmit(): Boolean =
-        AgentNative.available && connecting != "Pairing…" && address.isNotBlank() && typed.length == 6
+        AgentNative.available && !connecting && address.isNotBlank() && typed.length == 6
 
     fun submit() {
         if (!canSubmit() || state is PairState.Paired) return
         val requestedAddress = address
         val requestedCode = typed
-        connecting = "Pairing…"
+        connecting = true
+        connectionError = null
         scope.launch {
             // The computer paired with, or why not.
             val (paired, failure) = try {
@@ -243,7 +245,8 @@ private fun PairScreen(
             } catch (_: Exception) {
                 null to context.getString(R.string.pair_computer_retry)
             }
-            connecting = failure
+            connecting = false
+            connectionError = failure
             if (paired != null) state = PairState.Paired(paired)
         }
     }
@@ -317,7 +320,11 @@ private fun PairScreen(
             )
             OutlinedTextField(
                 value = address,
-                onValueChange = { address = it.trim() },
+                onValueChange = {
+                    address = it.trim()
+                    connectionError = null
+                },
+                enabled = !connecting,
                 label = { Text(stringResource(R.string.pair_computer_the_s_address_such_as, other)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 singleLine = true,
@@ -325,14 +332,21 @@ private fun PairScreen(
             )
             OutlinedTextField(
                 value = typed,
-                onValueChange = { typed = it.filter { c -> c in '0'..'9' }.take(6) },
+                onValueChange = {
+                    typed = it.filter { c -> c in '0'..'9' }.take(6)
+                    connectionError = null
+                },
+                enabled = !connecting,
                 label = { Text(stringResource(R.string.pair_computer_code)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            connecting?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (connecting) {
+                Text(stringResource(R.string.pair_computer_connecting), style = MaterialTheme.typography.bodyMedium)
+            }
+            connectionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             Button(
                 onClick = ::submit,
                 enabled = canSubmit(),
