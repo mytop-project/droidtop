@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.Build
 import android.util.Log
 import dev.droidtop.shared.sitecheck.SiteCheck
@@ -106,14 +107,14 @@ object WebViewProviders {
             return request.mode != WebSessionRequest.Mode.BROWSE && openLegacy(context, record, request, sites, onClosed, fallback)
         }
         Log.i(TAG, "${request.mode.name.lowercase()} for ${request.label} shown in ${record.manifest.label}")
-        main.postDelayed({
+        schedule(token, TAKE_MS) {
             if (withdrawUntaken(token)) {
                 BrowserSurfaceActivity.completed(token)
                 Log.w(TAG, "${record.manifest.label} did not take the page in ${TAKE_MS / 1000} s; showing it in droidtop's own view")
                 surfaceFallback()
             }
-        }, TAKE_MS)
-        main.postDelayed({ close(token, WebSessionResult(false, null, null)) }, TIMEOUT_MS)
+        }
+        schedule(token, TIMEOUT_MS) { cancel(token) }
         return true
     }
 
@@ -137,8 +138,8 @@ object WebViewProviders {
                 },
             )
         } else if (!start()) { pending.remove(token); return false }
-        main.postDelayed({ if (withdrawUntaken(token)) fallback() }, TAKE_MS)
-        main.postDelayed({ cancel(token) }, TIMEOUT_MS)
+        schedule(token, TAKE_MS) { if (withdrawUntaken(token)) fallback() }
+        schedule(token, TIMEOUT_MS) { cancel(token) }
         return true
     }
 
@@ -346,7 +347,16 @@ object WebViewProviders {
         }
     }
 
+    private fun schedule(token: String, delayMs: Long, action: () -> Unit) {
+        val asked = pending[token] ?: return
+        synchronized(asked) {
+            if (pending[token] !== asked) return
+            main.postAtTime(Runnable { action() }, asked, SystemClock.uptimeMillis() + delayMs)
+        }
+    }
+
     private fun release(asked: Pending) {
+        main.removeCallbacksAndMessages(asked)
         val cleanup = synchronized(asked) { asked.cleanup.also { asked.cleanup = null } }
         cleanup?.invoke()
     }
