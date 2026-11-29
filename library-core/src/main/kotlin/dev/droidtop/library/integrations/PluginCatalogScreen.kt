@@ -450,8 +450,15 @@ object PluginCatalogScreen {
                             value = toUpdate.toString(),
                             run = update@{ ctx, onStatus ->
                                 val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@update CATALOG_REMOVED
-                                PluginCatalog.updateAll(ctx, onStatus, only = source)
-                                    .also { summary -> lastBulk.update { it + (sourceId to PluginCatalog.BulkInstallResult(summary)) } }
+                                if (sourceId in installing.getAndUpdate { it + sourceId }) {
+                                    return@update "A catalog batch is already running."
+                                }
+                                try {
+                                    PluginCatalog.updateAll(ctx, onStatus, only = source)
+                                        .also { summary -> lastBulk.update { it + (sourceId to PluginCatalog.BulkInstallResult(summary)) } }
+                                } finally {
+                                    installing.update { it - sourceId }
+                                }
                             },
                         ),
                     )
