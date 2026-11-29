@@ -114,7 +114,11 @@ internal fun PcGamePage(
     var setupRunning by remember(entry.id) { mutableStateOf(false) }
     var reloadToken by remember(entry.id) { mutableIntStateOf(0) }
     val (resolvedPlay, runner) = rememberPcPlayState(entry, reloadToken)
-    val play = resolvedPlay.withSetupLine(setupLine, setupRunning)
+    var alternateLaunchRunning by remember(entry.id) { mutableStateOf(false) }
+    val play = resolvedPlay.withSetupLine(
+        if (alternateLaunchRunning) "Waiting for the launch to start…" else setupLine,
+        setupRunning || alternateLaunchRunning,
+    )
     val folderSize by produceState<Long?>(null, entry.id) {
         val path = entry.groupingPath() ?: return@produceState
         value = withContext(Dispatchers.IO) { folderSizeBytes(path) }
@@ -123,7 +127,6 @@ internal fun PcGamePage(
     // "put "scrape" IN the edit metadata panel"), through the one PC scrape pipeline (docs/SPEC.md 7n). What the scrape
     // said is the row's line while the panel is open, and a flash once it is done.
     val scope = rememberCoroutineScope()
-    var alternateLaunchRunning by remember(entry.id) { mutableStateOf(false) }
     // Every way it can run, for the dropdown beside Play (docs/SPEC.md "How it runs, beside Play", tracker#965): runner
     // checks, the store's files and the paired computers, read off the main thread with the runner itself.
     val howItRuns by produceState<HowItRuns?>(null, entry.id, reloadToken) {
@@ -554,6 +557,7 @@ internal fun PcGamePage(
 
     // The primary action, from its button and from X.
     fun pressPrimary() {
+        if (alternateLaunchRunning) return
         val step = runnerSetupStep(play, entry, runner)
         if (step != null) {
             // Runs here, not through the launch: a step that cannot finish says why on the button's line (Desktop mode
