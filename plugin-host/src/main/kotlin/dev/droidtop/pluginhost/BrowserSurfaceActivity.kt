@@ -37,6 +37,8 @@ class BrowserSurfaceActivity : Activity() {
     private var pageLoading = false
     private var canGoBack = false
     private var backInFlight = false
+    private data class SurfaceSize(val width: Int, val height: Int, val density: Int)
+    private val sizes = kotlinx.coroutines.channels.Channel<SurfaceSize>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private val events = kotlinx.coroutines.channels.Channel<WebSurfaceEvents.Event>(32)
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
     private lateinit var surfaceView: SurfaceView
@@ -85,10 +87,7 @@ class BrowserSurfaceActivity : Activity() {
             override fun surfaceCreated(holder: SurfaceHolder) { openSurface() }
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                 if (!opened) openSurface()
-                else provider?.let { p -> scope.launch {
-                    try { remote { p.resize(asked.token, width, height, resources.displayMetrics.densityDpi) } }
-                    catch (_: Exception) { failed() }
-                } }
+                else queueResize(width, height, resources.displayMetrics.densityDpi)
             }
             override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
         })
@@ -222,11 +221,26 @@ class BrowserSurfaceActivity : Activity() {
         val p = provider ?: return
         val hostToken = surfaceView.hostToken ?: return
         if (opened || !surfaceView.holder.surface.isValid || surfaceView.width <= 0 || surfaceView.height <= 0) return
+        val initial = SurfaceSize(surfaceView.width, surfaceView.height, resources.displayMetrics.densityDpi)
         opened = true
         scope.launch {
-            try { remote { p.open(asked.token, hostToken, display?.displayId ?: 0, surfaceView.width, surfaceView.height, resources.displayMetrics.densityDpi) } }
+            try {
+                val displayId = display?.displayId ?: 0
+                remote { p.open(asked.token, hostToken, displayId, initial.width, initial.height, initial.density) }
+                var previous = initial
+                for (size in sizes) {
+                    if (size == previous) continue
+                    remote { p.resize(asked.token, size.width, size.height, size.density) }
+                    previous = size
+                }
+            } catch (_: TimeoutCancellationException) { failed() }
+            catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
         }
+    }
+
+    private fun queueResize(width: Int, height: Int, density: Int) {
+        if (opened && width > 0 && height > 0) sizes.trySend(SurfaceSize(width, height, density))
     }
 
     override fun onBackPressed() {
@@ -243,6 +257,7 @@ class BrowserSurfaceActivity : Activity() {
         back.isEnabled = false
         scope.launch {
             try { remote { p.back(asked.token) } }
+            catch (_: TimeoutCancellationException) { failed() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
             finally {
@@ -258,10 +273,7 @@ class BrowserSurfaceActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) embeddedSurface?.let { surface ->
             scope.launch { try { remote { surface.notifyConfigurationChanged(Configuration(newConfig)) } } catch (_: Exception) { failed() } }
         }
-        session?.let { asked -> provider?.let { p -> scope.launch {
-            try { remote { p.resize(asked.token, surfaceView.width, surfaceView.height, newConfig.densityDpi) } }
-            catch (_: Exception) { failed() }
-        } } }
+        if (::surfaceView.isInitialized) queueResize(surfaceView.width, surfaceView.height, newConfig.densityDpi)
     }
 
     private fun end() {
