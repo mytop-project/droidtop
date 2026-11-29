@@ -45,6 +45,7 @@ import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.pluginhost.UserOriginKeys
 import dev.droidtop.shell.standard.BackButtonMenu
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -247,6 +248,7 @@ object UpdatesPage {
     /** Check now's line, drawn in place at the top of the page: its live status while it runs, then what it found (#837). */
     @Volatile private var checkLine: String? = null
     @Volatile private var checkRunning = false
+    @Volatile private var checkFailed = false
     private val scope = dev.droidtop.runtime.util.AppScopes.io
 
     /** Reads [section] in the background unless it is being read or was read within [FRESH_MS] ([force] reads it anyway). */
@@ -367,7 +369,7 @@ object UpdatesPage {
         }
         val failedReads = readFailedAt.keys.filter { it !in reading }
         val heldBack = heldBackRows(context, updates.map { it.id }.toSet())
-        val upToDate = !checkRunning && checked != null && failure == null && updates.isEmpty() &&
+        val upToDate = !checkRunning && !checkFailed && checked != null && failure == null && updates.isEmpty() &&
             unread.isEmpty() && readFailedAt.isEmpty() && heldBack.isEmpty()
         val counts = updates.groupingBy { it.kind }.eachCount()
         val withStatus = buildSet {
@@ -438,17 +440,25 @@ object UpdatesPage {
                     checkLine = "Checking"
                     changes.value++
                     scope.launch {
-                        val said = try {
-                            UpdateChecks.checkAll(ctx) { line ->
+                        try {
+                            val said = UpdateChecks.checkAll(ctx) { line ->
                                 checkLine = line
                                 changes.value++
                             }
+                            Section.entries.forEach { refresh(ctx, it, force = true) }
+                            checkFailed = false
+                            checkLine = said.ifBlank { "Checked" }
+                        } catch (cancelled: CancellationException) {
+                            checkLine = null
+                            throw cancelled
+                        } catch (error: Exception) {
+                            android.util.Log.w("droidtop.Updates", "Update check failed", error)
+                            checkFailed = true
+                            checkLine = "Could not check for updates. Try again."
                         } finally {
                             checkRunning = false
+                            changes.value++
                         }
-                        Section.entries.forEach { refresh(ctx, it, force = true) }
-                        checkLine = said.ifBlank { "Checked" }
-                        changes.value++
                     }
                 },
                 PageButton(
