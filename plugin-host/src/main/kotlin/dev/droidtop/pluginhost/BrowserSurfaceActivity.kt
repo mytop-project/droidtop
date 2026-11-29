@@ -203,9 +203,10 @@ class BrowserSurfaceActivity : Activity() {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
                 val accepted = try {
-                    bodyCapable && metadata != null && runtime != null && withContext(Dispatchers.IO) {
-                        WebViewProviders.bodyOffer(this@BrowserSurfaceActivity, token!!, offerId, SurfaceBodyTransport(p, runtime), metadata)
-                    }
+                    !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
+                        withContext(Dispatchers.IO) {
+                            WebViewProviders.bodyOffer(this@BrowserSurfaceActivity, token!!, offerId, SurfaceBodyTransport(p, runtime), metadata)
+                        }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -213,6 +214,8 @@ class BrowserSurfaceActivity : Activity() {
                     false
                 }
                 try { remote { p.offerResult(token, offerId, accepted) } }
+                catch (_: TimeoutCancellationException) { failed() }
+                catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { failed() }
             }
         }
