@@ -16,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -284,8 +285,11 @@ class BrowserSurfaceActivity : Activity() {
     private fun failed() {
         if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
-        if (WebViewProviders.withdrawUntaken(asked.token)) asked.fallback()
-        else WebViewProviders.cancel(asked.token)
+        if (WebViewProviders.withdrawUntaken(asked.token)) {
+            asked.fallback()
+        } else if (WebViewProviders.cancel(asked.token)) {
+            Toast.makeText(applicationContext, "The browser connection ended. Reopen the page to try again.", Toast.LENGTH_LONG).show()
+        }
         finish()
     }
 

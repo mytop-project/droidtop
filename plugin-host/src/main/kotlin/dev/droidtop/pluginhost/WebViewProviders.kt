@@ -287,10 +287,11 @@ object WebViewProviders {
         }.distinctBy { it.url }.take(max.coerceIn(0, 256))
     }
 
-    private fun close(token: String, result: WebSessionResult) {
-        val asked = pending[token] ?: return
-        if (!synchronized(asked) { pending.remove(token, asked) }) return
+    private fun close(token: String, result: WebSessionResult): Boolean {
+        val asked = pending[token] ?: return false
+        if (!synchronized(asked) { pending.remove(token, asked) }) return false
         complete(token, asked, result)
+        return true
     }
 
     private fun complete(token: String, asked: Pending, result: WebSessionResult) {
