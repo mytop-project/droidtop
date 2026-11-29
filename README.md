@@ -124,6 +124,14 @@ The plugin format is in [docs/plugin-api.md](docs/plugin-api.md).
 
 [Pythia](https://github.com/mytop-project/pythia) is the associated desktop manager: a multi-system game library manager (GPL-3.0). It does not run games. It keeps track of which games exist, where, on which of your systems and platforms, and what each one needs to run. Pythia can act as the computer's droidtop agent, so a handheld pairs with it directly.
 
+## Release branches
+
+`develop` receives code first and its pushes do not build an APK. Promote the
+changes ready for a build to `unstable`. This can be the full branch or a
+selected set of commits. After verification, promote from `unstable` to
+`testing`, then to `stable`. Every push to a release branch triggers an APK
+build. Testing and Stable publish after their Android checks pass.
+
 ## Status
 
 droidtop is in early development. Builds are named `0.2.0-dev.<number>`, where the number counts commits.
