@@ -2,10 +2,9 @@
 """Which android-build runs the Emulator tests workflow tests (mytop-project/tracker#735).
 
 The release channels are branches (docs/SPEC.md 10b): unstable, testing and stable each build on push, and develop is
-built only on request. A nightly run, or a by-hand run without a run id, tests every channel's latest successful build,
+excluded from push builds. A nightly run, or a by-hand run without a run id, tests every channel's latest successful build,
 or the one channel picked (the owner, 2026-11-29: "We also need those tests to check all three channels"). A push tests
-the android-build of the SAME commit: it waits for that run, and starts one when there is none (a branch that is not a
-channel is not built on push). A given run id is tested as given. Another commit's build never stands in for a push's.
+the android-build of the same commit and channel. A given run id is tested as given.
 
 Usage: emulator-build.py --repo OWNER/NAME --event EVENT --ref-name BRANCH --sha SHA [--run-id ID] [--channel NAME|all]
 Prints `targets=<JSON list of {"channel", "id"}>` (for $GITHUB_OUTPUT), or exits 1 with the reason. A channel with no
@@ -58,11 +57,9 @@ def latest_targets(latest):
     return [{"channel": c, "id": str(latest[c]["id"]) if latest.get(c) else ""} for c in CHANNELS if c in latest]
 
 
-def api(repo, path, token, data=None):
+def api(repo, path, token):
     request = urllib.request.Request(
         "https://api.github.com/repos/" + repo + path,
-        data=json.dumps(data).encode() if data is not None else None,
-        method="POST" if data is not None else "GET",
         headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(request, timeout=60) as response:
@@ -102,20 +99,16 @@ def main():
         return 0
 
     # A push tests the build of this very commit.
-    started = False
     deadline = time.time() + WAIT_SECONDS
     while True:
-        state, run = pick(runs_of(args.repo, token, "head_sha=" + args.sha), args.sha)
+        query = "branch=" + args.ref_name + "&head_sha=" + args.sha
+        state, run = pick(runs_of(args.repo, token, query), args.sha)
         if state == "success":
             print("targets=" + json.dumps([{"channel": args.ref_name, "id": str(run["id"])}]))
             return 0
         if state == "failed":
             print("android-build run " + str(run["id"]) + " of " + args.sha + " did not succeed (" + str(run.get("conclusion")) + "): there is no build of this commit to test.", file=sys.stderr)
             return 1
-        if state == "none" and not started:
-            api(args.repo, "/actions/workflows/" + WORKFLOW + "/dispatches", token, {"ref": args.ref_name})
-            started = True
-            print("No android-build run of " + args.sha + "; started one on " + args.ref_name + ".", file=sys.stderr)
         if time.time() > deadline:
             print("Gave up waiting for the android-build run of " + args.sha + ".", file=sys.stderr)
             return 1

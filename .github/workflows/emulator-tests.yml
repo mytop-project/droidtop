@@ -6,9 +6,8 @@ name: Emulator tests
 # workflow, its script or the tests change. It tests the APKs android-build already made, so it does not build droidtop
 # a second time. Which builds (scripts/emulator-build.py): the nightly, and a by-hand run without a run id, test the
 # latest successful build of every release channel, unstable, testing and stable, or the one channel picked (the
-# owner, 2026-11-29: "We also need those tests to check all three channels"); a push tests the build of the SAME
-# commit (waiting for it, or starting it on a branch that is not built on push), and another commit's build is never
-# the fallback. A channel with no successful build fails its test rather than being left out. The emulator is started
+# owner, 2026-11-29: "We also need those tests to check all three channels"); a push tests the same commit
+# on the channel that received the push. A channel with no successful build fails its test rather than being left out. The emulator is started
 # the way mytop-project/enginehost's conformance-emulator.yml starts its own.
 on:
   schedule:
@@ -26,7 +25,7 @@ on:
         required: false
         type: string
   push:
-    branches-ignore: [develop]
+    branches: [unstable, testing, stable]
     paths:
       - ".github/workflows/emulator-tests.yml"
       - "scripts/emulator-tests.sh"
@@ -44,16 +43,9 @@ concurrency:
 
 jobs:
   build:
-    # develop is not built on push; the nightly and by-hand runs start there (the default branch) and test the
-    # channels' builds, so only a push to develop is skipped.
-    if: github.event_name != 'push' || github.ref != 'refs/heads/develop'
     name: Find the builds to test
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    # Starting a build of a branch that has none needs actions: write; nothing else here writes.
-    permissions:
-      contents: read
-      actions: write
     outputs:
       targets: ${{ steps.build.outputs.targets }}
     steps:
