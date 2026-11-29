@@ -364,17 +364,20 @@ class BrowserSurfaceActivity : Activity() {
         private suspend fun <T> remote(block: () -> T): T {
             val result = CompletableDeferred<T>()
             val unclaimed = java.util.concurrent.atomic.AtomicReference<android.view.SurfaceControlViewHost.SurfacePackage?>()
-            executor.execute {
+            val request = Runnable {
+                if (!result.isActive) return@Runnable
                 try {
                     val value = block()
                     if (value is android.view.SurfaceControlViewHost.SurfacePackage) unclaimed.set(value)
                     if (!result.complete(value)) unclaimed.getAndSet(null)?.release()
                 } catch (error: Exception) { result.completeExceptionally(error) }
             }
+            executor.execute(request)
             return try {
                 withTimeout(5_000) { result.await() }.also { unclaimed.set(null) }
             } finally {
                 result.cancel()
+                executor.remove(request)
                 unclaimed.getAndSet(null)?.release()
             }
         }
