@@ -41,15 +41,20 @@ object PluginStore {
         val data = dataPathFor(context, pluginId)
         val expected = File(context.filesDir.canonicalFile, "plugins/$pluginId/data")
         if (data.canonicalFile != expected) throw IOException("Couldn’t verify the plugin cache location")
-        val cache = data.toPath().resolve(PluginContext.CACHE_DIR)
-        if (Files.notExists(cache, NOFOLLOW_LINKS)) return
+        val caches = PluginDataStore.cacheRoots(expected.toPath()).filter { !Files.notExists(it, NOFOLLOW_LINKS) }
+        if (caches.isEmpty()) return
+        if (caches.any { it.parent.toFile().canonicalFile != it.parent.toFile() }) {
+            throw IOException("Couldn’t verify the plugin cache location")
+        }
 
         val quarantine = Files.createTempDirectory(context.cacheDir.toPath(), "plugin-cache-")
+        var moveFailure: IOException? = null
         try {
-            Files.move(cache, quarantine.resolve("cache"), ATOMIC_MOVE)
+            caches.forEachIndexed { index, cache ->
+                Files.move(cache, quarantine.resolve("cache-$index"), ATOMIC_MOVE)
+            }
         } catch (e: IOException) {
-            Files.deleteIfExists(quarantine)
-            throw e
+            moveFailure = e
         }
         Files.walkFileTree(quarantine, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: java.nio.file.attribute.BasicFileAttributes): FileVisitResult {
@@ -63,6 +68,7 @@ object PluginStore {
                 return FileVisitResult.CONTINUE
             }
         })
+        moveFailure?.let { throw it }
     }
 
     /** The folder [record]'s version runs from ([PluginBundleInstaller.installedDir]); what it was verified against. */

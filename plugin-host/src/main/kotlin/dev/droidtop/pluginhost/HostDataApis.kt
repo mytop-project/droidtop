@@ -37,7 +37,7 @@ class PluginDataStore(val root: File) {
     /** Count the files owned by this store without following symbolic links. */
     fun storageUsage(checkCancelled: () -> Unit = {}): StorageUsage {
         val path = root.toPath()
-        val cache = path.resolve(PluginContext.CACHE_DIR)
+        val cacheRoots = cacheRoots(path)
         var savedBytes = 0L
         var cacheBytes = 0L
         Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
@@ -49,7 +49,7 @@ class PluginDataStore(val root: File) {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 checkCancelled()
                 if (attrs.isRegularFile) {
-                    if (file.startsWith(cache)) cacheBytes += attrs.size() else savedBytes += attrs.size()
+                    if (cacheRoots.any { file.startsWith(it) }) cacheBytes += attrs.size() else savedBytes += attrs.size()
                 }
                 return FileVisitResult.CONTINUE
             }
@@ -130,6 +130,12 @@ class PluginDataStore(val root: File) {
     }
 
     companion object {
+        internal fun cacheRoots(root: Path): List<Path> = listOf(
+            root.resolve(PluginContext.CACHE_DIR),
+            root.resolve("app-data").resolve(PluginContext.CACHE_DIR),
+            root.resolve("app-data-de").resolve(PluginContext.CACHE_DIR),
+        )
+
         const val LIMIT_BYTES = 512L * 1024 * 1024
         const val MAX_NAME = 255
         const val MAX_DEPTH = 8
