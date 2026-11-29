@@ -54,7 +54,9 @@ class BrowserSurfaceActivity : Activity() {
         val token = intent.getStringExtra(WebViewProviders.EXTRA_TOKEN) ?: return finish()
         val asked = sessions[token]
         if (asked == null) {
-            Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
+            if (state != null) {
+                Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
+            }
             return finish()
         }
         if (asked.activity != null) return finish()
