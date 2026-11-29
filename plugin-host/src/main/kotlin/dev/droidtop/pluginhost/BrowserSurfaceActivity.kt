@@ -11,8 +11,10 @@ import android.os.Bundle
 import android.os.IBinder
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
@@ -36,6 +38,8 @@ class BrowserSurfaceActivity : Activity() {
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
     private lateinit var surfaceView: SurfaceView
     private lateinit var location: TextView
+    private lateinit var loading: ProgressBar
+    private lateinit var back: Button
     /** SurfaceView owns this package; this reference only forwards API 33+ configuration. */
     private var embeddedSurface: android.view.SurfaceControlViewHost.SurfacePackage? = null
 
@@ -46,14 +50,33 @@ class BrowserSurfaceActivity : Activity() {
         if (asked.activity != null) return finish()
         asked.activity = this
         session = asked
-        location = TextView(this).apply { text = asked.label; setPadding(16, 12, 16, 12) }
+        location = TextView(this).apply {
+            text = asked.label
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(16, 12, 16, 12)
+        }
+        loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            contentDescription = "Loading browser"
+        }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
         val close = Button(this).apply { text = "Close"; setOnClickListener { end() } }
+        back = Button(this).apply {
+            text = "Back"
+            isEnabled = false
+            setOnClickListener { onBackPressed() }
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(location)
+            addView(loading, LinearLayout.LayoutParams(-1, -2))
             addView(surfaceView, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(close)
+            addView(LinearLayout(this@BrowserSurfaceActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(back, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(close, LinearLayout.LayoutParams(0, -2, 1f))
+            })
         })
         surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) { openSurface() }
@@ -72,10 +95,14 @@ class BrowserSurfaceActivity : Activity() {
                     "navigation" -> {
                         location.text = event.url
                         canGoBack = event.back
+                        back.isEnabled = canGoBack
                         event.url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
-                    "loading" -> location.contentDescription = if (event.loading) "Loading ${location.text}" else location.text
-                    "error" -> location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
+                    "loading" -> loading.visibility = if (event.loading) View.VISIBLE else View.INVISIBLE
+                    "error" -> {
+                        loading.visibility = View.INVISIBLE
+                        location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
+                    }
                 }
             }
         }
