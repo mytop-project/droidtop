@@ -14,6 +14,7 @@ import org.json.JSONObject
  * [HostWebApis]'s `sign_in` keeps: the plugin's vault entry [WebSessions.VAULT_KEY], cookies the plugin never reads.
  */
 object PluginWebAccount {
+    private const val MAX_DOWNLOAD_PAGES = 8
     /** Why a source could not answer until the person acts in the site's page. */
     enum class Need { SIGN_IN, BROWSER_CHECK }
 
@@ -167,8 +168,19 @@ object PluginWebAccount {
      * same way. Only a page the person has something to do on opens in the visible view.
      * Blocks until the view closes: never on the main thread.
      */
-    fun openForDownloads(context: Context, record: PluginRecord, url: String, max: Int, refresh: (() -> String?)? = null): List<WebSessionDownload> {
-        if (!NetScope.isHttps(url) || NetScope.hostOf(url) == null) return emptyList()
+    fun openForDownloads(context: Context, record: PluginRecord, url: String, max: Int, refresh: (() -> String?)? = null): List<WebSessionDownload> =
+        openForDownloads(context, record, url, max, refresh, visited = mutableSetOf())
+
+    private fun openForDownloads(
+        context: Context,
+        record: PluginRecord,
+        url: String,
+        max: Int,
+        refresh: (() -> String?)?,
+        visited: MutableSet<String>,
+    ): List<WebSessionDownload> {
+        if (max <= 0 || !NetScope.isHttps(url) || NetScope.hostOf(url) == null) return emptyList()
+        if (visited.size >= MAX_DOWNLOAD_PAGES || !visited.add(url)) return emptyList()
         // A link a host account, a debrid account or the host's own API serves comes from there, without the page (#638).
         var refusal: String? = null
         // The debrid accounts' host lists first, so the view hands on a mirror they serve as it navigates (#638).
@@ -189,16 +201,17 @@ object PluginWebAccount {
         if (hidden?.end == HiddenWebSession.End.EXPIRED) {
             keepAfter(context, record, vault, stored, borrowed, hidden.result)
             val fresh = refresh?.invoke() ?: return emptyList()
-            return openForDownloads(context, record, fresh, max, refresh = null)
+            // A refreshed link may keep its URL after the site updates its session.
+            visited.remove(url)
+            return openForDownloads(context, record, fresh, max, refresh = null, visited = visited)
         }
         // What the hidden view cleared on the way is kept before the person's view opens with it.
         if (hidden?.end == HiddenWebSession.End.PERSON) keepAfter(context, record, vault, stored, borrowed, hidden.result)
         val result = if (hidden == null || hidden.end == HiddenWebSession.End.PERSON) showKept(context, record, request) else hidden.result
         keepAfter(context, record, vault, stored, borrowed, result)
         // The page led to a host droidtop serves (a masked link the person unmasked, mytop-project/tracker#650): that link
-        // goes through the resolvers above, and opens its own page only if none serves it (the view does not hand off
-        // the page it was opened on, so this ends there).
-        result.handoff?.let { return openForDownloads(context, record, it, max) }
+        // goes through the resolvers above, and opens its own page only if none serves it.
+        result.handoff?.let { return openForDownloads(context, record, it, max, refresh = null, visited = visited) }
         // A host whose API refused the link (Mega's limit on anonymous downloads) says so in the job's line.
         return result.downloads.take(max).map { download -> refusal?.let { download.copy(via = "from the web page ($it)") } ?: download }
     }
