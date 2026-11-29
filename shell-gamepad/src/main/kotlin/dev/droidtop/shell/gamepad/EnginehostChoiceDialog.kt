@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -68,25 +69,27 @@ private fun EnginehostChoiceDialog(
         if (option == null) onCancel() else onPick(option)
     }
 
-    val window = LocalShellWindow.current
-    ShellDialog(onDismissRequest = onCancel) {
-        GatePadInThisDialog()
-        MenuPanel(
-            modifier = Modifier.width(window.panelWidth(440.dp)),
-            title = "Choose an Enginehost runtime",
-            focusLabel = "Enginehost runtime chooser",
-            onPad = { press ->
-                when (press.action) {
-                    GamepadAction.UP, GamepadAction.DOWN -> selected = menuMove(selected, request.options.size + 1, press)
-                    GamepadAction.A -> choose(selected)
-                    GamepadAction.B -> onCancel()
-                    else -> Unit
-                }
-                true
-            },
-        ) {
-            Text(request.game, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting)
-            DialogChoices(groups, selected) { choose(it) }
+    val window = currentShellWindow()
+    CompositionLocalProvider(LocalShellWindow provides window) {
+        ShellDialog(onDismissRequest = onCancel) {
+            GatePadInThisDialog()
+            MenuPanel(
+                modifier = Modifier.width(window.panelWidth(440.dp)),
+                title = "Choose an Enginehost runtime",
+                focusLabel = "Enginehost runtime chooser",
+                onPad = { press ->
+                    when (press.action) {
+                        GamepadAction.UP, GamepadAction.DOWN -> selected = menuMove(selected, request.options.size + 1, press)
+                        GamepadAction.A -> choose(selected)
+                        GamepadAction.B -> onCancel()
+                        else -> Unit
+                    }
+                    true
+                },
+            ) {
+                Text(request.game, color = MenuTokens.OnSurfaceMuted, style = TypeRole.supporting)
+                DialogChoices(groups, selected) { choose(it) }
+            }
         }
     }
 }
