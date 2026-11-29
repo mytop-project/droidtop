@@ -267,7 +267,7 @@ private fun PairScreen(
                                 stringResource(R.string.pair_computer_show_handheld_instructions),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
-                            Text(s.at ?: "This device is on no network", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                            Text(s.at ?: stringResource(R.string.pair_computer_address_unavailable), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
                             Text(s.code.chunked(3).joinToString(" "), fontSize = 40.sp, fontFamily = FontFamily.Monospace)
                             Text(stringResource(R.string.pair_computer_keep_this_screen_open_until), style = MaterialTheme.typography.bodyMedium)
                         } else {
@@ -325,7 +325,8 @@ private fun PairScreen(
                     connectionError = null
                 },
                 enabled = !connecting,
-                label = { Text(stringResource(R.string.pair_computer_the_s_address_such_as, other)) },
+                label = { Text(stringResource(R.string.pair_computer_address)) },
+                placeholder = { Text(stringResource(R.string.pair_computer_address_example)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
