@@ -680,7 +680,13 @@ internal fun PcGamePage(
                             how,
                             launch = { start ->
                                 scope.launch {
-                                    val said = withContext(Dispatchers.IO) { start() }
+                                    val said = try {
+                                        withContext(Dispatchers.IO) { start() }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        dev.droidtop.library.userFacingErrorMessage(error)
+                                    }
                                     if (said.isNotBlank()) {
                                         dev.droidtop.library.settings.Notices.flash(said, source = GameNaming.displayName(entry.title), context = context)
                                     }
