@@ -381,20 +381,21 @@ object PluginCatalogScreen {
             .combine(installing.map { sourceId in it }.distinctUntilChanged()) { _, _ -> Unit },
     )
 
+    private fun removedCatalog() = listOf(
+        CatalogGroup(
+            id = "plugins_catalog_gone",
+            title = null,
+            items = listOf(ActionItem(id = "plugins_catalog_gone_row", title = "This catalog was removed")),
+        ),
+    )
+
     private suspend fun catalogGroups(context: Context, sourceId: String): List<CatalogGroup> = withContext(Dispatchers.IO) {
-        val source = PluginCatalogSources.byId(context, sourceId)
-            ?: return@withContext listOf(
-                CatalogGroup(
-                    id = "plugins_catalog_gone",
-                    title = null,
-                    items = listOf(ActionItem(id = "plugins_catalog_gone_row", title = "This catalog was removed")),
-                ),
-            )
+        val source = PluginCatalogSources.byId(context, sourceId) ?: return@withContext removedCatalog()
         val jobs = DownloadJobs.updateJobs().filter { (tag, job) -> tag.startsWith("plugin:") && !job.done }
         val batchRunning = sourceId in installing.value
         val load = PluginCatalog.currentIndex(context, source, refreshStale = jobs.isEmpty() && !batchRunning)
         // Read again: a fetch may have recorded the catalog's signing key.
-        val current = PluginCatalogSources.byId(context, sourceId) ?: source
+        val current = PluginCatalogSources.byId(context, sourceId) ?: return@withContext removedCatalog()
         val installed = PluginStore.installed(context).associateBy { it.manifest.id }
         val userKeys = UserOriginKeys.load(UserOriginKeys.storeFile(context))
         val index = load.index
