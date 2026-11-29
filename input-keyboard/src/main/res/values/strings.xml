@@ -688,6 +688,8 @@
     <string name="main_setup_input_lang">Input languages</string>
     <string name="main_setup_settings">Settings</string>
     <string name="main_setup_test">Test</string>
+    <string name="main_setup_practice_label">Practice typing</string>
+    <string name="main_setup_practice_hint">Type a sample here</string>
     <string name="main_body"><Data>
       <![CDATA["
         <h2>Enabling Hacker's Keyboard</h2>
