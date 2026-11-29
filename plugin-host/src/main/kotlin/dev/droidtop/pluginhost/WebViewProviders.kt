@@ -57,6 +57,7 @@ object WebViewProviders {
         var bodyTransport: BrowserBodyTransport? = null
         @Volatile var bodyRequired = false
         var cleanup: (() -> Unit)? = null
+        var timersScheduled = false
     }
 
     private val pending = ConcurrentHashMap<String, Pending>()
@@ -351,13 +352,20 @@ object WebViewProviders {
         val asked = pending[token] ?: return
         synchronized(asked) {
             if (pending[token] !== asked) return
-            main.postAtTime(Runnable { action() }, asked, SystemClock.uptimeMillis() + delayMs)
+            if (main.postAtTime(Runnable { action() }, asked, SystemClock.uptimeMillis() + delayMs)) {
+                asked.timersScheduled = true
+            }
         }
     }
 
     private fun release(asked: Pending) {
-        main.removeCallbacksAndMessages(asked)
-        val cleanup = synchronized(asked) { asked.cleanup.also { asked.cleanup = null } }
+        val cleanup = synchronized(asked) {
+            if (asked.timersScheduled) {
+                main.removeCallbacksAndMessages(asked)
+                asked.timersScheduled = false
+            }
+            asked.cleanup.also { asked.cleanup = null }
+        }
         cleanup?.invoke()
     }
 
