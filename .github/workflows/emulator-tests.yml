@@ -44,7 +44,9 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref != 'refs/heads/develop'
+    # develop is not built on push; the nightly and by-hand runs start there (the default branch) and test the
+    # channels' builds, so only a push to develop is skipped.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/develop'
     name: Find the builds to test
     runs-on: ubuntu-24.04
     timeout-minutes: 90
