@@ -24,6 +24,8 @@ import java.io.File
 import kotlin.math.sign
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -514,21 +516,30 @@ object PluginCatalog {
      * Every catalog's index fetched fresh ([only] limits it to one), the listable ones, and a line for each
      * that could not be compared. The official catalog being unpublished is not worth a line.
      */
-    private fun freshListings(context: Context, only: PluginCatalogSource?): Pair<List<Listing>, List<String>> {
+    private suspend fun freshListings(context: Context, only: PluginCatalogSource?): Pair<List<Listing>, List<String>> {
         val fresh = mutableListOf<Listing>()
         val skipped = mutableListOf<String>()
         for (source in if (only != null) listOf(only) else PluginCatalogSources.all(context)) {
+            currentCoroutineContext().ensureActive()
             try {
                 val index = fetchAndCache(context, source)
                 // A source whose stored state changed during the fetch (a newly recorded signing key) is read again.
-                val current = PluginCatalogSources.byId(context, source.id) ?: source
-                if (listable(current, index)) fresh.add(Listing(current, index))
+                currentCoroutineContext().ensureActive()
+                val current = PluginCatalogSources.byId(context, source.id)
+                when {
+                    current == null -> skipped.add("${source.name}: the catalog was removed")
+                    !listable(current, index) -> skipped.add("${source.name}: review the catalog notice")
+                    else -> fresh.add(Listing(current, index))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: NotPublished) {
                 if (!source.official) skipped.add("${source.name}: nothing is published at its address")
             } catch (failure: Exception) {
                 skipped.add("${source.name}: couldn't refresh (${describe(failure)})")
             }
         }
+        currentCoroutineContext().ensureActive()
         return fresh to skipped
     }
 
