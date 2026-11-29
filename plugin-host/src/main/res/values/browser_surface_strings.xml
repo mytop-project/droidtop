@@ -1,0 +1,6 @@
+<resources>
+    <string name="browser_surface_loading">Loading browser</string>
+    <string name="browser_surface_close">Close</string>
+    <string name="browser_surface_back">Back</string>
+    <string name="browser_surface_disconnected">The browser connection ended. Reopen the page to try again.</string>
+</resources>

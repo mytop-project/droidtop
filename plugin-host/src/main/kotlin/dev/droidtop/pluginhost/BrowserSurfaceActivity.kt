@@ -64,12 +64,12 @@ class BrowserSurfaceActivity : Activity() {
         }
         loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
-            contentDescription = "Loading browser"
+            contentDescription = getString(R.string.browser_surface_loading)
         }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
-        val close = Button(this).apply { text = "Close"; setOnClickListener { end() } }
+        val close = Button(this).apply { setText(R.string.browser_surface_close); setOnClickListener { end() } }
         back = Button(this).apply {
-            text = "Back"
+            setText(R.string.browser_surface_back)
             isEnabled = false
             setOnClickListener { navigateBack() }
         }
@@ -288,7 +288,7 @@ class BrowserSurfaceActivity : Activity() {
         if (WebViewProviders.withdrawUntaken(asked.token)) {
             asked.fallback()
         } else if (WebViewProviders.cancel(asked.token)) {
-            Toast.makeText(applicationContext, "The browser connection ended. Reopen the page to try again.", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
         }
         finish()
     }
