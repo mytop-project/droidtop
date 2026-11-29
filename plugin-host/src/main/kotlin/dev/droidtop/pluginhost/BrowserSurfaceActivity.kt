@@ -145,7 +145,10 @@ class BrowserSurfaceActivity : Activity() {
                 delay(3_000)
                 if (provider == null) remote { runtime.attachRelay(asked.pluginId, LEGACY_RELAY, host.asBinder()) }
                 delay(10_000)
-                if (!receivedSurface) failed()
+                if (!receivedSurface) {
+                    failed()
+                    return@launch
+                }
                 while (isActive && !isFinishing) {
                     delay(5_000)
                     val valid = withContext(Dispatchers.IO) { WebViewProviders.provider(this@BrowserSurfaceActivity)?.manifest?.id == asked.pluginId }
@@ -324,7 +327,9 @@ class BrowserSurfaceActivity : Activity() {
         if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
         if (WebViewProviders.withdrawUntaken(asked.token)) {
+            finish()
             asked.fallback()
+            return
         } else if (WebViewProviders.cancel(asked.token)) {
             val message = if (receivedSurface) R.string.browser_surface_disconnected else R.string.browser_surface_start_failed
             Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
