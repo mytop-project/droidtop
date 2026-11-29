@@ -19503,6 +19503,8 @@ which stays until changed (Steam remembers a launch choice too); the others star
 keeps its rows, and reads the same computers (`HowItRuns.streamSources`).
 When choosing an Enginehost runtime with a gamepad, initial focus goes to the first option that does not require
 approval. When every runtime needs approval, focus starts at the first option.
+The installed runtime Details page lists the supported exact game versions, series and inclusive ranges supplied
+by Enginehost, including for runtimes awaiting approval.
 A console game's page (`EntryDetailScreen`, the same frame) has the same arrow for its emulator: Follow the system,
 then each installed emulator (`GameEmulatorChoice.options`, the model the Quick Menu, the metadata editor and the
 companion already draw), the one Play uses marked; pressing one saves it as the game's own choice.

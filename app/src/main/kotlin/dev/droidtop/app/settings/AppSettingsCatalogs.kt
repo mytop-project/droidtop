@@ -762,6 +762,10 @@ object AppSettingsCatalogs {
                         bundles.distinct().mapIndexed { index, bundle ->
                             val name = engineRuntimeName(bundle.engine, bundle.engineContext)
                             val rowId = "enginehost_bundle_${bundle.bundleId}_$index"
+                            val supported = (bundle.supportedVersions +
+                                bundle.supportedSeries.map { "$it.x" } +
+                                bundle.supportedRanges.map { (min, max) -> if (min == max) min else "$min–$max" })
+                                .distinct()
                             val availability = when {
                                 !bundle.launchCandidate -> "Unavailable for default launches"
                                 bundle.needsApproval -> "Approval required in Enginehost"
@@ -777,7 +781,7 @@ object AppSettingsCatalogs {
                                     id = "${rowId}_details",
                                     title = name,
                                     groups = {
-                                        listOf(
+                                        listOfNotNull(
                                             CatalogGroup(
                                                 id = "enginehost_bundle_details",
                                                 title = "Details",
@@ -794,6 +798,13 @@ object AppSettingsCatalogs {
                                                         ActionItem(id = "bundle_origin", title = "Source", subtitle = it)
                                                     },
                                                 ),
+                                            ),
+                                            if (supported.isEmpty()) null else CatalogGroup(
+                                                id = "enginehost_bundle_supported",
+                                                title = "Supported game versions",
+                                                items = supported.mapIndexed { versionIndex, version ->
+                                                    ActionItem(id = "bundle_supported_$versionIndex", title = version)
+                                                },
                                             ),
                                         )
                                     },
