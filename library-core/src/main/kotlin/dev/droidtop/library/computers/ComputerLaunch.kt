@@ -222,9 +222,11 @@ object ComputerLaunch {
      */
     fun windowcastAddress(computer: Computer, answered: String?): String? {
         answered?.takeIf { isHostPort(it) }?.let { return it }
-        val host = computer.addresses.firstNotNullOfOrNull { it.substringBeforeLast(':', "").takeIf { h -> h.isNotEmpty() } } ?: return null
-        val plain = if (host.startsWith("[") || !host.contains(':')) host else "[$host]"
-        return "$plain:$WINDOWCAST_DEFAULT_PORT".takeIf { isHostPort(it) }
+        return computer.addresses.firstNotNullOfOrNull { address ->
+            val host = address.substringBeforeLast(':', "")
+            val formatted = if (host.startsWith("[") || ':' !in host) host else "[$host]"
+            "$formatted:$WINDOWCAST_DEFAULT_PORT".takeIf(::isHostPort)
+        }
     }
 
     /** The extras of the stream screen's request for [computer] and the game's [window] title, or null when the computer has no address to name. */
