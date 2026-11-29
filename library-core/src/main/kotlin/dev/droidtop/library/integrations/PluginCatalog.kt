@@ -592,9 +592,15 @@ object PluginCatalog {
             if (outcome.installed) installedIds.add(plugin.id) else failures.add("${plugin.label}: ${outcome.line}")
         }
         val done = installedIds.size
+        val installedSet = installedIds.toSet()
+        val pendingApproval = if (done == 0) 0 else PluginStore.installed(context).count {
+            it.manifest.id in installedSet && it.trust == PluginTrustState.PENDING
+        }
         val summary = buildString {
             if (done > 0) {
-                append(if (done == 1) "Installed 1 plugin. Approve it in Plugins." else "Installed $done plugins. Approve them in Plugins.")
+                append(if (done == 1) "Installed 1 plugin." else "Installed $done plugins.")
+                if (pendingApproval == 1) append(" One plugin needs approval in Plugins.")
+                if (pendingApproval > 1) append(" $pendingApproval plugins need approval in Plugins.")
             }
             if (failures.isNotEmpty()) {
                 if (done > 0) append(' ')
