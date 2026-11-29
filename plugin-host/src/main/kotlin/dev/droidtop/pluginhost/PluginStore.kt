@@ -37,21 +37,37 @@ object PluginStore {
 
     /** Detach only the managed cache before deleting it, so new writes can recreate it independently. */
     fun clearCache(context: Context, pluginId: String) {
+        val data = verifiedDataPath(context, pluginId)
+        discardStorage(context, PluginDataStore.cacheRoots(data))
+    }
+
+    /** Clear the sandbox files while keeping the installed plugin and its grants. */
+    fun clearData(context: Context, pluginId: String) {
+        val data = verifiedDataPath(context, pluginId)
+        PluginProcesses.retire(pluginId)
+        discardStorage(context, listOf(data))
+    }
+
+    private fun verifiedDataPath(context: Context, pluginId: String): Path {
         require(pluginId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*"))) { "Invalid plugin ID" }
         val data = dataPathFor(context, pluginId)
         val expected = File(context.filesDir.canonicalFile, "plugins/$pluginId/data")
-        if (data.canonicalFile != expected) throw IOException("Couldn’t verify the plugin cache location")
-        val caches = PluginDataStore.cacheRoots(expected.toPath()).filter { !Files.notExists(it, NOFOLLOW_LINKS) }
-        if (caches.isEmpty()) return
-        if (caches.any { it.parent.toFile().canonicalFile != it.parent.toFile() }) {
-            throw IOException("Couldn’t verify the plugin cache location")
+        if (data.canonicalFile != expected) throw IOException("Couldn’t verify the plugin storage location")
+        return expected.toPath()
+    }
+
+    private fun discardStorage(context: Context, paths: List<Path>) {
+        val present = paths.filter { !Files.notExists(it, NOFOLLOW_LINKS) }
+        if (present.isEmpty()) return
+        if (present.any { it.parent.toFile().canonicalFile != it.parent.toFile() }) {
+            throw IOException("Couldn’t verify the plugin storage location")
         }
 
-        val quarantine = Files.createTempDirectory(context.cacheDir.toPath(), "plugin-cache-")
+        val quarantine = Files.createTempDirectory(context.cacheDir.toPath(), "plugin-storage-")
         var moveFailure: IOException? = null
         try {
-            caches.forEachIndexed { index, cache ->
-                Files.move(cache, quarantine.resolve("cache-$index"), ATOMIC_MOVE)
+            present.forEachIndexed { index, path ->
+                Files.move(path, quarantine.resolve(index.toString()), ATOMIC_MOVE)
             }
         } catch (e: IOException) {
             moveFailure = e

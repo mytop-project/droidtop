@@ -1270,28 +1270,44 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                             subtitle = "Temporary files waiting to move into plugin storage",
                             value = staging?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
                         ),
-                        ActionItem(
-                            id = "plugin_storage_clear_cache_$pluginId",
-                            title = "Clear cache",
-                            confirmTitle = "Clear this plugin’s cache? The plugin may need to download cached files again.",
-                            run = { ctx ->
-                                val app = ctx.applicationContext
-                                noticeScope.launch {
-                                    val result = dev.droidtop.runtime.util.runCatchingCancellable {
-                                        withContext(Dispatchers.IO) { PluginStore.clearCache(app, pluginId) }
-                                    }
-                                    val message = if (result.isSuccess) "Plugin cache cleared" else "Couldn’t clear the plugin cache"
-                                    Notices.flash(message, source = "Plugin storage", context = app)
-                                    pluginStorageChanges.value++
-                                }
-                            },
+                        clearPluginStorageItem(
+                            pluginId, "cache",
+                            "Clear this plugin’s cache? The plugin may need to download cached files again.",
+                            PluginStore::clearCache,
                         ).takeIf { (usage?.cacheBytes ?: 0L) > 0 },
+                        clearPluginStorageItem(
+                            pluginId, "data",
+                            "Clear this plugin’s data? This deletes its saved files, preferences, databases, and cache.",
+                            PluginStore::clearData,
+                        ).takeIf { (usage?.totalBytes ?: 0L) > 0 },
                     ),
                 ),
             )
         }
     },
     indexGroups = { emptyList() },
+)
+
+private fun clearPluginStorageItem(
+    pluginId: String,
+    name: String,
+    confirmation: String,
+    clear: (Context, String) -> Unit,
+) = ActionItem(
+    id = "plugin_storage_clear_${name}_$pluginId",
+    title = "Clear $name",
+    confirmTitle = confirmation,
+    run = { context ->
+        val app = context.applicationContext
+        noticeScope.launch {
+            val result = dev.droidtop.runtime.util.runCatchingCancellable {
+                withContext(Dispatchers.IO) { clear(app, pluginId) }
+            }
+            val message = if (result.isSuccess) "Plugin $name cleared" else "Couldn’t clear the plugin $name"
+            Notices.flash(message, source = "Plugin storage", context = app)
+            pluginStorageChanges.value++
+        }
+    },
 )
 
 /**
