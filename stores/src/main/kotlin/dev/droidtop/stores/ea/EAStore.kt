@@ -96,8 +96,10 @@ class EAStore : StoreLibrary {
         runCatchingCancellable {
             var token = EaAuth.accessToken(context) ?: error("Sign in to the EA app again")
             val offers = ArrayList<String>()
+            val seenCursors = HashSet<String>()
             var next: String? = null
             do {
+                next?.let { check(seenCursors.add(it)) { "EA sent the same library page twice. Try refreshing again." } }
                 val variables = JSONObject().put("limit", 100).apply { next?.let { put("next", it) } }
                 val body = try { graphql(token, ENTITLEMENTS, variables) } catch (_: SignedOut) {
                     token = EaAuth.refreshNow(context, token) ?: error("Sign in to the EA app again")
