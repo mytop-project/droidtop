@@ -903,7 +903,10 @@ object DownloadJobs {
             }
             stage.fetch ?: return summary
         }
-        jobId?.let { resolvedHere[it] = download }
+        jobId?.let {
+            if (hasBrowserBody(download)) PluginJobsCenter.disablePause(it)
+            resolvedHere[it] = download
+        }
         val from = if (known != null) inner else null
         report(-1, "Downloading…", ResolvedCheckpoint.encode(download, from))
         var ended = false

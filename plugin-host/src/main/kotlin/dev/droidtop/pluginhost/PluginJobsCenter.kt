@@ -796,6 +796,11 @@ object PluginJobsCenter {
         }
     }
 
+    /** A native job may discover that its source cannot be resumed once it starts. */
+    internal fun disablePause(jobId: String) {
+        if (find(jobId)?.pausable == true) update(jobId) { it.copy(pausable = false) }
+    }
+
     /** Pauses a declared pausable job and stores its caller-supplied opaque checkpoint. */
     fun pause(jobId: String, resumePayload: String? = find(jobId)?.resumePayload): Boolean {
         val entry = find(jobId) ?: return false
