@@ -108,6 +108,11 @@ class WebSessionActivity : Activity() {
         }
         titles.addView(location)
         bar.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val retryPage = Button(this).apply {
+            setText(R.string.browser_page_retry)
+            visibility = View.GONE
+        }
+        bar.addView(retryPage)
         val several = asked.mode == WebSessionRequest.Mode.OPEN && asked.maxDownloads > 1
         // Each button says what it does (owner, 2026-11-21: a "done" and a "close" button "that don't clearly
         // differentiate what they're supposed to do"): the one that finishes, named for its mode, and Cancel or Close.
@@ -172,6 +177,7 @@ class WebSessionActivity : Activity() {
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     failedPage = null
+                    retryPage.visibility = View.GONE
                     location?.text = url?.let { NetScope.hostOf(it) }.orEmpty()
                 }
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -212,7 +218,15 @@ class WebSessionActivity : Activity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) {
                         failedPage = request.url.toString()
-                        location?.setText(R.string.browser_page_load_failed)
+                        val scheme = request.url.scheme?.lowercase()
+                        if (request.method == "GET" && (scheme == "https" || (!browse && scheme == "http"))) {
+                            retryPage.setOnClickListener { view.loadUrl(request.url.toString()) }
+                            retryPage.visibility = View.VISIBLE
+                            location?.setText(R.string.browser_surface_page_failed)
+                        } else {
+                            retryPage.visibility = View.GONE
+                            location?.setText(R.string.browser_page_load_failed)
+                        }
                     }
                     Log.w(LOG_TAG, "${if (request.isForMainFrame) "page" else "request"} ${NetScope.hostOf(request.url.toString())}${request.url.path.orEmpty()} failed: ${error.description} (${error.errorCode})")
                 }
