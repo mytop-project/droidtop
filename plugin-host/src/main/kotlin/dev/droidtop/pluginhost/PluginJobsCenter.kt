@@ -707,10 +707,12 @@ object PluginJobsCenter {
 
     private fun finishNative(jobId: String, result: PluginResult) {
         lastHeard.remove(jobId)
-        nativeSpecs[jobId]?.let { finishedSpecs[jobId] = it }
+        val spec = nativeSpecs[jobId]
+        if (spec != null) finishedSpecs[jobId] = spec
+        val retryable = spec?.kind != DownloadJobs.KIND || !DownloadJobs.hasBrowserBody(spec.args)
         update(jobId) {
             it.copy(
-                done = true, result = result, percent = 100, finishedAtMs = System.currentTimeMillis(), retryable = true, wait = null,
+                done = true, result = result, percent = 100, finishedAtMs = System.currentTimeMillis(), retryable = retryable, wait = null,
                 statusLine = if (result.ok) result.values["summary"] ?: "Done" else (result.error ?: "Failed"),
             )
         }
@@ -1001,6 +1003,7 @@ object PluginJobsCenter {
             return jobId
         }
         val spec = finishedSpecs[jobId] ?: return null
+        if (spec.kind == DownloadJobs.KIND && DownloadJobs.hasBrowserBody(spec.args)) return null
         val started = startNative(context, spec.kind, entry.title, spec.args, owner = entry.pluginLabel, pausable = entry.pausable) ?: return null
         successors[jobId] = started
         clear(jobId)
@@ -1069,6 +1072,9 @@ object PluginJobsCenter {
         fun JSONObject.text(key: String): String? = optString(key).takeIf { it.isNotEmpty() && it != "null" }
         (0 until array.length()).mapNotNull { i -> runCatching { array.getJSONObject(i) }.getOrNull()?.let { o -> runCatching {
             val done = o.optBoolean("done", false)
+            val nativeKind = o.text("native")
+            val args = buildMap { o.optJSONObject("args")?.let { a -> a.keys().forEach { put(it, a.optString(it)) } } }
+            val browserBody = nativeKind == DownloadJobs.KIND && DownloadJobs.hasBrowserBody(args)
             val result = if (!done) null else if (o.optBoolean("ok", true)) {
                 PluginResult.success(o.text("summary")?.let { mapOf("summary" to it) }.orEmpty())
             } else {
@@ -1078,21 +1084,20 @@ object PluginJobsCenter {
                 jobId = o.getString("id"), pluginId = o.getString("plugin"), pluginLabel = o.getString("label"), capability = null,
                 title = o.getString("title"), startedAtMs = o.getLong("started"), percent = o.optInt("percent", -1),
                 statusLine = if (done) o.text("status") ?: "Done" else o.text("hold") ?: "Paused",
-                kind = o.optString("kind", "plugin"), pausable = o.optBoolean("pausable"),
+                kind = o.optString("kind", "plugin"), pausable = !browserBody && o.optBoolean("pausable"),
                 resumable = o.optBoolean("resumable"), resumePayload = o.text("payload"), paused = !done,
-                nativeKind = o.text("native"),
+                nativeKind = nativeKind,
                 hold = if (done) null else o.text("hold"),
                 // An entry saved before this was recorded reads as running when droidtop stopped, as restore treated it.
                 pausedByPerson = !done && o.optBoolean("pausedByPerson", false),
                 done = done, result = result,
                 finishedAtMs = if (done) o.optLong("finished") else null,
-                retryable = done && o.optBoolean("retryable", false),
+                retryable = done && !browserBody && o.optBoolean("retryable", false),
                 report = JobReport.decode(o.text("report")),
                 open = OpenTarget.decode(o.text("open")),
             ).also { entry ->
                 if (!register) return@also
                 val cap = PluginCapability.fromId(o.optString("capability"))
-                val args = buildMap { o.optJSONObject("args")?.let { a -> a.keys().forEach { put(it, a.optString(it)) } } }
                 when {
                     entry.nativeKind != null && done -> finishedSpecs[entry.jobId] = NativeSpec(entry.nativeKind, args)
                     entry.nativeKind != null -> nativeSpecs[entry.jobId] = NativeSpec(entry.nativeKind, args)

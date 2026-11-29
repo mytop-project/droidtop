@@ -709,9 +709,7 @@ object DownloadJobs {
             return PluginResult.success()
         }
         // Pausing cancels the transfer, which consumes a one-use browser offer.
-        val hasBrowserBody = BrowserBodyOffers.REQUIRED in plain ||
-            morePlain.any { BrowserBodyOffers.REQUIRED in it }
-        return startAndWatch(context, title, args, onStatus, onPercent, pausable = !hasBrowserBody) {
+        return startAndWatch(context, title, args, onStatus, onPercent, pausable = !hasBrowserBody(args)) {
             secretHeaders.remove(name)
             more.forEach { secretHeaders.remove(it.name) }
         }
@@ -828,6 +826,12 @@ object DownloadJobs {
             shared + o.keys().asSequence().associateWith { o.getString(it) }
         }
     }
+
+    internal fun hasBrowserBody(args: Map<String, String>): Boolean = runCatching {
+        partsOf(args).any { part ->
+            part[ARG_HEADERS]?.let { JSONObject(it).has(BrowserBodyOffers.REQUIRED) } == true
+        }
+    }.getOrDefault(false)
 
     private fun headersOf(context: Context, part: Map<String, String>): Map<String, String> {
         val given = buildMap {
