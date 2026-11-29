@@ -83,6 +83,9 @@ object EnginehostCapabilities {
         val result = checkNotNull(context.contentResolver.query(PROVIDER_URI, null, null, null, null))
         result.use { cursor ->
             val columns = cursor.columnNames.withIndex().associate { it.value to it.index }
+            check("bundleId" in columns && "engine" in columns) {
+                "Enginehost did not return runtime identity columns"
+            }
             while (cursor.moveToNext()) {
                 fun str(name: String): String? =
                     columns[name]?.let { cursor.getString(it) }?.ifBlank { null }
@@ -106,6 +109,9 @@ object EnginehostCapabilities {
                     launchCandidate = flag("launchCandidate") ?: true,
                     needsApproval = flag("needsApproval") ?: false,
                 )
+            }
+            check(cursor.count == 0 || bundles.isNotEmpty()) {
+                "Enginehost did not return any readable runtime records"
             }
         }
         bundles
