@@ -400,6 +400,9 @@ object PluginCatalogScreen {
         val userKeys = UserOriginKeys.load(UserOriginKeys.storeFile(context))
         val index = load.index
         val query = searches[sourceId].orEmpty()
+        val present = index?.origins.orEmpty().flatMap { it.plugins }.map { it.category }.toSet()
+        val categories = dev.droidtop.pluginhost.PluginPresentation.CATEGORIES.filter { it in present }
+        val kind = kinds[sourceId]?.takeIf { categories.size > 1 && it in categories } ?: ALL_KINDS
         val bulkResult = lastBulk.value[sourceId]
         val top = buildList<CatalogItem> {
             if (batchRunning) {
@@ -498,8 +501,6 @@ object PluginCatalogScreen {
                 )
             }
             if (index != null && PluginCatalog.listable(current, index)) {
-                val present = index.origins.flatMap { it.plugins }.map { it.category }.toSet()
-                val categories = dev.droidtop.pluginhost.PluginPresentation.CATEGORIES.filter { it in present }
                 if (categories.size > 1) {
                     add(
                         ChoiceItem(
@@ -508,7 +509,7 @@ object PluginCatalogScreen {
                             options = listOf(ChoiceOption(ALL_KINDS, "All")) + categories.map {
                                 ChoiceOption(it, dev.droidtop.pluginhost.PluginPresentation.CATEGORY_LABELS.getValue(it))
                             },
-                            current = kinds[sourceId] ?: ALL_KINDS,
+                            current = kind,
                             onSelect = { _, value -> kinds[sourceId] = value },
                         ),
                     )
@@ -554,7 +555,6 @@ object PluginCatalogScreen {
             if (!current.official) {
                 originDecisions(current, index, userKeys)?.let { groups += it }
             }
-            val kind = kinds[sourceId] ?: ALL_KINDS
             val rows = index.origins.flatMap { origin ->
                 val state = PluginCatalog.originState(current, origin, userKeys)
                 origin.plugins.filter { matchesQuery(it, origin.origin, query) && (kind == ALL_KINDS || it.category == kind) }.map { plugin ->
