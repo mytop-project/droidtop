@@ -1236,6 +1236,7 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
             } catch (_: java.io.IOException) {
                 null
             }
+            val remaining = usage?.let { limitBytes - it.totalBytes }
             listOf(
                 CatalogGroup(
                     id = "plugin_storage_usage_$pluginId",
@@ -1254,7 +1255,13 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                         ActionItem(
                             id = "plugin_storage_limit_$pluginId",
                             title = "Storage used",
-                            subtitle = "Saved data and cache share this limit",
+                            subtitle = when {
+                                remaining == null -> "Saved data and cache share this limit"
+                                remaining <= 0 -> "Storage is full. Raise the limit or clear space to allow new files."
+                                remaining <= limitBytes / 10 ->
+                                    "${dev.droidtop.library.format.ValueFormat.size(remaining)} left. Raise the limit or clear space if needed."
+                                else -> "Saved data and cache share this limit"
+                            },
                             progress = usage?.let {
                                 (it.totalBytes.toDouble() / limitBytes).coerceIn(0.0, 1.0).toFloat()
                             },
