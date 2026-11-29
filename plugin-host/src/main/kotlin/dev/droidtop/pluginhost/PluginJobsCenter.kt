@@ -776,20 +776,23 @@ object PluginJobsCenter {
     /** Best-effort cancel (docs/SPEC.md 12a: [DroidtopPlugin.cancelJob] itself is best-effort -- a plugin that ignores it keeps running until it finishes on its own). No-op for an unknown or already-finished [jobId]. */
     fun cancel(jobId: String) {
         val entry = find(jobId) ?: return
+        if (entry.done) return
         brokeredJobs[jobId]?.cancel()
         runners[jobId]?.cancelJob(entry.pluginId, jobId)
+        val completion = nativeCompletions.remove(jobId)
         nativeJobs.remove(jobId)?.cancel()
-        nativeSpecs.remove(jobId)?.let { spec ->
-            nativeCancelHooks[spec.kind]?.let { hook ->
-                val checkpoint = entry.resumePayload
-                resumeScope.launch { runCatching { hook(spec.args, checkpoint) } }
-            }
-        }
-        nativeCompletions.remove(jobId)
+        val spec = nativeSpecs.remove(jobId)
         if (entry.resumable) {
             state.update { list -> list.filterNot { it.jobId == jobId } }
             resumeSpecs.remove(jobId)
             persist()
+        }
+        if (spec != null || completion != null) {
+            resumeScope.launch {
+                // The completion releases the download's in-memory headers. Cancel must use them first.
+                spec?.let { runCatching { nativeCancelHooks[it.kind]?.invoke(it.args, entry.resumePayload) } }
+                completion?.invoke(PluginResult.failure("Cancelled"))
+            }
         }
     }
 
