@@ -20,6 +20,7 @@ import org.json.JSONObject
  * segments; nothing outside the folder can be named. Writes stop at [LIMIT_BYTES] (docs/plugin-api.md 8).
  */
 class PluginDataStore(val root: File, val limitBytes: Long = LIMIT_BYTES) {
+    private val writeLock = writeLocks[Math.floorMod(root.toPath().toAbsolutePath().normalize().hashCode(), writeLocks.size)]
     /** The file [name] means inside this plugin's folder; throws INVALID_ARGS for a name that is not one. */
     fun resolve(name: String): File {
         val segments = name.split('/')
@@ -75,22 +76,28 @@ class PluginDataStore(val root: File, val limitBytes: Long = LIMIT_BYTES) {
         )
     }
 
+    internal fun <T> withQuota(adding: Long, replacing: File? = null, write: () -> T): T = synchronized(writeLock) {
+        requireRoom(adding, replacing)
+        write()
+    }
+
     fun write(name: String, bytes: ByteArray, append: Boolean): Long {
         val file = resolve(name)
-        if (file.isDirectory) throw BrokerException(PluginErrorCode.INVALID_ARGS, "$name is a folder")
-        requireRoom(bytes.size.toLong(), if (append) null else file)
-        file.parentFile?.mkdirs()
-        if (append) {
-            file.appendBytes(bytes)
-        } else {
-            // Written whole through AtomicWrite: a crash never leaves half a file under the plugin's name.
-            try {
-                AtomicWrite.bytes(file, bytes)
-            } catch (e: java.io.IOException) {
-                throw BrokerException(PluginErrorCode.FAILED, "$name could not be written")
+        return withQuota(bytes.size.toLong(), if (append) null else file) {
+            if (file.isDirectory) throw BrokerException(PluginErrorCode.INVALID_ARGS, "$name is a folder")
+            file.parentFile?.mkdirs()
+            if (append) {
+                file.appendBytes(bytes)
+            } else {
+                // Written whole through AtomicWrite: a crash never leaves half a file under the plugin's name.
+                try {
+                    AtomicWrite.bytes(file, bytes)
+                } catch (e: java.io.IOException) {
+                    throw BrokerException(PluginErrorCode.FAILED, "$name could not be written")
+                }
             }
+            file.length()
         }
-        return file.length()
     }
 
     fun read(name: String, offset: Long, length: Int): Pair<ByteArray, Long> {
@@ -133,6 +140,8 @@ class PluginDataStore(val root: File, val limitBytes: Long = LIMIT_BYTES) {
     }
 
     companion object {
+        private val writeLocks = Array(64) { Any() }
+
         internal fun cacheRoots(root: Path): List<Path> = listOf(
             root.resolve(PluginContext.CACHE_DIR),
             root.resolve("app-data").resolve(PluginContext.CACHE_DIR),

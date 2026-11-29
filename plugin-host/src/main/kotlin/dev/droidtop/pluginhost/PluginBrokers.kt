@@ -467,9 +467,10 @@ class AppBrokerEnvironment(context: Context) : BrokerEnvironment {
                     allow,
                 )
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    store.requireRoom(area.length(), file)
-                    file.parentFile?.mkdirs()
-                    DownloadJobs.moveFile(area, file)
+                    store.withQuota(area.length(), file) {
+                        file.parentFile?.mkdirs()
+                        DownloadJobs.moveFile(area, file)
+                    }
                 }
                 PluginReply.ok(JSONObject().put("name", name).put("size", file.length()))
             } catch (e: BrokerException) {
