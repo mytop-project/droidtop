@@ -283,7 +283,18 @@ object EngineHost {
                         // "add an enginehost.json by hand" was droidtop
                         // refusing to use the mechanism built for exactly
                         // this case.
-                        LaunchDisplay.start(context, configureIntent(gameFolder, target), launchContext)
+                        try {
+                            val setup = configureIntent(gameFolder, target)
+                            check(setup.resolveActivity(context.packageManager) != null) {
+                                "Enginehost’s Game setup isn’t available. Open Enginehost or update it, then try again."
+                            }
+                            LaunchDisplay.start(context, setup, launchContext)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            val report = LaunchDisplay.onLaunchFailed ?: throw error
+                            report(error)
+                        }
                     }
                     return
                 }
