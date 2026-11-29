@@ -39,12 +39,17 @@ internal object EaInstaller {
                 progress.report(if (total > 0) (done.toDouble() / total).toFloat() else -1f, "Downloading ($files/$filesTotal files)")
             }
             override fun onLog(line: String) = Unit // the engine's signed download URLs never enter the UI log
-            override fun beforeReplace(): Boolean = runCatching {
-                check(failure.get() == null) { failure.get().orEmpty() }
-                EaInstalls.put(context, row.copy(complete = false))
-                File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(row.id)
-                true
-            }.getOrDefault(false)
+            override fun beforeReplace(): Boolean {
+                if (failure.get() != null) return false
+                return try {
+                    File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(row.id)
+                    EaInstalls.put(context, row.copy(complete = false))
+                    true
+                } catch (_: Exception) {
+                    failure.compareAndSet(null, "Couldn’t prepare the install folder for ${row.title}. Check that the game folder is writable.")
+                    false
+                }
+            }
             override fun onComplete(success: Boolean, cancelled: Boolean, error: String, result: String) {
                 outcome.set(Outcome(success, cancelled, error, result))
                 done.countDown()
