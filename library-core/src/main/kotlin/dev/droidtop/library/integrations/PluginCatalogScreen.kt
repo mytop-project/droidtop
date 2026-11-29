@@ -447,11 +447,11 @@ object PluginCatalogScreen {
                             title = "Install all",
                             value = toInstall.toString(),
                             run = install@{ ctx, onStatus ->
-                                val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@install CATALOG_REMOVED
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     "An install batch is already running."
                                 } else {
                                     try {
+                                        val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@install CATALOG_REMOVED
                                         PluginCatalog.installAll(ctx, source, onStatus)
                                             .also { result -> recordBulkResult(sourceId, result) }.summary
                                     } finally {
@@ -485,11 +485,11 @@ object PluginCatalogScreen {
                             title = "Update all",
                             value = toUpdate.toString(),
                             run = update@{ ctx, onStatus ->
-                                val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@update CATALOG_REMOVED
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     return@update "A catalog batch is already running."
                                 }
                                 try {
+                                    val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@update CATALOG_REMOVED
                                     PluginCatalog.updateAll(ctx, onStatus, only = source)
                                         .also { result -> recordBulkResult(sourceId, result) }.summary
                                 } finally {
@@ -703,7 +703,19 @@ object PluginCatalogScreen {
                     subtitle = "Its installed plugins stay",
                     confirmTitle = "Remove \"${source.name}\"?",
                     run = { ctx, _ ->
-                        if (PluginCatalog.removeCatalog(ctx, source)) "Removed" else "Already removed"
+                        if (source.id in installing.getAndUpdate { it + source.id }) {
+                            "Wait for the catalog batch to finish before removing this catalog."
+                        } else {
+                            try {
+                                val removed = PluginCatalog.removeCatalog(ctx, source)
+                                lastBulk.update { it - source.id }
+                                searches.remove(source.id)
+                                kinds.remove(source.id)
+                                if (removed) "Removed" else "Already removed"
+                            } finally {
+                                installing.update { it - source.id }
+                            }
+                        }
                     },
                 ),
             )
