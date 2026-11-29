@@ -5,11 +5,13 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.RemoteException
 import android.os.SystemClock
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
@@ -73,6 +75,8 @@ internal object BrowserBodyOffers {
         entry.lease.close()
     }
 
+    private const val BROWSER_DISCONNECTED = "The browser disconnected. Reopen the page and start the download again."
+
     private suspend fun descriptor(entry: Offer): ParcelFileDescriptor {
         val answer = CompletableDeferred<ParcelFileDescriptor?>()
         val unclaimed = AtomicReference<ParcelFileDescriptor?>()
@@ -81,7 +85,11 @@ internal object BrowserBodyOffers {
                 val fd = entry.provider.download(entry.token, entry.providerId)
                 unclaimed.set(fd)
                 if (!answer.complete(fd)) unclaimed.getAndSet(null)?.close()
-            } catch (error: Exception) { answer.completeExceptionally(error) }
+            } catch (error: RemoteException) {
+                answer.completeExceptionally(IOException(BROWSER_DISCONNECTED, error))
+            } catch (error: Exception) {
+                answer.completeExceptionally(error)
+            }
         }
         return try {
             val fd = withTimeoutOrNull(5_000) {
@@ -105,7 +113,7 @@ internal object BrowserBodyOffers {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
             val fd = descriptor(entry)
             entry.descriptor.set(fd)
-            check(offers[id] === entry) { "The browser disconnected. Reopen the page and start the download again." }
+            check(offers[id] === entry) { BROWSER_DISCONNECTED }
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
@@ -145,7 +153,7 @@ internal object BrowserBodyOffers {
                         }
                     }
                     coroutine.ensureActive()
-                    check(offers[id] === entry) { "The browser disconnected. Reopen the page and start the download again." }
+                    check(offers[id] === entry) { BROWSER_DISCONNECTED }
                     check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
                     Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } finally {
