@@ -2,6 +2,13 @@ package dev.droidtop.pluginhost
 
 import dev.droidtop.net.AtomicWrite
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,8 +30,41 @@ class PluginDataStore(val root: File) {
         return File(root, name)
     }
 
+    data class StorageUsage(val savedBytes: Long, val cacheBytes: Long) {
+        val totalBytes: Long get() = savedBytes + cacheBytes
+    }
+
+    /** Count the files owned by this store without following symbolic links. */
+    fun storageUsage(checkCancelled: () -> Unit = {}): StorageUsage {
+        val path = root.toPath()
+        val cache = path.resolve(PluginContext.CACHE_DIR)
+        var savedBytes = 0L
+        var cacheBytes = 0L
+        Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                checkCancelled()
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                checkCancelled()
+                if (attrs.isRegularFile) {
+                    if (file.startsWith(cache)) cacheBytes += attrs.size() else savedBytes += attrs.size()
+                }
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
+                checkCancelled()
+                if (exc is NoSuchFileException) return FileVisitResult.CONTINUE
+                throw exc
+            }
+        })
+        return StorageUsage(savedBytes, cacheBytes)
+    }
+
     /** Bytes the folder holds now. */
-    fun usage(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    fun usage(): Long = storageUsage().totalBytes
 
     /** Refuses a write that would take the folder past [LIMIT_BYTES]. */
     fun requireRoom(adding: Long, replacing: File? = null) {

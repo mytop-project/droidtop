@@ -110,9 +110,6 @@ import dev.droidtop.library.settings.TextBlockItem
 import dev.droidtop.library.settings.TextInputItem
 import dev.droidtop.library.settings.ToggleItem
 import dev.droidtop.library.theme.SystemThemeColors
-import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
-import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -1182,30 +1179,9 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     title = "Plugin storage",
     groups = { context ->
         withContext(Dispatchers.IO) {
-            val path = PluginStore.dataPathFor(context, pluginId).toPath()
             val usage = try {
-                Files.walk(path).use { files ->
-                    val cachePath = path.resolve(PluginContext.CACHE_DIR)
-                    var savedBytes = 0L
-                    var cacheBytes = 0L
-                    for (file in files.iterator()) {
-                        ensureActive()
-                        val attrs = try {
-                            Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-                        } catch (_: java.nio.file.NoSuchFileException) {
-                            // A plugin can remove a temporary file while the screen is measuring it.
-                            continue
-                        }
-                        if (!attrs.isRegularFile) continue
-                        if (file.startsWith(cachePath)) cacheBytes += attrs.size() else savedBytes += attrs.size()
-                    }
-                    savedBytes to cacheBytes
-                }
-            } catch (_: java.nio.file.NoSuchFileException) {
-                if (Files.notExists(path, NOFOLLOW_LINKS)) 0L to 0L else null
+                PluginDataStore(PluginStore.dataPathFor(context, pluginId)).storageUsage { ensureActive() }
             } catch (_: java.io.IOException) {
-                null
-            } catch (_: java.io.UncheckedIOException) {
                 null
             }
             listOf(
@@ -1216,19 +1192,19 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                         ActionItem(
                             id = "plugin_storage_data_$pluginId",
                             title = "Saved data",
-                            value = usage?.first?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
+                            value = usage?.savedBytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
                         ),
                         ActionItem(
                             id = "plugin_storage_cache_$pluginId",
                             title = "Cache",
-                            value = usage?.second?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
+                            value = usage?.cacheBytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
                         ),
                         ActionItem(
                             id = "plugin_storage_limit_$pluginId",
                             title = "Storage used",
                             subtitle = "Saved data and cache share this limit",
-                            value = usage?.let { (saved, cache) ->
-                                val used = dev.droidtop.library.format.ValueFormat.size(saved + cache)
+                            value = usage?.let {
+                                val used = dev.droidtop.library.format.ValueFormat.size(it.totalBytes)
                                 val limit = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES)
                                 "$used of $limit"
                             } ?: "Couldn’t measure",
