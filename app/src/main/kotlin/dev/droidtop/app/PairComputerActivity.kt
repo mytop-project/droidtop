@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -208,6 +209,39 @@ private fun PairScreen(
     var address by rememberSaveable(handheld) { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
     var connecting by remember { mutableStateOf<String?>(null) }
+    fun canSubmit(): Boolean =
+        AgentNative.available && connecting != "Pairing…" && address.isNotBlank() && typed.length == 6
+
+    fun submit() {
+        if (!canSubmit() || state is PairState.Paired) return
+        val requestedAddress = address
+        val requestedCode = typed
+        connecting = "Pairing…"
+        scope.launch {
+            // The computer paired with, or why not.
+            val (paired, failure) = try {
+                withContext<Pair<Computer?, String?>>(Dispatchers.IO) {
+                    val seed = DeviceIdentity.seed(context) ?: return@withContext null to "This device's key could not be made."
+                    val reply = AgentNative.call(
+                        "pair_connect",
+                        JSONObject().put("seed", seed).put("name", Computers.deviceName(context))
+                            .put("address", requestedAddress).put("code", requestedCode),
+                    )
+                    AgentNative.failure(reply)?.let { return@withContext null to it.replaceFirstChar { c -> c.uppercase() } }
+                    val computer = keep(context, reply)
+                    // This screen's own code is not needed any more.
+                    cancelPairing(owner)
+                    computer to null
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null to context.getString(R.string.pair_computer_retry)
+            }
+            connecting = failure
+            if (paired != null) state = PairState.Paired(paired)
+        }
+    }
     Column(
         modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -286,43 +320,15 @@ private fun PairScreen(
                 value = typed,
                 onValueChange = { typed = it.filter { c -> c in '0'..'9' }.take(6) },
                 label = { Text(stringResource(R.string.pair_computer_code)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             connecting?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Button(
-                onClick = {
-                    if (connecting == "Pairing…") return@Button
-                    val requestedAddress = address
-                    val requestedCode = typed
-                    connecting = "Pairing…"
-                    scope.launch {
-                        // The computer paired with, or why not.
-                        val (paired, failure) = try {
-                            withContext<Pair<Computer?, String?>>(Dispatchers.IO) {
-                                val seed = DeviceIdentity.seed(context) ?: return@withContext null to "This device's key could not be made."
-                                val reply = AgentNative.call(
-                                    "pair_connect",
-                                    JSONObject().put("seed", seed).put("name", Computers.deviceName(context))
-                                        .put("address", requestedAddress).put("code", requestedCode),
-                                )
-                                AgentNative.failure(reply)?.let { return@withContext null to it.replaceFirstChar { c -> c.uppercase() } }
-                                val computer = keep(context, reply)
-                                // This screen's own code is not needed any more.
-                                cancelPairing(owner)
-                                computer to null
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            null to context.getString(R.string.pair_computer_retry)
-                        }
-                        connecting = failure
-                        if (paired != null) state = PairState.Paired(paired)
-                    }
-                },
-                enabled = AgentNative.available && connecting != "Pairing…" && address.isNotBlank() && typed.length == 6,
+                onClick = ::submit,
+                enabled = canSubmit(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.pair_computer_pair_with_this, other)) }
         }
