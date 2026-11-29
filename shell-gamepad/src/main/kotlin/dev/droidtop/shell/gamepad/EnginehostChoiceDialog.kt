@@ -62,7 +62,7 @@ private fun EnginehostChoiceDialog(
     onPick: (EnginehostRunOption) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var selected by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableIntStateOf(request.options.indexOfFirst { !it.needsApproval }.coerceAtLeast(0)) }
     val options = request.options.map {
         DialogChoice(it.label, detail = if (it.needsApproval) "Approval required in Enginehost" else null)
     }
