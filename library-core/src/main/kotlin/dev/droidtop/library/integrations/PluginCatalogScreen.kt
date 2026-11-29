@@ -450,20 +450,22 @@ object PluginCatalogScreen {
                         ),
                     )
                 }
-                val pending = bulkResult?.changedIds.orEmpty().asSequence()
+                bulkResult?.changedIds.orEmpty().asSequence()
                     .mapNotNull { installed[it] }
-                    .firstOrNull { it.trust == PluginTrustState.PENDING }
-                val approval = pending?.let { SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, it.manifest.id) }
-                if (approval != null) {
-                    add(
-                        NestedScreenItem(
-                            id = "plugins_catalog_review_approval_$sourceId",
-                            title = "Review plugin approval",
-                            subtitle = approval.title,
-                            inline = approval,
-                        ),
-                    )
-                }
+                    .filter { it.trust == PluginTrustState.PENDING }
+                    .forEach { plugin ->
+                        val id = plugin.manifest.id
+                        val approval = SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, id)
+                            ?: return@forEach
+                        add(
+                            NestedScreenItem(
+                                id = "plugins_catalog_review_approval_${sourceId}_$id",
+                                title = "Review plugin approval",
+                                subtitle = approval.title,
+                                inline = approval,
+                            ),
+                        )
+                    }
                 if (toUpdate > 0) {
                     add(
                         AsyncActionItem(
