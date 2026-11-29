@@ -123,6 +123,7 @@ internal fun PcGamePage(
     // "put "scrape" IN the edit metadata panel"), through the one PC scrape pipeline (docs/SPEC.md 7n). What the scrape
     // said is the row's line while the panel is open, and a flash once it is done.
     val scope = rememberCoroutineScope()
+    var alternateLaunchRunning by remember(entry.id) { mutableStateOf(false) }
     // Every way it can run, for the dropdown beside Play (docs/SPEC.md "How it runs, beside Play", tracker#965): runner
     // checks, the store's files and the paired computers, read off the main thread with the runner itself.
     val howItRuns by produceState<HowItRuns?>(null, entry.id, reloadToken) {
@@ -678,7 +679,9 @@ internal fun PcGamePage(
                             context,
                             entry,
                             how,
-                            launch = { start ->
+                            launch = request@{ start ->
+                                if (alternateLaunchRunning) return@request
+                                alternateLaunchRunning = true
                                 scope.launch {
                                     val said = try {
                                         withContext(Dispatchers.IO) { start() }
@@ -686,6 +689,8 @@ internal fun PcGamePage(
                                         throw cancelled
                                     } catch (error: Exception) {
                                         dev.droidtop.library.userFacingErrorMessage(error)
+                                    } finally {
+                                        alternateLaunchRunning = false
                                     }
                                     if (said.isNotBlank()) {
                                         dev.droidtop.library.settings.Notices.flash(said, source = GameNaming.displayName(entry.title), context = context)
