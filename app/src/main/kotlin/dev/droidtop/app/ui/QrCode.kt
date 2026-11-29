@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,9 +21,11 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
+import dev.droidtop.app.R
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
@@ -38,19 +41,24 @@ import kotlinx.coroutines.withContext
 @Composable
 fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
     var bitmap by remember(content) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(content) { mutableStateOf(false) }
     LaunchedEffect(content) {
-        bitmap = withContext(Dispatchers.Default) { qrBitmap(content) }
+        val generated = withContext(Dispatchers.Default) { qrBitmap(content) }
+        bitmap = generated
+        failed = generated == null
     }
     Box(
         modifier = modifier.size(size).background(Color.White).padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         val current = bitmap
-        if (current == null) {
+        if (failed) {
+            Text(stringResource(R.string.qr_code_unavailable), color = Color.Black)
+        } else if (current == null) {
             CircularProgressIndicator()
         } else {
             val painter = remember(current) { BitmapPainter(current.asImageBitmap(), filterQuality = FilterQuality.None) }
-            Image(painter = painter, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(size))
+            Image(painter = painter, contentDescription = stringResource(R.string.qr_code_description), contentScale = ContentScale.Fit, modifier = Modifier.size(size))
         }
     }
 }
