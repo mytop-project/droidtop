@@ -102,7 +102,8 @@ class BrowserSurfaceActivity : Activity() {
                     val valid = withContext(Dispatchers.IO) { WebViewProviders.provider(this@BrowserSurfaceActivity)?.manifest?.id == asked.pluginId }
                     if (!valid) { failed(); break }
                 }
-            } catch (cancelled: CancellationException) { throw cancelled }
+            } catch (_: TimeoutCancellationException) { failed() }
+            catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
         }
     }
@@ -200,6 +201,7 @@ class BrowserSurfaceActivity : Activity() {
 
     private fun end() { session?.let { asked -> provider?.let { p -> runCatching { executor.execute { runCatching { p.close(asked.token) } } } }; WebViewProviders.cancel(asked.token) }; finish() }
     private fun failed() {
+        if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
         if (WebViewProviders.withdrawUntaken(asked.token)) asked.fallback()
         else WebViewProviders.cancel(asked.token)
