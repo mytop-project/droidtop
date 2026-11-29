@@ -41,6 +41,12 @@ internal object BrowserBodyOffers {
     private val active = AtomicInteger()
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val rpc = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64), { task -> Thread(task, "browser-body").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
+    // Cleanup must still run if both descriptor workers are waiting on the browser.
+    private val cancelRpc = ThreadPoolExecutor(
+        1, 1, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(64),
+        { task -> Thread(task, "browser-body-cancel").apply { isDaemon = true } },
+        ThreadPoolExecutor.AbortPolicy(),
+    ).apply { allowCoreThreadTimeOut(true) }
 
     @Synchronized
     fun offer(context: Context, pluginId: String, token: String, providerId: String, provider: BrowserBodyTransport, metadata: BrowserBodyMetadata): WebSessionDownload? {
@@ -73,7 +79,9 @@ internal object BrowserBodyOffers {
         main.removeCallbacks(entry.expiry)
         runCatching { entry.descriptor.getAndSet(null)?.close() }
         runCatching { entry.provider.binder.unlinkToDeath(entry.death, 0) }
-        runCatching { rpc.execute { runCatching { entry.provider.cancel(entry.token, entry.providerId) } } }
+        if (entry.provider.binder.isBinderAlive) {
+            runCatching { cancelRpc.execute { runCatching { entry.provider.cancel(entry.token, entry.providerId) } } }
+        }
         entry.lease.close()
     }
 
