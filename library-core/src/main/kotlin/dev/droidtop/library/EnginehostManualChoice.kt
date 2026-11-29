@@ -109,6 +109,7 @@ object EnginehostManualChoicePrefs {
 data class EnginehostRunOption(
     val engineContext: String?,
     val engineVersion: String,
+    val needsApproval: Boolean = false,
 ) {
     val label: String get() = "${engineContext ?: "Default"} · $engineVersion"
 }

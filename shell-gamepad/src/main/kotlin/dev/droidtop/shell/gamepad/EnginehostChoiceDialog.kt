@@ -63,7 +63,10 @@ private fun EnginehostChoiceDialog(
     onCancel: () -> Unit,
 ) {
     var selected by remember { mutableIntStateOf(0) }
-    val groups = listOf(request.options.map { DialogChoice(it.label) }, listOf(DialogChoice("Cancel")))
+    val options = request.options.map {
+        DialogChoice(it.label, detail = if (it.needsApproval) "Approval required in Enginehost" else null)
+    }
+    val groups = listOf(options, listOf(DialogChoice("Cancel")))
     fun choose(index: Int) {
         val option = request.options.getOrNull(index)
         if (option == null) onCancel() else onPick(option)

@@ -71,6 +71,7 @@ object EnginehostCapabilities {
         /** Inclusive `{min, max}` ranges, as Enginehost's `VersionRange.contains` reads them. */
         val supportedRanges: List<Pair<String, String>> = emptyList(),
         val launchCandidate: Boolean = true,
+        val needsApproval: Boolean = false,
     )
 
     fun installedBundles(context: Context): List<InstalledBundle> = runCatching {
@@ -96,6 +97,7 @@ object EnginehostCapabilities {
                     // never counted as covering its games.
                     supportedRanges = jsonRanges(str("supportedRanges")),
                     launchCandidate = str("launchCandidate") != "0",
+                    needsApproval = str("needsApproval") == "1",
                 )
             }
         }
@@ -121,8 +123,10 @@ object EnginehostCapabilities {
                 EnginehostRunOption(
                     engineContext = bundle.engineContext,
                     engineVersion = version,
+                    needsApproval = bundle.needsApproval,
                 )
             }
+            .sortedBy { it.needsApproval }
             .distinctBy { it.engineContext to it.engineVersion }
 
     private fun jsonRanges(raw: String?): List<Pair<String, String>> = runCatching {
