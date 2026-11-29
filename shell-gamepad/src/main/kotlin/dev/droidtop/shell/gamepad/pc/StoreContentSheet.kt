@@ -86,7 +86,9 @@ internal fun StoreContentSheet(
     val loadError = loaded?.exceptionOrNull()
     var draft by remember(store, gameId) { mutableStateOf<StoreContentChoice?>(null) }
     val choice = options?.let { draft ?: StoreContent.current(it) }
-    var selected by remember { mutableIntStateOf(0) }
+    var selected by remember(store, gameId, options?.extras?.map { it.id }, options?.branches?.map { it.id }) {
+        mutableIntStateOf(0)
+    }
     var status by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<StoreBranch?>(null) }
@@ -120,7 +122,7 @@ internal fun StoreContentSheet(
     fun press(index: Int) {
         val shown = options ?: return
         val picked = choice ?: return
-        if (working) return
+        if (working || index !in 0 until rowCount) return
         selected = index
         status = null
         val extras = shown.extras.size
