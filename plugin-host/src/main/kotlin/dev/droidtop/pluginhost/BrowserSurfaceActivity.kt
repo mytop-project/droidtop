@@ -93,17 +93,20 @@ class BrowserSurfaceActivity : Activity() {
             override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
         })
         scope.launch {
+            var pageLabel = asked.label
             for (event in events) {
                 when (event.kind) {
                     "navigation" -> {
                         val url = event.url?.takeIf { it.isNotBlank() }
-                        location.text = url ?: asked.label
+                        pageLabel = url ?: asked.label
+                        location.text = pageLabel
                         canGoBack = event.back
                         back.isEnabled = canGoBack && !backInFlight
                         url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
                         pageLoading = event.loading
+                        if (pageLoading) location.text = pageLabel
                         loading.visibility = if (pageLoading || !receivedSurface) View.VISIBLE else View.INVISIBLE
                     }
                     "error" -> {
