@@ -1574,6 +1574,9 @@ data class AcquireDownloadDescriptor(
     /** The `.torrent` the reply gave as data (`torrent`, base64); [url] is then empty. */
     val torrent: ByteArray? = null,
 ) {
+    /** Releases an unqueued browser response when the enclosing download cannot proceed. */
+    fun releaseBrowserResponse() = BrowserBodyOffers.revoke(headers)
+
     companion object {
         const val AUTH_GITHUB = "github"
 
