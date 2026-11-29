@@ -140,14 +140,18 @@ object ComputersCatalog {
     )
 
     suspend fun saveVisibility(context: Context, id: String, games: Boolean? = null, apps: Boolean? = null): Boolean {
-        try {
-            withContext(Dispatchers.IO) { Computers.setShown(context, id, games = games, apps = apps) }
+        val error = try {
+            val saved = withContext(Dispatchers.IO) { Computers.setShown(context, id, games = games, apps = apps) }
+            if (saved) null else dev.droidtop.app.R.string.pair_computer_no_longer_paired
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            dev.droidtop.app.R.string.pair_computer_visibility_failed
+        }
+        if (error != null) {
             withContext(Dispatchers.Main) {
                 android.widget.Toast.makeText(
-                    context, dev.droidtop.app.R.string.pair_computer_visibility_failed, android.widget.Toast.LENGTH_LONG,
+                    context, error, android.widget.Toast.LENGTH_LONG,
                 ).show()
             }
             return false

@@ -122,17 +122,17 @@ object Computers {
     }
 
     @Synchronized
-    fun update(context: Context, id: String, change: (Computer) -> Computer) {
+    fun update(context: Context, id: String, change: (Computer) -> Computer): Boolean {
         val current = devices(context)
-        if (current.none { it.id == id }) return
+        if (current.none { it.id == id }) return false
         write(context, current.map { if (it.id == id) change(it) else it })
+        return true
     }
 
     /** Turns [id]'s games or apps in this device's library on or off; null leaves that one as it is. */
     @Synchronized
-    fun setShown(context: Context, id: String, games: Boolean? = null, apps: Boolean? = null) {
+    fun setShown(context: Context, id: String, games: Boolean? = null, apps: Boolean? = null): Boolean =
         update(context, id) { it.copy(showGames = games ?: it.showGames, showApps = apps ?: it.showApps) }
-    }
 
     /** Whether computers' games are shown at all (Settings > Computers; on unless the person turned it off). */
     fun gamesShown(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_GAMES, true)
