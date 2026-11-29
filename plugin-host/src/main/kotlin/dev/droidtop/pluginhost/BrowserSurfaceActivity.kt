@@ -326,7 +326,8 @@ class BrowserSurfaceActivity : Activity() {
         if (WebViewProviders.withdrawUntaken(asked.token)) {
             asked.fallback()
         } else if (WebViewProviders.cancel(asked.token)) {
-            Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
+            val message = if (receivedSurface) R.string.browser_surface_disconnected else R.string.browser_surface_start_failed
+            Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
         }
         finish()
     }
