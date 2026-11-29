@@ -99,6 +99,7 @@ class BrowserSurfaceActivity : Activity() {
                     "navigation" -> {
                         val url = event.url?.takeIf { it.isNotBlank() }
                         pageLabel = url ?: asked.label
+                        location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                         location.text = pageLabel
                         canGoBack = event.back
                         back.isEnabled = canGoBack
@@ -106,13 +107,17 @@ class BrowserSurfaceActivity : Activity() {
                     }
                     "loading" -> {
                         pageLoading = event.loading
-                        if (pageLoading) location.text = pageLabel
+                        if (pageLoading) {
+                            location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+                            location.text = pageLabel
+                        }
                         refreshLoadingIndicator()
                     }
                     "error" -> {
                         pageLoading = false
                         refreshLoadingIndicator()
                         back.isEnabled = canGoBack
+                        location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                         location.text = event.message?.takeIf { it.isNotBlank() }
                             ?: getString(R.string.browser_surface_page_failed)
                     }

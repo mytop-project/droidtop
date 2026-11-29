@@ -177,6 +177,7 @@ class WebSessionActivity : Activity() {
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     failedPage = null
+                    location?.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                     retryPage.visibility = View.GONE
                     location?.text = url?.let { NetScope.hostOf(it) }.orEmpty()
                 }
@@ -218,6 +219,7 @@ class WebSessionActivity : Activity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) {
                         failedPage = request.url.toString()
+                        location?.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                         val scheme = request.url.scheme?.lowercase()
                         if (request.method == "GET" && (scheme == "https" || (!browse && scheme == "http"))) {
                             retryPage.setOnClickListener { view.loadUrl(request.url.toString()) }
