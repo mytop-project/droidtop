@@ -25,6 +25,7 @@ internal object AppInterfaceConnections {
     private class Bound(val connection: ServiceConnection, val ready: CompletableDeferred<IPluginRuntime?>) {
         @Volatile var runtime: IPluginRuntime? = null
         var users = 0
+        var idleGeneration = 0L
     }
 
     private val bound = ConcurrentHashMap<String, Bound>()
@@ -95,14 +96,17 @@ internal object AppInterfaceConnections {
 
     private fun releaseEntry(context: Context, pluginId: String, entry: Bound) {
         val app = context.applicationContext ?: context
-        synchronized(this) {
+        val generation = synchronized(this) {
             if (bound[pluginId] !== entry) return
             entry.users = (entry.users - 1).coerceAtLeast(0)
             if (entry.users > 0) return
+            ++entry.idleGeneration
         }
         main.postDelayed({
             synchronized(this) {
-                if (bound[pluginId] === entry && entry.users == 0) forgetConnection(app, pluginId, entry.connection)
+                if (bound[pluginId] === entry && entry.users == 0 && entry.idleGeneration == generation) {
+                    forgetConnection(app, pluginId, entry.connection)
+                }
             }
         }, IDLE_MS)
     }
