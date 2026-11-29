@@ -501,18 +501,22 @@ object PluginCatalog {
             return@withContext if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes"
         }
         val failures = mutableListOf<String>()
+        val updatedIds = mutableSetOf<String>()
         updates.forEachIndexed { i, (record, offer) ->
             currentCoroutineContext().ensureActive()
             onStatus("Updating ${i + 1}/${updates.size}")
             val outcome = installOutcome(context, offer.plugin, offer.release) { status -> onStatus("${record.manifest.label}: $status") }
-            if (!outcome.installed) {
+            if (outcome.installed) {
+                updatedIds.add(record.manifest.id)
+            } else {
                 failures.add("${record.manifest.label}: ${outcome.line}")
             }
         }
+        val approval = pendingApprovalNote(context, updatedIds)
         if (failures.isEmpty()) {
-            "Updated ${updates.size}$notes"
+            "Updated ${updates.size}.$approval$notes"
         } else {
-            "Updated ${updates.size - failures.size} of ${updates.size}: ${failures.joinToString("; ")}.$notes"
+            "Updated ${updates.size - failures.size} of ${updates.size}: ${failures.joinToString("; ")}.$approval$notes"
         }
     }
 
@@ -602,15 +606,10 @@ object PluginCatalog {
             if (outcome.installed) installedIds.add(plugin.id) else failures.add("${plugin.label}: ${outcome.line}")
         }
         val done = installedIds.size
-        val installedSet = installedIds.toSet()
-        val pendingApproval = if (done == 0) 0 else PluginStore.installed(context).count {
-            it.manifest.id in installedSet && it.trust == PluginTrustState.PENDING
-        }
         val summary = buildString {
             if (done > 0) {
                 append(if (done == 1) "Installed 1 plugin." else "Installed $done plugins.")
-                if (pendingApproval == 1) append(" One plugin needs approval in Plugins.")
-                if (pendingApproval > 1) append(" $pendingApproval plugins need approval in Plugins.")
+                append(pendingApprovalNote(context, installedIds.toSet()))
             }
             if (failures.isNotEmpty()) {
                 if (done > 0) append(' ')
@@ -618,6 +617,18 @@ object PluginCatalog {
             }
         }
         BulkInstallResult(summary, installedIds.toList())
+    }
+
+    private fun pendingApprovalNote(context: Context, pluginIds: Set<String>): String {
+        if (pluginIds.isEmpty()) return ""
+        val pending = PluginStore.installed(context).count {
+            it.manifest.id in pluginIds && it.trust == PluginTrustState.PENDING
+        }
+        return when (pending) {
+            0 -> ""
+            1 -> " One plugin needs approval in Plugins."
+            else -> " $pending plugins need approval in Plugins."
+        }
     }
 
     /** Fetches [source]'s index fresh and replaces the cached copy only after it parsed and, for an added catalog, passed [checkAdded] (the platform databases' own validate-before-replace contract). */
