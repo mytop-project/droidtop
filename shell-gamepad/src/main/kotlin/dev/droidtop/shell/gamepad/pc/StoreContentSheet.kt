@@ -94,6 +94,27 @@ internal fun StoreContentSheet(
     var asking by remember { mutableStateOf<StoreBranch?>(null) }
 
     val rowCount = (options?.extras?.size ?: 0) + (options?.branches?.size ?: 0) + 1
+    fun <T> storeAction(work: suspend () -> Result<T>, onSuccess: (T) -> Unit) {
+        if (working) return
+        working = true
+        status = null
+        scope.launch {
+            val result = try {
+                work()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            } finally {
+                working = false
+            }
+            result.fold(onSuccess) { error ->
+                if (error is CancellationException) throw error
+                status = userFacingErrorMessage(error)
+            }
+        }
+    }
+
     fun apply() {
         val picked = choice ?: return
         val shown = options ?: return
@@ -105,18 +126,7 @@ internal fun StoreContentSheet(
             onDismiss()
             return
         }
-        working = true
-        scope.launch {
-            store.chooseContent(context, gameId, picked)
-                .onSuccess { installNeeded ->
-                    working = false
-                    onApplied(installNeeded)
-                }
-                .onFailure {
-                    working = false
-                    status = userFacingErrorMessage(it)
-                }
-        }
+        storeAction({ store.chooseContent(context, gameId, picked) }, onApplied)
     }
 
     fun press(index: Int) {
@@ -141,18 +151,9 @@ internal fun StoreContentSheet(
     fun unlock(branch: StoreBranch, typed: String) {
         asking = null
         if (typed.isEmpty()) return
-        working = true
-        scope.launch {
-            store.unlockBranch(context, gameId, branch.id, typed)
-                .onSuccess {
-                    working = false
-                    draft = (draft ?: choice)?.copy(branchId = branch.id)
-                    reload++
-                }
-                .onFailure {
-                    working = false
-                    status = userFacingErrorMessage(it)
-                }
+        storeAction({ store.unlockBranch(context, gameId, branch.id, typed) }) {
+            draft = (draft ?: choice)?.copy(branchId = branch.id)
+            reload++
         }
     }
     ShellDialog(onDismissRequest = onDismiss) {
