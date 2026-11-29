@@ -23,13 +23,16 @@ internal object BodyDownloadRelay {
         scope.launch {
             var lease: AppInterfaceConnections.Lease? = null
             val release = { lease?.close(); Unit }
-            try {
+            val prepared = try {
                 withTimeout(10_000) {
                     check(allowed(app, record))
                     val held = AppInterfaceConnections.acquireLease(app, record) ?: error("The browser could not be reached")
                     lease = held
                     val runtime = held.runtime
-                    if (!WebViewProviders.keepBodyProvider(token, release)) { release(); return@withTimeout }
+                    if (!WebViewProviders.keepBodyProvider(token, release)) {
+                        release()
+                        return@withTimeout false
+                    }
                     val connection = synchronized(connections) {
                         connections[record.manifest.id]?.takeIf { it.runtime === runtime.asBinder() && it.record.archiveDigest == record.archiveDigest }
                             ?: Connection(app, record, runtime).also { fresh ->
@@ -39,13 +42,14 @@ internal object BodyDownloadRelay {
                     }
                     val transport = connection.ready.await() ?: error("The browser needs its response capability update")
                     check(allowed(app, record))
-                    if (!WebViewProviders.bodyReady(token, transport)) return@withTimeout
-                    withContext(Dispatchers.Main) { ready() }
+                    WebViewProviders.bodyReady(token, transport)
                 }
             } catch (_: Exception) {
                 release()
                 withContext(Dispatchers.Main) { unavailable() }
+                false
             }
+            if (prepared) withContext(Dispatchers.Main) { ready() }
         }
     }
 
