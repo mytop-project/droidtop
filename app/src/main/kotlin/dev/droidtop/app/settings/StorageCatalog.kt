@@ -26,6 +26,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,7 +87,9 @@ internal object StorageCatalog {
         groups = { context -> groups(context) },
         // The search index must not read every store's tables for rows that are only data.
         indexGroups = { emptyList() },
-        live = sizesChanged,
+        live = combine(sizesChanged, pluginStorageUpdates) { folderVersion, pluginVersion ->
+            folderVersion to pluginVersion
+        },
         onLeave = {
             measuring?.cancel()
             measuring = null

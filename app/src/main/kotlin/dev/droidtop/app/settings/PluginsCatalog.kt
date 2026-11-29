@@ -1182,11 +1182,12 @@ internal fun AppSettingsCatalogs.pluginDetailPage(
 }
 
 private val pluginStorageChanges = kotlinx.coroutines.flow.MutableStateFlow(0L)
+internal val pluginStorageUpdates: kotlinx.coroutines.flow.StateFlow<Long> = pluginStorageChanges
 
 private fun pluginStorageOverview() = CatalogScreen(
     id = "plugin_storage_overview",
     title = "Plugin storage",
-    live = pluginStorageChanges,
+    live = pluginStorageUpdates,
     groups = { context -> listOf(pluginStorageGroup(context)) },
     indexGroups = { emptyList() },
 )
@@ -1221,7 +1222,7 @@ internal suspend fun pluginStorageGroup(context: Context): CatalogGroup =
 private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     id = "plugin_storage_$pluginId",
     title = "Plugin storage",
-    live = pluginStorageChanges,
+    live = pluginStorageUpdates,
     groups = { context ->
         withContext(Dispatchers.IO) {
             val usage = try {
