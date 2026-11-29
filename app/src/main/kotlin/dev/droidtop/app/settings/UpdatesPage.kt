@@ -367,6 +367,8 @@ object UpdatesPage {
         }
         val failedReads = readFailedAt.keys.filter { it !in reading }
         val heldBack = heldBackRows(context, updates.map { it.id }.toSet())
+        val upToDate = !checkRunning && checked != null && failure == null && updates.isEmpty() &&
+            unread.isEmpty() && readFailedAt.isEmpty() && heldBack.isEmpty()
         val counts = updates.groupingBy { it.kind }.eachCount()
         val withStatus = buildSet {
             addAll(checkingRows.keys)
@@ -390,7 +392,7 @@ object UpdatesPage {
                             )
                         }
                     }
-                    if (kind == null && updates.isEmpty() && checked != null && failure == null && unread.isEmpty() && readFailedAt.isEmpty()) {
+                    if (kind == null && upToDate) {
                         add(TextBlockItem(id = "updates_none", text = "Up to date"))
                     }
                     shown.forEach { add(rowOf(it, jobs)) }
