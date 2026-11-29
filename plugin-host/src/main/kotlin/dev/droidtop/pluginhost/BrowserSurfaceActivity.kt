@@ -223,10 +223,10 @@ class BrowserSurfaceActivity : Activity() {
         val hostToken = surfaceView.hostToken ?: return
         if (opened || !surfaceView.holder.surface.isValid || surfaceView.width <= 0 || surfaceView.height <= 0) return
         val initial = SurfaceSize(surfaceView.width, surfaceView.height, resources.displayMetrics.densityDpi)
+        val displayId = display?.displayId ?: 0
         opened = true
         scope.launch {
             try {
-                val displayId = display?.displayId ?: 0
                 remote { p.open(asked.token, hostToken, displayId, initial.width, initial.height, initial.density) }
                 var previous = initial
                 for (size in sizes) {
@@ -241,7 +241,9 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     private fun queueResize(width: Int, height: Int, density: Int) {
-        if (opened && width > 0 && height > 0) sizes.trySend(SurfaceSize(width, height, density))
+        if (!opened || width <= 0 || height <= 0 || isFinishing || isDestroyed) return
+        val effectiveDensity = density.takeIf { it > 0 } ?: resources.displayMetrics.densityDpi
+        sizes.trySend(SurfaceSize(width, height, effectiveDensity))
     }
 
     override fun onBackPressed() {
@@ -314,6 +316,7 @@ class BrowserSurfaceActivity : Activity() {
         binding?.close()
         embeddedSurface = null
         events.close()
+        sizes.close()
         scope.cancel()
         super.onDestroy()
     }
