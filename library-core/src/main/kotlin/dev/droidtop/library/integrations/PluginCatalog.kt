@@ -22,6 +22,7 @@ import dev.droidtop.shared.trust.Sha256
 import dev.droidtop.shared.version.Versions
 import java.io.File
 import kotlin.math.sign
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -158,6 +159,8 @@ object PluginCatalog {
             val parsed = fetchAndCache(context, source)
             noteRefresh(context, source, null)
             "Up to date"
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             // Kept for Updates (mytop-project/tracker#882): a catalog refused on every check left its plugins at the copy
             // fetched before, and Updates showed no row and no reason. A plain "no network" is not worth a row.

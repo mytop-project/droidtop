@@ -25,6 +25,7 @@ import dev.droidtop.library.stores.StoreAutoUpdates
 import dev.droidtop.net.DownloadPolicy
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.pluginhost.UserOriginKeys
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -124,7 +125,15 @@ object UpdateChecks {
         val line = AppSelfUpdate.check(app)
         runCatching { dev.droidtop.library.consoles.PlatformDatabases.refresh(app) }
         onStatus("Checking the plugin catalogs...")
-        PluginCatalogSources.all(app).forEach { source -> runCatching { PluginCatalog.refresh(app, source) } }
+        PluginCatalogSources.all(app).forEach { source ->
+            try {
+                PluginCatalog.refresh(app, source)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("droidtop.Updates", "Could not refresh a plugin catalog", error)
+            }
+        }
         runCatching {
             PluginRepoUpdates.runDue(app, metered) { repo, result -> PluginRepoUpdateNotification.show(app, repo, result) }
         }
