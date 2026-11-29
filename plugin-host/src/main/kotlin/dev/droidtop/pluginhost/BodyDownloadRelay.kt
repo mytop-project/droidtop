@@ -91,7 +91,15 @@ internal object BodyDownloadRelay {
                 val metadata = BrowserBodyMetadata.parse(metadataJson)
                 val endpoint = transport ?: return
                 scope.launch {
-                    val accepted = metadata != null && allowed(app, record) && WebViewProviders.bodyOffer(app, token, offerId, endpoint, metadata)
+                    val accepted = try {
+                        metadata != null && allowed(app, record) &&
+                            WebViewProviders.bodyOffer(app, token, offerId, endpoint, metadata)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Keep the browser-owned window's offer protocol consistent with the embedded surface.
+                        false
+                    }
                     runCatching { call { endpoint.acknowledge(token, offerId, accepted) } }
                 }
             }
