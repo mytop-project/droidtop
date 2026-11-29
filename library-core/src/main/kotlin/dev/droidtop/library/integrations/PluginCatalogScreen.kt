@@ -462,22 +462,6 @@ object PluginCatalogScreen {
                         ),
                     )
                 }
-                bulkResult?.changedIds.orEmpty().asSequence()
-                    .mapNotNull { installed[it] }
-                    .filter { it.trust == PluginTrustState.PENDING }
-                    .forEach { plugin ->
-                        val id = plugin.manifest.id
-                        val approval = SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, id)
-                            ?: return@forEach
-                        add(
-                            NestedScreenItem(
-                                id = "plugins_catalog_review_approval_${sourceId}_$id",
-                                title = "Review plugin approval",
-                                subtitle = approval.title,
-                                inline = approval,
-                            ),
-                        )
-                    }
                 if (toUpdate > 0) {
                     add(
                         AsyncActionItem(
@@ -500,6 +484,22 @@ object PluginCatalogScreen {
                     )
                 }
             }
+            bulkResult?.takeUnless { batchRunning }?.changedIds.orEmpty().asSequence()
+                .mapNotNull { installed[it] }
+                .filter { it.trust == PluginTrustState.PENDING }
+                .forEach { plugin ->
+                    val id = plugin.manifest.id
+                    val approval = SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, id)
+                        ?: return@forEach
+                    add(
+                        NestedScreenItem(
+                            id = "plugins_catalog_review_approval_${sourceId}_$id",
+                            title = "Review plugin approval",
+                            subtitle = approval.title,
+                            inline = approval,
+                        ),
+                    )
+                }
             bulkResult?.takeUnless { batchRunning }?.summary?.takeIf { it.isNotEmpty() }?.let { said ->
                 add(
                     NoticeItem(
