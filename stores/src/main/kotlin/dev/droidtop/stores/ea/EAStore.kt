@@ -132,7 +132,7 @@ class EAStore : StoreLibrary {
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
         EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete }
-            ?.let { runCatching { EaInstalls.ownedFolder(it).absolutePath }.getOrNull() }
+            ?.let { runCatching { EaInstalls.ownedFolder(it).takeIf(File::isDirectory)?.absolutePath }.getOrNull() }
     }
 
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
@@ -153,8 +153,7 @@ class EAStore : StoreLibrary {
             existing
         } else {
             check(root.isDirectory || root.mkdirs()) { "The EA games folder could not be created" }
-            val folder = StoreFiles.freshFolder(root, game.title, "ea-${StoreFiles.idPart(gameId)}")
-            check(folder.isDirectory || folder.mkdirs()) { "The game's folder could not be created" }
+            val folder = StoreFiles.reserveFolder(root.canonicalFile, game.title, "ea-${StoreFiles.idPart(gameId)}")
             check(folder.canonicalFile.parentFile == root.canonicalFile) { "The EA install folder is outside its store folder" }
             val made = EaInstall(gameId, game.offerId, game.title, game.artUrl, root.canonicalPath, folder.canonicalPath)
             File(folder, EaInstalls.PROOF).writeText(gameId)
