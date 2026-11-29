@@ -147,8 +147,8 @@ object EnginehostCapabilities {
         val array = JSONArray(raw)
         (0 until array.length()).mapNotNull { i ->
             val range = array.optJSONObject(i) ?: return@mapNotNull null
-            val min = range.optString("min").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val max = range.optString("max").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val min = (range.opt("min") as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val max = (range.opt("max") as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             min to max
         }
     }.getOrDefault(emptyList())
@@ -156,7 +156,7 @@ object EnginehostCapabilities {
     private fun jsonStrings(raw: String?): List<String> = runCatching {
         if (raw.isNullOrBlank()) return emptyList()
         val array = JSONArray(raw)
-        buildList { for (i in 0 until array.length()) add(array.getString(i)) }
+        (0 until array.length()).mapNotNull { i -> (array.opt(i) as? String)?.takeIf { it.isNotBlank() } }
     }.getOrDefault(emptyList())
 
     /**
