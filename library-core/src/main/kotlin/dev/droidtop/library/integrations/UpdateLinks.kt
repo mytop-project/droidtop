@@ -51,6 +51,7 @@ object UpdateLinks {
         for ((index, part) in parts.withIndex()) {
             val which = "Part ${index + 1} of ${parts.size}"
             val url = part.url
+            var handoffError: String? = null
             val got = if (url != null) {
                 onStatus("$which: opening the link from ${record.manifest.label}")
                 val refresh = again?.let { ask ->
@@ -59,11 +60,17 @@ object UpdateLinks {
                         kotlinx.coroutines.runBlocking { ask() }?.let { partAgain(parts, index, it) }
                     }
                 }
-                descriptorsFor(dev.droidtop.pluginhost.PluginWebAccount.openForDownloads(context, record, url, 1, refresh))
+                val captured = dev.droidtop.pluginhost.PluginWebAccount.openForDownloads(context, record, url, 1, refresh) {
+                    handoffError = it
+                }
+                descriptorsFor(captured)
             } else {
                 byToken(part.link.orEmpty(), which)
             }
-            if (got.isEmpty()) return Result.failure(IllegalStateException("$which (${part.label}) was not downloaded, so nothing was added"))
+            if (got.isEmpty()) {
+                val reason = handoffError?.let { " $it" }.orEmpty()
+                return Result.failure(IllegalStateException("$which (${part.label}) was not downloaded, so nothing was added.$reason"))
+            }
             gathered += got
         }
         return Result.success(joined(gathered))
