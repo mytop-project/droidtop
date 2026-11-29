@@ -340,11 +340,15 @@ private fun PairScreen(
             OutlinedTextField(
                 value = typed,
                 onValueChange = {
-                    typed = it.filter { c -> c in '0'..'9' }.take(6)
+                    typed = it.filter { c -> c in '0'..'9' }
                     connectionError = null
                 },
                 enabled = !connecting,
                 label = { Text(stringResource(R.string.pair_computer_code)) },
+                isError = typed.length > 6,
+                supportingText = {
+                    if (typed.length > 6) Text(stringResource(R.string.pair_computer_code_length))
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 singleLine = true,

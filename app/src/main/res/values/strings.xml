@@ -74,6 +74,7 @@
     <string name="pair_computer_address_example">192.168.1.20:47612</string>
     <string name="pair_computer_address_unavailable">No local address available. Connect both devices to the same network, then reopen this screen.</string>
     <string name="pair_computer_code">Code</string>
+    <string name="pair_computer_code_length">Enter exactly six digits.</string>
     <string name="pair_computer_connecting">Pairing…</string>
     <string name="pair_computer_retry">Pairing couldn\'t finish. Check the address and code, then try again.</string>
     <string name="pair_computer_code_failed">Pairing couldn\'t finish. Get a new code to try again.</string>
