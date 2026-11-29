@@ -10,6 +10,7 @@ import java.io.File
 import kotlinx.serialization.Serializable
 import dev.droidtop.runtime.prefs.PrefsFile
 import dev.droidtop.runtime.util.AppScopes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -236,13 +237,22 @@ object EngineHost {
                                 chosen.engineVersion,
                             )
                             AppScopes.io.launch {
-                                val wroteFolder = EnginehostManualChoicePrefs
-                                    .writeFolderConfig(gameFolder, target.engine, choice)
-                                if (!wroteFolder) {
-                                    EnginehostManualChoicePrefs.set(context, gameFolder, choice)
-                                }
-                                withContext(Dispatchers.Main) {
-                                    launch(context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced, launchContext)
+                                try {
+                                    val wroteFolder = EnginehostManualChoicePrefs
+                                        .writeFolderConfig(gameFolder, target.engine, choice)
+                                    if (!wroteFolder) {
+                                        EnginehostManualChoicePrefs.set(context, gameFolder, choice)
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        launch(context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced, launchContext)
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    withContext(Dispatchers.Main) {
+                                        val report = LaunchDisplay.onLaunchFailed ?: throw error
+                                        report(error)
+                                    }
                                 }
                             }
                         }
