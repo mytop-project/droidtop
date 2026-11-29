@@ -389,15 +389,12 @@ private fun PairedChoices(computer: Computer, onDone: () -> Unit) {
         saving = true
         // A toggle followed by Done still has to be saved.
         AppScopes.io.launch {
-            val saved = runCatching { Computers.setShown(context, computer.id, games = showGames, apps = showApps) }
+            val saved = dev.droidtop.app.settings.ComputersCatalog.saveVisibility(context, computer.id, showGames, showApps)
             withContext(Dispatchers.Main) {
                 saving = false
-                if (saved.isSuccess) {
+                if (saved) {
                     showGames?.let { games = it }
                     showApps?.let { apps = it }
-                    dev.droidtop.app.settings.ComputersCatalog.refreshLibrary(context)
-                } else {
-                    android.widget.Toast.makeText(context, R.string.pair_computer_visibility_failed, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }

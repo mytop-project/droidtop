@@ -23,6 +23,7 @@ import dev.droidtop.net.peer.Computer
 import dev.droidtop.net.peer.Computers
 import dev.droidtop.net.peer.PairedDevices
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -137,6 +138,23 @@ object ComputersCatalog {
             onToggle = { ctx, on -> withContext(Dispatchers.IO) { Computers.setAppsShown(ctx, on) }.also { refreshLibrary(ctx) } },
         ),
     )
+
+    suspend fun saveVisibility(context: Context, id: String, games: Boolean? = null, apps: Boolean? = null): Boolean {
+        try {
+            withContext(Dispatchers.IO) { Computers.setShown(context, id, games = games, apps = apps) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(
+                    context, dev.droidtop.app.R.string.pair_computer_visibility_failed, android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+            return false
+        }
+        withContext(Dispatchers.Main) { refreshLibrary(context) }
+        return true
+    }
 
     /**
      * Reads computers' games and apps into the library again: only that
@@ -351,14 +369,14 @@ object ComputersCatalog {
                         title = "Show this computer's games",
                         subtitle = "Games not on this device",
                         current = computer.showGames,
-                        onToggle = { ctx, on -> withContext(Dispatchers.IO) { Computers.setShown(ctx, computer.id, games = on) }.also { refreshLibrary(ctx) } },
+                        onToggle = { ctx, on -> saveVisibility(ctx, computer.id, games = on) },
                     ),
                     ToggleItem(
                         id = "computer_show_apps",
                         title = "Show this computer's apps",
                         subtitle = "Listed in Apps",
                         current = computer.showApps,
-                        onToggle = { ctx, on -> withContext(Dispatchers.IO) { Computers.setShown(ctx, computer.id, apps = on) }.also { refreshLibrary(ctx) } },
+                        onToggle = { ctx, on -> saveVisibility(ctx, computer.id, apps = on) },
                     ),
                 ),
             ),
