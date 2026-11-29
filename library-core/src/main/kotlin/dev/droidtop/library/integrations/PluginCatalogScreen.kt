@@ -90,7 +90,7 @@ object PluginCatalogScreen {
      * description or origin, in any case. Pure, over the index already in memory: a search never asks the network.
      */
     internal fun matchesQuery(plugin: PluginCatalogPlugin, origin: String, query: String): Boolean =
-        matchesWords(query, listOf(plugin.label, plugin.id, plugin.description, origin))
+        matchesWords(query, listOf(plugin.label, plugin.id, plugin.summary, plugin.description, origin))
 
     /** Whether every word of [query] is somewhere in [fields], in any case; a blank query matches everything. Pure. */
     internal fun matchesWords(query: String, fields: List<String?>): Boolean {
