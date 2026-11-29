@@ -711,7 +711,8 @@ object PluginCatalogScreen {
         val action = actionFor(source, state, plugin, installed)
         val id = "plugins_catalog_${plugin.id}"
         val conflict = PluginCatalog.hasOrderConflict(plugin)
-        val incompatible = PluginCatalog.latest(plugin, PluginCatalog.channelFor(source, plugin.id))?.incompatibility()
+        val channel = PluginCatalog.channelFor(source, plugin.id)
+        val incompatible = PluginCatalog.latest(plugin, channel)?.incompatibility()
         val page = CatalogScreen(
             id = "${id}_page",
             title = plugin.label,
@@ -725,6 +726,7 @@ object PluginCatalogScreen {
                             (plugin.description ?: plugin.summary)?.let { TextBlockItem(id = "${id}_description", text = it) },
                             ActionItem(id = "${id}_maker", title = "Made by", value = plugin.publisher ?: origin.origin),
                             ActionItem(id = "${id}_from", title = "Listed in", value = if (source.official) "droidtop's catalog" else source.name, chip = chipFor(source)),
+                            ActionItem(id = "${id}_channel", title = "Release channel", value = channel.label),
                             incompatible?.let { why ->
                                 NoticeItem(
                                     id = "${id}_incompatible",
@@ -812,7 +814,7 @@ object PluginCatalogScreen {
                     PluginCatalog.OriginState.Offered -> ""
                 },
             )
-            else -> TextBlockItem(id = id, text = "No release is available on this channel yet.")
+            else -> TextBlockItem(id = id, text = "No release is available on ${channel.label} yet.")
         }
     }
 }
