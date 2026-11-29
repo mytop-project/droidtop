@@ -136,8 +136,11 @@ object PairingGuide {
         if (runCatching { manager.addView(panel, layout) }.isFailure) return
         root = panel
         params = layout
+        var pairing = false
+        var paired = false
 
         fun setFocusable(on: Boolean) {
+            if (pairing || paired) return
             val p = params ?: return
             val flags = if (on) p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv() else p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             if (flags == p.flags) return
@@ -155,20 +158,25 @@ object PairingGuide {
         }
 
         fun submit() {
+            if (pairing || paired || !pair.isEnabled) return
             val digits = code.text.toString().filter(Char::isDigit)
             if (digits.length != 6) {
                 status.text = "That wasn't six digits"
                 return
             }
             status.text = "Pairing…"
+            pairing = true
             pair.isEnabled = false
             dev.droidtop.runtime.util.AppScopes.io.launch {
                 val outcome = runCatching { ElevatedAccessHost.wireless(app).pair(digits) }
                 main.post {
+                    if (outcome.isSuccess) WirelessPairing.paired(app)
+                    if (root !== panel) return@post
+                    pairing = false
                     if (outcome.isSuccess) {
-                        WirelessPairing.paired(app)
+                        paired = true
                         status.text = "Paired. droidtop can use it while Wireless debugging is on"
-                        main.postDelayed({ hide() }, DONE_SHOWN_MS)
+                        main.postDelayed({ if (root === panel) hide() }, DONE_SHOWN_MS)
                     } else {
                         status.text = outcome.exceptionOrNull()?.message ?: "That code didn't pair. Check it and try again"
                         pair.isEnabled = true
