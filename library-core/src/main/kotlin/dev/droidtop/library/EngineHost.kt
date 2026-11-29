@@ -205,7 +205,7 @@ object EngineHost {
             if (!hasOwnConfig) {
                 // An answer already recorded for this game makes every
                 // later launch fully programmatic.
-                val remembered = selectedRuntime ?: EnginehostManualChoicePrefs.get(context, gameFolder)
+                val remembered = selectedRuntime ?: EnginehostManualChoicePrefs.get(context, gameFolder, target.engine)
                 if (remembered != null) {
                     putExtra(
                         EnginehostIntents.EXTRA_CONFIG,
@@ -242,7 +242,7 @@ object EngineHost {
                                     val wroteFolder = EnginehostManualChoicePrefs
                                         .writeFolderConfig(gameFolder, target.engine, choice)
                                     if (!wroteFolder) {
-                                        EnginehostManualChoicePrefs.set(context, gameFolder, choice)
+                                        EnginehostManualChoicePrefs.set(context, gameFolder, target.engine, choice)
                                     }
                                     withContext(Dispatchers.Main) {
                                         launch(

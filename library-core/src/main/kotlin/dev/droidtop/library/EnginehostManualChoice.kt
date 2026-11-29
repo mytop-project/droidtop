@@ -47,23 +47,24 @@ object EnginehostManualChoicePrefs {
 
     private fun key(gameFolder: File) = KEY_PREFIX + gameFolder.absolutePath
 
-    fun get(context: Context, gameFolder: File): Choice? {
+    fun get(context: Context, gameFolder: File, engine: String): Choice? {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key(gameFolder), null)
             ?: return null
-        // "<context>|<version>", with an empty context meaning "default".
-        val parts = raw.split('|', limit = 2)
-        if (parts.size != 2 || parts[1].isBlank()) return null
+        // Older records have only context and version. New records also identify the engine.
+        val parts = raw.split('|', limit = 3)
+        if (parts.size < 2 || parts[1].isBlank()) return null
+        if (parts.size == 3 && parts[2] != engine) return null
         return Choice(parts[0].ifBlank { null }, parts[1])
     }
 
-    fun set(context: Context, gameFolder: File, choice: Choice?) {
+    fun set(context: Context, gameFolder: File, engine: String, choice: Choice?) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (choice == null) {
             prefs.edit().remove(key(gameFolder)).apply()
         } else {
             prefs.edit()
-                .putString(key(gameFolder), "${choice.engineContext.orEmpty()}|${choice.engineVersion}")
+                .putString(key(gameFolder), "${choice.engineContext.orEmpty()}|${choice.engineVersion}|$engine")
                 .apply()
         }
     }
