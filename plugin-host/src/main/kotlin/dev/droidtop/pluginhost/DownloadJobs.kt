@@ -920,6 +920,7 @@ object DownloadJobs {
     private fun cancelDownload(context: Context, args: Map<String, String>, checkpoint: String?) {
         if (args[ARG_SWARM] != null) {
             args[ARG_NAME]?.let { name ->
+                secretHeaders.remove(name)
                 runCatching {
                     val folder = fileFor(context, name)
                     folder.parentFile?.let { SafeDelete.deleteWithin(it, folder) }
@@ -931,8 +932,10 @@ object DownloadJobs {
             return
         }
         partsOf(args).forEach { part ->
-            part[ARG_NAME]?.let { secretHeaders[it] }?.let(BrowserBodyOffers::revoke)
             part[ARG_NAME]?.let { name ->
+                secretHeaders.remove(name)?.let { headers ->
+                    runCatching { BrowserBodyOffers.revoke(headers) }
+                }
                 runCatching {
                     val file = fileFor(context, name)
                     file.delete()
