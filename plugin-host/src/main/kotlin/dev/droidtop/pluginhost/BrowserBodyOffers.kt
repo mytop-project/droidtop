@@ -109,7 +109,11 @@ internal object BrowserBodyOffers {
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used. Open the page and start it again." }
         main.removeCallbacks(entry.expiry)
-        if (active.incrementAndGet() > 4) { active.decrementAndGet(); revoke(id); error("Four browser downloads are already transferring; try again after one finishes") }
+        if (active.incrementAndGet() > 4) {
+            active.decrementAndGet()
+            revoke(id)
+            error("Four browser downloads are already transferring. After one finishes, open the page and start this download again.")
+        }
         try {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
             val fd = descriptor(entry)
@@ -119,7 +123,9 @@ internal object BrowserBodyOffers {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
                 val directory = requireNotNull(destination.absoluteFile.parentFile)
-                directory.mkdirs()
+                check(directory.isDirectory || directory.mkdirs() || directory.isDirectory) {
+                    "The download folder is unavailable. Check the folder and start the download again."
+                }
                 check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
                 val staged = Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
                 val started = SystemClock.elapsedRealtime()
