@@ -894,7 +894,13 @@ object DownloadJobs {
         val download = known ?: run {
             kept?.let { runCatching { cancelDownload(context, it, inner) } }
             val stage = DownloadStage { percent, line -> report(percent, line, null) }
-            val summary = withContext(stage) { resolver.resolve(context, args, stage) }
+            val summary = try {
+                withContext(stage) { resolver.resolve(context, args, stage) }
+            } catch (failure: Throwable) {
+                // The resolver may have supplied a download before failing or being cancelled.
+                stage.fetch?.let { pending -> runCatching { cancelDownload(context, pending, null) } }
+                throw failure
+            }
             stage.fetch ?: return summary
         }
         jobId?.let { resolvedHere[it] = download }
