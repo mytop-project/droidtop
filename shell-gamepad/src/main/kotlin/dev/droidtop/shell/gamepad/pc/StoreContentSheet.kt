@@ -84,7 +84,8 @@ internal fun StoreContentSheet(
     }
     val options = loaded?.getOrNull()
     val loadError = loaded?.exceptionOrNull()
-    var choice by remember(options) { mutableStateOf(options?.let { StoreContent.current(it) }) }
+    var draft by remember(store, gameId) { mutableStateOf<StoreContentChoice?>(null) }
+    val choice = options?.let { draft ?: StoreContent.current(it) }
     var selected by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -124,10 +125,10 @@ internal fun StoreContentSheet(
         status = null
         val extras = shown.extras.size
         when {
-            index < extras -> choice = StoreContent.toggled(picked, shown.extras[index].id)
+            index < extras -> draft = StoreContent.toggled(picked, shown.extras[index].id)
             index < extras + shown.branches.size -> {
                 val branch = shown.branches[index - extras]
-                if (branch.locked && !branch.unlocked) asking = branch else choice = picked.copy(branchId = branch.id)
+                if (branch.locked && !branch.unlocked) asking = branch else draft = picked.copy(branchId = branch.id)
             }
             else -> apply()
         }
@@ -143,7 +144,7 @@ internal fun StoreContentSheet(
             store.unlockBranch(context, gameId, branch.id, typed)
                 .onSuccess {
                     working = false
-                    choice = choice?.copy(branchId = branch.id)
+                    draft = (draft ?: choice)?.copy(branchId = branch.id)
                     reload++
                 }
                 .onFailure {
