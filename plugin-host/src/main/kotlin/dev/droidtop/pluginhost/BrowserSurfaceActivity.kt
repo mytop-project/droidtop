@@ -199,7 +199,11 @@ class BrowserSurfaceActivity : Activity() {
         } } }
     }
 
-    private fun end() { session?.let { asked -> provider?.let { p -> runCatching { executor.execute { runCatching { p.close(asked.token) } } } }; WebViewProviders.cancel(asked.token) }; finish() }
+    private fun end() {
+        if (isFinishing || isDestroyed) return
+        session?.let { WebViewProviders.cancel(it.token) }
+        finish()
+    }
     private fun failed() {
         if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
