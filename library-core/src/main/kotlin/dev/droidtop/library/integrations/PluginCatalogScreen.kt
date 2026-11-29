@@ -89,8 +89,8 @@ object PluginCatalogScreen {
      * Whether [plugin], listed under [origin], answers a search: every word of [query] is somewhere in its name, id,
      * description or origin, in any case. Pure, over the index already in memory: a search never asks the network.
      */
-    internal fun matchesQuery(plugin: PluginCatalogPlugin, origin: String, query: String): Boolean =
-        matchesWords(query, listOf(plugin.label, plugin.id, plugin.summary, plugin.description, origin))
+    internal fun matchesQuery(plugin: PluginCatalogPlugin, origin: String, query: String, catalogName: String? = null): Boolean =
+        matchesWords(query, listOf(plugin.label, plugin.id, plugin.summary, plugin.description, origin, catalogName))
 
     /** Whether every word of [query] is somewhere in [fields], in any case; a blank query matches everything. Pure. */
     internal fun matchesWords(query: String, fields: List<String?>): Boolean {
@@ -115,7 +115,7 @@ object PluginCatalogScreen {
                 val state = PluginCatalog.originState(listing.source, origin, userKeys)
                 val offered = state == PluginCatalog.OriginState.Offered
                 for (plugin in origin.plugins) {
-                    if (plugin.id in installed || !matchesQuery(plugin, origin.origin, query)) continue
+                    if (plugin.id in installed || !matchesQuery(plugin, origin.origin, query, listing.source.name)) continue
                     val release = if (offered) PluginCatalog.latest(plugin, PluginCatalog.channelFor(listing.source, plugin.id)) else null
                     val priority = when {
                         release != null && release.incompatibility() == null -> 2
