@@ -70,7 +70,7 @@ internal object BodyDownloadRelay {
                 }
                 withTimeout(5_000) { ready.await() }
             } catch (_: Exception) {
-                ready.complete(null)
+                synchronized(this) { ready.complete(null) }
                 connections.remove(record.manifest.id, this)
             }
         }
@@ -78,15 +78,21 @@ internal object BodyDownloadRelay {
         private val host = object : IWebDownloadHost.Stub() {
             override fun connected(provider: IWebDownloadProvider?, capabilities: Array<out String>?) {
                 if (Binder.getCallingUid() != uid || provider == null || capabilities == null || capabilities.size > 16 || capabilities.any { it.length > 128 }) return
-                if (CAPABILITY !in capabilities) { ready.complete(null); return }
-                val endpoint = DownloadBodyTransport(provider, runtime)
-                try {
-                    endpoint.binder.linkToDeath({ connections.remove(record.manifest.id, this@Connection) }, 0)
-                    transport = endpoint
-                    ready.complete(endpoint)
-                } catch (_: Exception) {
-                    connections.remove(record.manifest.id, this@Connection)
-                    ready.complete(null)
+                synchronized(this@Connection) {
+                    if (ready.isCompleted) return
+                    if (CAPABILITY !in capabilities) {
+                        ready.complete(null)
+                        return
+                    }
+                    val endpoint = DownloadBodyTransport(provider, runtime)
+                    try {
+                        endpoint.binder.linkToDeath({ connections.remove(record.manifest.id, this@Connection) }, 0)
+                        transport = endpoint
+                        ready.complete(endpoint)
+                    } catch (_: Exception) {
+                        connections.remove(record.manifest.id, this@Connection)
+                        ready.complete(null)
+                    }
                 }
             }
             override fun download(token: String?, offerId: String?, metadataJson: String?) {
