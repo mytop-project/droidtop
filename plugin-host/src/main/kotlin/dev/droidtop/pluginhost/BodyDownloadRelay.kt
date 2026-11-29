@@ -112,14 +112,20 @@ internal object BodyDownloadRelay {
     private suspend fun <T> call(block: () -> T): T {
         val result = CompletableDeferred<T>()
         val unclaimed = AtomicReference<ParcelFileDescriptor?>()
-        rpc.execute {
+        val request = Runnable {
+            if (!result.isActive) return@Runnable
             try {
                 val value = block()
                 if (value is ParcelFileDescriptor) unclaimed.set(value)
                 if (!result.complete(value)) unclaimed.getAndSet(null)?.close()
             } catch (error: Exception) { result.completeExceptionally(error) }
         }
+        rpc.execute(request)
         return try { withTimeout(5_000) { result.await() }.also { unclaimed.set(null) } }
-        finally { result.cancel(); unclaimed.getAndSet(null)?.close() }
+        finally {
+            result.cancel()
+            rpc.remove(request)
+            unclaimed.getAndSet(null)?.close()
+        }
     }
 }
