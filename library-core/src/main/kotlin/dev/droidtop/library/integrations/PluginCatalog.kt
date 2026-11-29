@@ -160,7 +160,7 @@ object PluginCatalog {
      */
     suspend fun refresh(context: Context, source: PluginCatalogSource = PluginCatalogSources.OFFICIAL): String = withContext(Dispatchers.IO) {
         try {
-            val parsed = fetchAndCache(context, source)
+            fetchAndCache(context, source)
             noteRefresh(context, source, null)
             "Up to date"
         } catch (cancelled: CancellationException) {
@@ -170,7 +170,7 @@ object PluginCatalog {
             // fetched before, and Updates showed no row and no reason. A plain "no network" is not worth a row.
             if (failure !is NotPublished && failure !is java.io.IOException) noteRefresh(context, source, describe(failure))
             if (lastGoodIndex(context, source) != null) {
-                "Couldn't refresh: ${describe(failure)}"
+                "Couldn't refresh: ${describe(failure)}. Showing the last saved catalog."
             } else if (failure is NotPublished) {
                 "Nothing published yet"
             } else {
