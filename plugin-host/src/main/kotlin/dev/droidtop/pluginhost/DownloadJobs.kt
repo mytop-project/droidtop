@@ -830,6 +830,7 @@ object DownloadJobs {
             part[ARG_HEADERS]?.let { raw -> JSONObject(raw).let { o -> o.keys().forEach { put(it, o.getString(it)) } } }
             part[ARG_NAME]?.let { secretHeaders[it] }?.let { putAll(it) }
         }
+        if (BrowserBodyOffers.REQUIRED in given || BrowserBodyOffers.TOKEN in given) return given
         // A file on a download site the person signed in to under Internet sends that site's cookies
         // (docs/SPEC.md 12a "Download sites", mytop-project/tracker#648): read now, from droidtop's vault, so they are never
         // in the job's persisted arguments and a restarted job still has them.
@@ -1313,7 +1314,8 @@ object DownloadJobs {
                 BrowserBodyOffers.revoke(headers)
                 error("A browser response cannot be resumed by byte range; start the download again")
             }
-            if (BrowserBodyOffers.transfer(headers, destination, maxBytes, numbers, report)) return
+            BrowserBodyOffers.transfer(headers, destination, maxBytes, numbers, report)
+            return
         }
         val engine = engineFor(context, requireNotNull(destination.parentFile) { "the download has no folder" })
         try {

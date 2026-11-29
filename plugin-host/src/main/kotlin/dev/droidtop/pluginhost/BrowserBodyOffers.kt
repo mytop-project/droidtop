@@ -95,8 +95,7 @@ internal object BrowserBodyOffers {
         }
     }
 
-    suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit): Boolean {
-        if (REQUIRED !in headers && TOKEN !in headers) return false
+    suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit) {
         val id = headers[TOKEN] ?: error("This browser download cannot resume after a restart; open the page and start it again")
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used" }
@@ -153,7 +152,6 @@ internal object BrowserBodyOffers {
                     runCatching { Files.deleteIfExists(staged) }
                 }
             }
-            return true
         } finally {
             active.decrementAndGet()
             runCatching { entry.descriptor.getAndSet(null)?.close() }
