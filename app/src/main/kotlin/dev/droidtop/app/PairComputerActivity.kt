@@ -40,6 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -215,6 +218,7 @@ private fun PairScreen(
     var typed by remember { mutableStateOf("") }
     var connecting by remember { mutableStateOf(false) }
     var connectionError by remember { mutableStateOf<String?>(null) }
+    val statusAnnouncement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     fun canSubmit(): Boolean =
         AgentNative.available && !connecting && address.isNotBlank() && typed.length == 6
 
@@ -302,7 +306,7 @@ private fun PairScreen(
             }
             is PairState.Paired -> if (s.computer.handheld) PairedHandheld(s.computer, onDone) else PairedChoices(s.computer, onDone)
             is PairState.Failed -> {
-                Text(s.reason, style = MaterialTheme.typography.bodyLarge)
+                Text(s.reason, modifier = statusAnnouncement, style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pair_computer_get_a_new_code)) }
             }
         }
@@ -345,9 +349,11 @@ private fun PairScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (connecting) {
-                Text(stringResource(R.string.pair_computer_connecting), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.pair_computer_connecting), modifier = statusAnnouncement, style = MaterialTheme.typography.bodyMedium)
             }
-            connectionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            connectionError?.let {
+                Text(it, modifier = statusAnnouncement, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
             Button(
                 onClick = ::submit,
                 enabled = canSubmit(),
