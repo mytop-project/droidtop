@@ -56,6 +56,7 @@ import dev.droidtop.shell.gamepad.groundBackground
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -287,26 +288,36 @@ private fun PairScreen(
             connecting?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Button(
                 onClick = {
+                    if (connecting == "Pairing…") return@Button
+                    val requestedAddress = address
+                    val requestedCode = typed
                     connecting = "Pairing…"
                     scope.launch {
                         // The computer paired with, or why not.
-                        val (paired, failure) = withContext<Pair<Computer?, String?>>(Dispatchers.IO) {
-                            val seed = DeviceIdentity.seed(context) ?: return@withContext null to "This device's key could not be made."
-                            val reply = AgentNative.call(
-                                "pair_connect",
-                                JSONObject().put("seed", seed).put("name", Computers.deviceName(context)).put("address", address).put("code", typed),
-                            )
-                            AgentNative.failure(reply)?.let { return@withContext null to it.replaceFirstChar { c -> c.uppercase() } }
-                            val computer = keep(context, reply)
-                            // This screen's own code is not needed any more.
-                            cancelPairing(owner)
-                            computer to null
+                        val (paired, failure) = try {
+                            withContext<Pair<Computer?, String?>>(Dispatchers.IO) {
+                                val seed = DeviceIdentity.seed(context) ?: return@withContext null to "This device's key could not be made."
+                                val reply = AgentNative.call(
+                                    "pair_connect",
+                                    JSONObject().put("seed", seed).put("name", Computers.deviceName(context))
+                                        .put("address", requestedAddress).put("code", requestedCode),
+                                )
+                                AgentNative.failure(reply)?.let { return@withContext null to it.replaceFirstChar { c -> c.uppercase() } }
+                                val computer = keep(context, reply)
+                                // This screen's own code is not needed any more.
+                                cancelPairing(owner)
+                                computer to null
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null to context.getString(R.string.pair_computer_retry)
                         }
                         connecting = failure
                         if (paired != null) state = PairState.Paired(paired)
                     }
                 },
-                enabled = connecting != "Pairing…" && address.isNotBlank() && typed.length == 6,
+                enabled = AgentNative.available && connecting != "Pairing…" && address.isNotBlank() && typed.length == 6,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.pair_computer_pair_with_this, other)) }
         }
