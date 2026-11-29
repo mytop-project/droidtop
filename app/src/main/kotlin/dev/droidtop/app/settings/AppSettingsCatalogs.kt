@@ -741,8 +741,9 @@ object AppSettingsCatalogs {
                         listOf(
                             ActionItem(
                                 id = "enginehost_bundles_unavailable",
-                                title = "Couldn’t read installed runtimes",
-                                subtitle = "Open Enginehost, then return here to try again",
+                                title = "Try again",
+                                subtitle = "Couldn’t read installed Enginehost runtimes",
+                                run = { /* The catalog refreshes this screen after the action. */ },
                             ),
                         )
                     } else if (bundles.isEmpty()) {
