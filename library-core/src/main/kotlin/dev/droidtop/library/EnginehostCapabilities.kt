@@ -12,7 +12,8 @@ import org.json.JSONArray
  *   content://dev.enginehost.capabilities/installed
  *   columns: bundleId, engine, engineContext, pluginVersion,
  *            runtimeVersion, supportedVersions (JSON),
- *            supportedRanges (JSON), runtimeRequirements (JSON), origin
+ *            supportedRanges (JSON), runtimeRequirements (JSON), origin,
+ *            launchCandidate (optional integer), needsApproval (optional integer)
  *
  * ADVISORY by contract: launch resolution stays enginehost's own —
  * droidtop uses this to INFORM (a runtimes list in settings, a
@@ -77,10 +78,12 @@ object EnginehostCapabilities {
     fun installedBundles(context: Context): List<InstalledBundle> = runCatching {
         val bundles = mutableListOf<InstalledBundle>()
         context.contentResolver.query(PROVIDER_URI, null, null, null, null)?.use { cursor ->
-            fun col(name: String): Int = cursor.getColumnIndex(name)
+            val columns = cursor.columnNames.withIndex().associate { it.value to it.index }
             while (cursor.moveToNext()) {
                 fun str(name: String): String? =
-                    col(name).takeIf { it >= 0 }?.let { cursor.getString(it) }?.ifBlank { null }
+                    columns[name]?.let { cursor.getString(it) }?.ifBlank { null }
+                fun flag(name: String): Boolean? =
+                    columns[name]?.takeUnless(cursor::isNull)?.let { cursor.getInt(it) != 0 }
                 val bundleId = str("bundleId") ?: continue
                 val engine = str("engine") ?: continue
                 bundles += InstalledBundle(
@@ -96,8 +99,8 @@ object EnginehostCapabilities {
                     // became series like "{"min":...}" that matched nothing, so a core described by a range was
                     // never counted as covering its games.
                     supportedRanges = jsonRanges(str("supportedRanges")),
-                    launchCandidate = str("launchCandidate") != "0",
-                    needsApproval = str("needsApproval") == "1",
+                    launchCandidate = flag("launchCandidate") ?: true,
+                    needsApproval = flag("needsApproval") ?: false,
                 )
             }
         }
