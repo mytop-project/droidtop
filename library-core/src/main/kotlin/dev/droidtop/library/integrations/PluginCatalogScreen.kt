@@ -82,7 +82,7 @@ object PluginCatalogScreen {
      * What the last Install all or Update all of a catalog did (mytop-project/tracker#517), by catalog id: its row goes once
      * nothing is left to do, so the result is a notice in its place, where the cursor already is, until dismissed.
      */
-    private val lastBulk = MutableStateFlow<Map<String, PluginCatalog.BulkInstallResult>>(emptyMap())
+    private val lastBulk = MutableStateFlow<Map<String, PluginCatalog.BulkResult>>(emptyMap())
     private val installing = MutableStateFlow<Set<String>>(emptySet())
 
     /**
@@ -449,21 +449,20 @@ object PluginCatalogScreen {
                             },
                         ),
                     )
-                } else {
-                    val pending = bulkResult?.installedIds.orEmpty().asSequence()
-                        .mapNotNull { installed[it] }
-                        .firstOrNull { it.trust == PluginTrustState.PENDING }
-                    val approval = pending?.let { SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, it.manifest.id) }
-                    if (approval != null) {
-                        add(
-                            NestedScreenItem(
-                                id = "plugins_catalog_install_all_$sourceId",
-                                title = "Review plugin approval",
-                                subtitle = approval.title,
-                                inline = approval,
-                            ),
-                        )
-                    }
+                }
+                val pending = bulkResult?.changedIds.orEmpty().asSequence()
+                    .mapNotNull { installed[it] }
+                    .firstOrNull { it.trust == PluginTrustState.PENDING }
+                val approval = pending?.let { SettingsScreenRegistry.get(AcquireContentSources.PLUGINS_SCREEN_ID, it.manifest.id) }
+                if (approval != null) {
+                    add(
+                        NestedScreenItem(
+                            id = "plugins_catalog_review_approval_$sourceId",
+                            title = "Review plugin approval",
+                            subtitle = approval.title,
+                            inline = approval,
+                        ),
+                    )
                 }
                 if (toUpdate > 0) {
                     add(
@@ -479,7 +478,7 @@ object PluginCatalogScreen {
                                 lastBulk.update { it - sourceId }
                                 try {
                                     PluginCatalog.updateAll(ctx, onStatus, only = source)
-                                        .also { summary -> lastBulk.update { it + (sourceId to PluginCatalog.BulkInstallResult(summary)) } }
+                                        .also { result -> lastBulk.update { it + (sourceId to result) } }.summary
                                 } finally {
                                     installing.update { it - sourceId }
                                 }

@@ -487,18 +487,18 @@ object PluginCatalog {
      * comparison and named in the summary), then the same [install] path
      * for every installed plugin that has an update in one of them. With
      * [only] it is that one catalog's "Update all": only it is fetched and
-     * compared. The return is the summary line.
+     * compared. Returns the summary and IDs of plugins changed by the batch.
      */
-    suspend fun updateAll(context: Context, onStatus: (String) -> Unit, only: PluginCatalogSource? = null): String = withContext(Dispatchers.IO) {
+    suspend fun updateAll(context: Context, onStatus: (String) -> Unit, only: PluginCatalogSource? = null): BulkResult = withContext(Dispatchers.IO) {
         onStatus("Loading the catalogs...")
         val (fresh, skipped) = freshListings(context, only)
         val notes = if (skipped.isEmpty()) "" else " Not compared: ${skipped.joinToString("; ")}."
         if (fresh.isEmpty()) {
-            return@withContext if (skipped.isEmpty()) "Nothing published yet" else "Nothing was compared or updated.$notes"
+            return@withContext BulkResult(if (skipped.isEmpty()) "Nothing published yet" else "Nothing was compared or updated.$notes")
         }
         val updates = offersFor(PluginStore.installed(context), fresh, userKeys(context))
         if (updates.isEmpty()) {
-            return@withContext if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes"
+            return@withContext BulkResult(if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes")
         }
         val failures = mutableListOf<String>()
         val updatedIds = mutableSetOf<String>()
@@ -513,11 +513,12 @@ object PluginCatalog {
             }
         }
         val approval = pendingApprovalNote(context, updatedIds)
-        if (failures.isEmpty()) {
+        val summary = if (failures.isEmpty()) {
             "Updated ${updates.size}.$approval$notes"
         } else {
             "Updated ${updates.size - failures.size} of ${updates.size}: ${failures.joinToString("; ")}.$approval$notes"
         }
+        BulkResult(summary, updatedIds.toList())
     }
 
     /**
@@ -571,18 +572,18 @@ object PluginCatalog {
         }
     }
 
-    data class BulkInstallResult(val summary: String, val installedIds: List<String> = emptyList())
+    data class BulkResult(val summary: String, val changedIds: List<String> = emptyList())
 
     /**
      * "Install all" for one catalog: a fresh fetch of it, then the same [install] path for each plugin it offers
      * that is not installed. A plugin still lands waiting for the person's approval, as a single install does.
-     * The return is the summary line.
+     * Returns the summary and IDs of plugins changed by the batch.
      */
-    suspend fun installAll(context: Context, source: PluginCatalogSource, onStatus: (String) -> Unit): BulkInstallResult = withContext(Dispatchers.IO) {
+    suspend fun installAll(context: Context, source: PluginCatalogSource, onStatus: (String) -> Unit): BulkResult = withContext(Dispatchers.IO) {
         onStatus("Loading ${source.name}...")
         val (fresh, skipped) = freshListings(context, source)
         val listing = fresh.firstOrNull()
-            ?: return@withContext BulkInstallResult(
+            ?: return@withContext BulkResult(
                 if (skipped.isEmpty()) "Nothing is published in ${source.name} yet." else "Couldn't load ${source.name}: ${skipped.joinToString("; ")}."
             )
         val installed = PluginStore.installed(context)
@@ -595,7 +596,7 @@ object PluginCatalog {
                 plugins.all { it.id in installedIds } -> "All installed"
                 else -> "No eligible plugins to install."
             }
-            return@withContext BulkInstallResult(summary)
+            return@withContext BulkResult(summary)
         }
         val failures = mutableListOf<String>()
         val installedIds = mutableListOf<String>()
@@ -616,7 +617,7 @@ object PluginCatalog {
                 append("Not installed: ${failures.joinToString("; ")}.")
             }
         }
-        BulkInstallResult(summary, installedIds.toList())
+        BulkResult(summary, installedIds.toList())
     }
 
     private fun pendingApprovalNote(context: Context, pluginIds: Set<String>): String {
