@@ -3339,8 +3339,9 @@ public class LatinIME extends InputMethodService implements
     }
 
     private boolean allowsPersonalizedLearning() {
-        return IncognitoRules.learningAllowed(ToolsPrefs.INSTANCE.incognito(this),
-                sKeyboardSettings.editorImeOptions, mPasswordText);
+        EditorInfo editor = getCurrentInputEditorInfo();
+        return editor != null && !ToolsPrefs.INSTANCE.incognito(this)
+                && !IncognitoRules.sensitiveField(editor.inputType, editor.imeOptions);
     }
 
     /** Adds to the auto dictionary or, when requested, the bigram dictionary. */
