@@ -505,8 +505,8 @@ object PluginCatalogScreen {
                     NoticeItem(
                         id = "plugins_catalog_bulk_result_$sourceId",
                         notice = Notice(
-                            tone = if (said.contains("Not installed") || said.contains("Couldn't") || said.contains("Not compared:")) NoticeTone.Caution else NoticeTone.Info,
-                            title = if (said.startsWith("Installed") || said.startsWith("Updated")) "Done" else "Finished",
+                            tone = if (bulkResult?.incomplete == true) NoticeTone.Caution else NoticeTone.Info,
+                            title = if (bulkResult?.incomplete == true) "Batch incomplete" else "Finished",
                             body = said,
                             action = dev.droidtop.library.settings.NoticeAction("OK") {
                                 lastBulk.update { batches ->

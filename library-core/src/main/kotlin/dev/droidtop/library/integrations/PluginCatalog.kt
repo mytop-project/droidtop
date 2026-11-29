@@ -494,11 +494,11 @@ object PluginCatalog {
         val (fresh, skipped) = freshListings(context, only)
         val notes = if (skipped.isEmpty()) "" else " Not compared: ${skipped.joinToString("; ")}."
         if (fresh.isEmpty()) {
-            return@withContext BulkResult(if (skipped.isEmpty()) "Nothing published yet" else "Nothing was compared or updated.$notes")
+            return@withContext BulkResult(if (skipped.isEmpty()) "Nothing published yet" else "Nothing was compared or updated.$notes", incomplete = skipped.isNotEmpty())
         }
         val updates = offersFor(PluginStore.installed(context), fresh, userKeys(context))
         if (updates.isEmpty()) {
-            return@withContext BulkResult(if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes")
+            return@withContext BulkResult(if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes", incomplete = skipped.isNotEmpty())
         }
         val failures = mutableListOf<String>()
         val updatedIds = mutableSetOf<String>()
@@ -518,7 +518,7 @@ object PluginCatalog {
         } else {
             "Updated ${updates.size - failures.size} of ${updates.size}: ${failures.joinToString("; ")}.$approval$notes"
         }
-        BulkResult(summary, updatedIds.toList())
+        BulkResult(summary, updatedIds.toList(), incomplete = failures.isNotEmpty() || skipped.isNotEmpty())
     }
 
     /**
@@ -572,7 +572,11 @@ object PluginCatalog {
         }
     }
 
-    data class BulkResult(val summary: String, val changedIds: List<String> = emptyList())
+    data class BulkResult(
+        val summary: String,
+        val changedIds: List<String> = emptyList(),
+        val incomplete: Boolean = false,
+    )
 
     /**
      * "Install all" for one catalog: a fresh fetch of it, then the same [install] path for each plugin it offers
@@ -584,7 +588,8 @@ object PluginCatalog {
         val (fresh, skipped) = freshListings(context, source)
         val listing = fresh.firstOrNull()
             ?: return@withContext BulkResult(
-                if (skipped.isEmpty()) "Nothing is published in ${source.name} yet." else "Couldn't load ${source.name}: ${skipped.joinToString("; ")}."
+                if (skipped.isEmpty()) "Nothing is published in ${source.name} yet." else "Couldn't load ${source.name}: ${skipped.joinToString("; ")}.",
+                incomplete = skipped.isNotEmpty(),
             )
         val installed = PluginStore.installed(context)
         val todo = installable(listing.source, listing.index, installed, userKeys(context))
@@ -617,7 +622,7 @@ object PluginCatalog {
                 append("Not installed: ${failures.joinToString("; ")}.")
             }
         }
-        BulkResult(summary, installedIds.toList())
+        BulkResult(summary, installedIds.toList(), incomplete = failures.isNotEmpty())
     }
 
     private fun pendingApprovalNote(context: Context, pluginIds: Set<String>): String {
