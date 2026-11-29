@@ -50,6 +50,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository != 'mytop-project/droidtop' || github.ref != 'refs/heads/develop'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout droidtop (with submodules)
