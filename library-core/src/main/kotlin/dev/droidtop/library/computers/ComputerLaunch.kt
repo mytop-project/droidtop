@@ -150,7 +150,12 @@ object ComputerLaunch {
      * to show. [entryId] is the library entry the stream runs as. Network and file work: never on the main thread.
      */
     fun stream(context: Context, computer: Computer, key: String, title: String, entryId: String?): String {
-        val viewer = viewerId(context) ?: return "This device's windowcast identity could not be opened, so nothing can be streamed."
+        val viewer = try {
+            viewerId(context)
+        } catch (error: Exception) {
+            Timber.w(error, "Could not open the local Windowcast identity")
+            null
+        } ?: return "Droidtop couldn’t open this device’s Windowcast identity. Check that local storage is available and try again."
         val (_, outcome) = start(context, listOf(computer), key, title, viewer) ?: return "${computer.name} could not be asked."
         if (!outcome.started) {
             Timber.w("Stream from %s (%s): %s", computer.name, key, outcome.line)
