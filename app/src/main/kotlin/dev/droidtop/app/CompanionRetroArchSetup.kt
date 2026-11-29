@@ -200,12 +200,15 @@ private suspend fun turnOnNetworkCommands(context: android.content.Context, entr
     }
     if (LaunchDisplay.running.value != null) return "Not turned on: RetroArch did not close"
     val written = withContext(Dispatchers.IO) {
-        val text = EmulatorSetup.read(file) ?: ""
+        val text = EmulatorSetup.read(file) ?: return@withContext null
         EmulatorSetup.write(file, RetroArchSetupLine.withNetworkCommands(text).toByteArray())
     }
-    if (!written) return "Not turned on: droidtop could not write RetroArch's settings"
-    CompanionState.onLaunchEntry?.invoke(entry)
-    return "Done"
+    if (LaunchDisplay.running.value == null) CompanionState.onLaunchEntry?.invoke(entry)
+    return when (written) {
+        null -> "Not turned on: droidtop could not read RetroArch's settings"
+        false -> "Not turned on: droidtop could not write RetroArch's settings"
+        true -> "Done"
+    }
 }
 
 private const val QUIT_WAIT_MS = 10_000
