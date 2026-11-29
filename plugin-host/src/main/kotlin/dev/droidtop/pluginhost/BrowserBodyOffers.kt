@@ -10,6 +10,8 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
@@ -108,16 +110,17 @@ internal object BrowserBodyOffers {
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
-                destination.parentFile?.mkdirs()
-                val free = destination.parentFile?.usableSpace ?: 0L
-                check(entry.metadata.size < 0 || entry.metadata.size <= free) { "There is not enough space for this download" }
+                val directory = requireNotNull(destination.absoluteFile.parentFile)
+                directory.mkdirs()
+                check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
+                val staged = Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
                 val started = SystemClock.elapsedRealtime()
                 var lastRead = started
                 var lastPolicy = 0L
                 val coroutine = currentCoroutineContext()
                 try {
                     ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
-                        destination.outputStream().use { output ->
+                        staged.toFile().outputStream().use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }
                             BrowserBodyCopy.receive(input, output, entry.metadata.size, cap,
                                 beforeRead = {
@@ -131,7 +134,7 @@ internal object BrowserBodyOffers {
                                         }
                                     } while (Os.poll(arrayOf(poll), 250) == 0)
                                 },
-                                beforeWrite = { count -> check(destination.parentFile!!.usableSpace >= count) { "There is not enough space for this download" } },
+                                beforeWrite = { count -> check(directory.usableSpace >= count) { "There is not enough space for this download" } },
                                 progress = { done ->
                                     lastRead = SystemClock.elapsedRealtime()
                                     numbers.bytes(done, entry.metadata.size, if (lastRead > started) done * 1000 / (lastRead - started) else 0)
@@ -142,7 +145,13 @@ internal object BrowserBodyOffers {
                             output.fd.sync()
                         }
                     }
-                } catch (error: Throwable) { destination.delete(); throw error }
+                    coroutine.ensureActive()
+                    check(offers[id] === entry) { "The browser disconnected" }
+                    check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
+                    Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                } finally {
+                    runCatching { Files.deleteIfExists(staged) }
+                }
             }
             return true
         } finally {
