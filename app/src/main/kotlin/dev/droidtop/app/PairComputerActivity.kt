@@ -250,6 +250,8 @@ private fun PairScreen(
                 null to context.getString(R.string.pair_computer_retry)
             }
             connecting = false
+            // The other device may have used our code while this request was in flight.
+            if (state is PairState.Paired) return@launch
             connectionError = failure
             if (paired != null) state = PairState.Paired(paired)
         }
