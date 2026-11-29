@@ -554,9 +554,9 @@ object PluginCatalogScreen {
             if (!current.official) {
                 originDecisions(current, index, userKeys)?.let { groups += it }
             }
+            val kind = kinds[sourceId] ?: ALL_KINDS
             val rows = index.origins.flatMap { origin ->
                 val state = PluginCatalog.originState(current, origin, userKeys)
-                val kind = kinds[sourceId] ?: ALL_KINDS
                 origin.plugins.filter { matchesQuery(it, origin.origin, query) && (kind == ALL_KINDS || it.category == kind) }.map { plugin ->
                     val record = installed[plugin.id]
                     val release = PluginCatalog.latest(plugin, PluginCatalog.channelFor(current, plugin.id))
@@ -567,10 +567,20 @@ object PluginCatalogScreen {
             groups += CatalogGroup(
                 id = "plugins_catalog_list",
                 title = if (query.isBlank()) "Plugins" else "Plugins matching \"$query\"",
-                items = if (rows.isEmpty() && query.isNotBlank()) {
-                    listOf(ActionItem(id = "plugins_catalog_search_none", title = "Nothing matches \"$query\""))
-                } else {
-                    rows
+                items = when {
+                    rows.isNotEmpty() -> rows
+                    query.isNotBlank() || kind != ALL_KINDS -> listOf(
+                        ActionItem(
+                            id = "plugins_catalog_search_none",
+                            title = "Clear search and filters",
+                            subtitle = "No plugins match",
+                            run = {
+                                searches.remove(sourceId)
+                                kinds.remove(sourceId)
+                            },
+                        ),
+                    )
+                    else -> listOf(ActionItem(id = "plugins_catalog_empty", title = "No plugins in this catalog"))
                 },
             )
         }
