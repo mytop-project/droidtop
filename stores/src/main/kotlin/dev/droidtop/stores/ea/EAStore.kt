@@ -16,6 +16,7 @@ import dev.droidtop.stores.util.StoreFiles
 import dev.droidtop.stores.util.StoreHttp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,6 +100,7 @@ class EAStore : StoreLibrary {
             val seenCursors = HashSet<String>()
             var next: String? = null
             do {
+                ensureActive()
                 check(seenCursors.size < MAX_LIBRARY_PAGES - 1) { "EA returned too many library pages. Try refreshing again." }
                 next?.let { check(seenCursors.add(it)) { "EA sent the same library page twice. Try refreshing again." } }
                 val variables = JSONObject().put("limit", 100).apply { next?.let { put("next", it) } }
@@ -110,8 +112,11 @@ class EAStore : StoreLibrary {
                 offers += page.first
                 next = page.second
             } while (next != null)
-            val games = offers.distinct().chunked(100).flatMap { chunk -> productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk)))) }
-                .distinctBy { it.id }
+            val games = offers.distinct().chunked(100).flatMap { chunk ->
+                ensureActive()
+                productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk))))
+            }.distinctBy { it.id }
+            ensureActive()
             AtomicWrite.text(libraryFile(context), encode(games))
             games.size
         }
