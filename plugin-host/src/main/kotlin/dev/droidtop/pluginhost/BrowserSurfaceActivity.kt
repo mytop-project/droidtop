@@ -171,7 +171,11 @@ class BrowserSurfaceActivity : Activity() {
             bodyCapable = bodies
             provider = remoteProvider
             val runtime = binding?.runtime?.asBinder() ?: run { failed(); return@launch }
-            if (bodies) session?.let { WebViewProviders.bodyReady(it.token, SurfaceBodyTransport(remoteProvider, runtime)) }
+            val asked = session ?: run { failed(); return@launch }
+            if (bodies && !WebViewProviders.bodyReady(asked.token, SurfaceBodyTransport(remoteProvider, runtime))) {
+                failed()
+                return@launch
+            }
             val recipient = IBinder.DeathRecipient { scope.launch { failed() } }.also { death = it }
             try { remoteProvider.asBinder().linkToDeath(recipient, 0); openSurface() }
             catch (_: Exception) { failed() }
