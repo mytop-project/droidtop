@@ -197,8 +197,8 @@ class BrowserSurfaceActivity : Activity() {
             if (events.trySend(event).isFailure && eventOverflow.compareAndSet(false, true)) scope.launch { failed() }
         }
         override fun download(token: String?, offerId: String?, metadataJson: String?) {
-            if (!caller() || token != session?.token || offerId == null || offerId.length !in 1..128 || metadataJson == null) return
-            val metadata = BrowserBodyMetadata.parse(metadataJson)
+            if (!caller() || token != session?.token || offerId == null || offerId.length !in 1..128) return
+            val metadata = metadataJson?.let(BrowserBodyMetadata::parse)
             scope.launch {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
