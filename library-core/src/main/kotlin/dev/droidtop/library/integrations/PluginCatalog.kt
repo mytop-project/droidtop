@@ -423,9 +423,12 @@ object PluginCatalog {
         // the transfer itself is one resumable download job in "Downloads and installs".
         val (url, headers) = try {
             GitHubAuth.downloadRequestFor(release.bundle.url, token(context))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             return@withContext InstallOutcome(false, "Couldn't download ${plugin.label}: the connection failed (${failure.message ?: "no network"})")
         }
+        currentCoroutineContext().ensureActive()
         val result = DownloadJobs.run(
             context = context,
             title = "${plugin.label} ${release.version}",
@@ -499,6 +502,7 @@ object PluginCatalog {
         }
         val failures = mutableListOf<String>()
         updates.forEachIndexed { i, (record, offer) ->
+            currentCoroutineContext().ensureActive()
             onStatus("Updating ${i + 1}/${updates.size}")
             val outcome = installOutcome(context, offer.plugin, offer.release) { status -> onStatus("${record.manifest.label}: $status") }
             if (!outcome.installed) {
@@ -582,6 +586,7 @@ object PluginCatalog {
         val failures = mutableListOf<String>()
         val installedIds = mutableListOf<String>()
         todo.forEachIndexed { i, (plugin, release) ->
+            currentCoroutineContext().ensureActive()
             onStatus("Installing ${i + 1}/${todo.size}")
             val outcome = installOutcome(context, plugin, release) { status -> onStatus("${i + 1}/${todo.size} · $status") }
             if (outcome.installed) installedIds.add(plugin.id) else failures.add("${plugin.label}: ${outcome.line}")
