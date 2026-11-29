@@ -708,7 +708,10 @@ object DownloadJobs {
             stage.fetch = args
             return PluginResult.success()
         }
-        return startAndWatch(context, title, args, onStatus, onPercent) {
+        // Pausing cancels the transfer, which consumes a one-use browser offer.
+        val hasBrowserBody = BrowserBodyOffers.REQUIRED in plain ||
+            morePlain.any { BrowserBodyOffers.REQUIRED in it }
+        return startAndWatch(context, title, args, onStatus, onPercent, pausable = !hasBrowserBody) {
             secretHeaders.remove(name)
             more.forEach { secretHeaders.remove(it.name) }
         }
@@ -751,11 +754,12 @@ object DownloadJobs {
         args: Map<String, String>,
         onStatus: (String) -> Unit,
         onPercent: (Int) -> Unit,
+        pausable: Boolean = true,
         onEnd: () -> Unit,
     ): PluginResult {
         val finished = CompletableDeferred<PluginResult>()
         val jobId = PluginJobsCenter.startNative(
-            context, KIND, title, args, onComplete = { finished.complete(it); onEnd() }, owner = OWNER,
+            context, KIND, title, args, onComplete = { finished.complete(it); onEnd() }, owner = OWNER, pausable = pausable,
         ) ?: return PluginResult.failure("downloads are not available in this build")
         return coroutineScope {
             val narrator = launch {
