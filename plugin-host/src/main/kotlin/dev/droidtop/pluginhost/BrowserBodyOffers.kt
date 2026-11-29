@@ -167,6 +167,12 @@ internal object BrowserBodyOffers {
                     runCatching { Files.deleteIfExists(staged) }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Closing the pipe on binder death can surface an I/O error before the next offer check.
+            if (!entry.provider.binder.isBinderAlive) throw IOException(BROWSER_DISCONNECTED, failure)
+            throw failure
         } finally {
             active.decrementAndGet()
             runCatching { entry.descriptor.getAndSet(null)?.close() }
