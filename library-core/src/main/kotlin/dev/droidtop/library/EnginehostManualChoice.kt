@@ -2,6 +2,8 @@ package dev.droidtop.library
 
 import android.content.Context
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import org.json.JSONObject
 import dev.droidtop.library.settings.LAUNCHER_PREFS_FILE_NAME
 
@@ -76,15 +78,21 @@ object EnginehostManualChoicePrefs {
      * cannot be written, so the caller can fall back to [set].
      */
     fun writeFolderConfig(gameFolder: File, engine: String, choice: Choice): Boolean {
-        val target = File(gameFolder, "enginehost.json")
-        if (target.exists()) return false
+        val target = File(gameFolder, "enginehost.json").toPath()
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return false
         return runCatching {
             val json = JSONObject().apply {
                 put("engine", engine)
                 choice.engineContext?.let { put("engineContext", it) }
                 put("engineVersion", choice.engineVersion)
             }
-            target.writeText(json.toString(2))
+            val staged = Files.createTempFile(gameFolder.toPath(), ".enginehost-choice-", ".tmp")
+            try {
+                staged.toFile().writeText(json.toString(2))
+                Files.move(staged, target)
+            } finally {
+                runCatching { Files.deleteIfExists(staged) }
+            }
             true
         }.getOrDefault(false)
     }
