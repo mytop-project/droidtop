@@ -1,10 +1,11 @@
 package dev.droidtop.library.integrations
 
-import android.content.Context
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.settings.NoticeTone
 import dev.droidtop.library.settings.Notices
@@ -14,6 +15,7 @@ import dev.droidtop.pluginhost.PluginModes
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -101,6 +103,10 @@ object PluginStandardHooks : PluginShellHooks.Provider {
                         .map { it.second }
                         .filter { "app" in dev.droidtop.pluginhost.ContextActionFilter.targets(it) },
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("droidtop.plugins", "Could not refresh the launcher plugin menu", error)
             } finally {
                 refreshing.set(false)
             }
