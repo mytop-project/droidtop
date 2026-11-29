@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -23,10 +22,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import dev.droidtop.app.R
-import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,7 +45,7 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
         failed = generated == null
     }
     Box(
-        modifier = modifier.size(size).background(Color.White).padding(12.dp),
+        modifier = modifier.size(size).background(Color.White),
         contentAlignment = Alignment.Center,
     ) {
         val current = bitmap
@@ -64,7 +61,7 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
 }
 
 private fun qrBitmap(content: String): Bitmap? = runCatching {
-    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
+    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0)
     val pixels = IntArray(matrix.width * matrix.height) { index ->
         if (matrix.get(index % matrix.width, index / matrix.width)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
     }
