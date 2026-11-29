@@ -541,6 +541,7 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                     if (safeMode) bannerFocus.requestFocus()
                 }
             }
+            if (mode != Mode.GAMING) dev.droidtop.shell.gamepad.EnginehostChoiceHost()
             if (mode == Mode.GAMING || mode == Mode.DESKTOP) {
                 ReinitializeDisplaysPill(
                     onClick = { reinitializeDisplays() },

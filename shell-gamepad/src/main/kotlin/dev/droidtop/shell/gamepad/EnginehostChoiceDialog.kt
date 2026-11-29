@@ -3,24 +3,60 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.EnginehostRunOption
+import dev.droidtop.library.EngineHost
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.GatePadInThisDialog
 
-internal class EnginehostChoiceRequest(
+private class EnginehostChoiceRequest(
     val game: String,
     val options: List<EnginehostRunOption>,
     val onChosen: (EnginehostRunOption) -> Unit,
 )
 
 @Composable
-internal fun EnginehostChoiceDialog(
+fun EnginehostChoiceHost(onCancel: () -> Unit = {}) {
+    var pending by remember { mutableStateOf<EnginehostChoiceRequest?>(null) }
+    DisposableEffect(Unit) {
+        val chooser: (java.io.File, List<EnginehostRunOption>, (EnginehostRunOption) -> Unit) -> Unit =
+            { folder, options, onChosen -> pending = EnginehostChoiceRequest(folder.name, options, onChosen) }
+        EngineHost.runOptionChooser = chooser
+        onDispose {
+            if (EngineHost.runOptionChooser === chooser) EngineHost.runOptionChooser = null
+        }
+    }
+    pending?.let { request ->
+        key(request) {
+            EnginehostChoiceDialog(
+                request,
+                onPick = { option ->
+                    if (pending === request) {
+                        pending = null
+                        request.onChosen(option)
+                    }
+                },
+                onCancel = {
+                    if (pending === request) {
+                        pending = null
+                        onCancel()
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EnginehostChoiceDialog(
     request: EnginehostChoiceRequest,
     onPick: (EnginehostRunOption) -> Unit,
     onCancel: () -> Unit,

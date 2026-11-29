@@ -547,13 +547,9 @@ internal fun GamepadShellBody(
     var displayChoice by remember {
         mutableStateOf<DisplayChoiceRequest?>(null)
     }
-    var enginehostChoice by remember { mutableStateOf<EnginehostChoiceRequest?>(null) }
     androidx.compose.runtime.DisposableEffect(Unit) {
         dev.droidtop.library.LaunchDisplay.chooser = { options, canRemember, onChosen ->
             displayChoice = DisplayChoiceRequest(options, canRemember, onChosen)
-        }
-        dev.droidtop.library.EngineHost.runOptionChooser = { folder, options, onChosen ->
-            enginehostChoice = EnginehostChoiceRequest(folder.name, options, onChosen)
         }
         // The dispatch itself runs after the audio hand-off, so a failure
         // there arrives here rather than through library.launch.
@@ -563,7 +559,6 @@ internal fun GamepadShellBody(
         }
         onDispose {
             dev.droidtop.library.LaunchDisplay.chooser = null
-            dev.droidtop.library.EngineHost.runOptionChooser = null
             dev.droidtop.library.LaunchDisplay.onLaunchFailed = null
         }
     }
@@ -602,25 +597,7 @@ internal fun GamepadShellBody(
         )
     }
 
-    enginehostChoice?.let { request ->
-        androidx.compose.runtime.key(request) {
-            EnginehostChoiceDialog(
-                request = request,
-                onPick = { option ->
-                    if (enginehostChoice === request) {
-                        enginehostChoice = null
-                        request.onChosen(option)
-                    }
-                },
-                onCancel = {
-                    if (enginehostChoice === request) {
-                        enginehostChoice = null
-                        launching = null
-                    }
-                },
-            )
-        }
-    }
+    EnginehostChoiceHost(onCancel = { launching = null })
 
     // The Windows system-files offer's pending answer
     // (mytop-project/tracker#140): non-null while the offer is on screen, and
