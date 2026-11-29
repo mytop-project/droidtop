@@ -67,7 +67,7 @@ class BrowserSurfaceActivity : Activity() {
         back = Button(this).apply {
             text = "Back"
             isEnabled = false
-            setOnClickListener { onBackPressed() }
+            setOnClickListener { navigateBack() }
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -107,6 +107,8 @@ class BrowserSurfaceActivity : Activity() {
                     "error" -> {
                         pageLoading = false
                         loading.visibility = View.INVISIBLE
+                        canGoBack = false
+                        back.isEnabled = false
                         location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
                     }
                 }
@@ -218,10 +220,18 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        val p = provider
-        val asked = session
-        if (canGoBack && p != null && asked != null) scope.launch { try { remote { p.back(asked.token) } } catch (_: Exception) { failed() } }
-        else end()
+        if (!navigateBack()) end()
+    }
+
+    private fun navigateBack(): Boolean {
+        if (!canGoBack || isFinishing || isDestroyed) return false
+        val p = provider ?: return false
+        val asked = session ?: return false
+        scope.launch {
+            try { remote { p.back(asked.token) } }
+            catch (_: Exception) { failed() }
+        }
+        return true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
