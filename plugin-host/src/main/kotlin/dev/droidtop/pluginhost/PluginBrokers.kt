@@ -458,7 +458,8 @@ class AppBrokerEnvironment(context: Context) : BrokerEnvironment {
             // The download engine fetches it like every other download (docs/SPEC.md 12a "One download engine"), into
             // droidtop's downloads area, and only a whole file is moved into the plugin's data. Every address, the
             // redirects included, is put to the plugin's `net.domains` check before the engine is given it.
-            val area = DownloadJobs.fileFor(appContext, "plugin_${System.nanoTime()}_" + file.name.replace(Regex("[^A-Za-z0-9._-]+"), "_").trimStart('.', '_', '-').take(80).ifEmpty { "file" })
+            val filename = file.name.replace(Regex("[^A-Za-z0-9._-]+"), "_").trimStart('.', '_', '-').take(80).ifEmpty { "file" }
+            val area = DownloadJobs.pluginDownloadFile(appContext, record.manifest.id, "${System.nanoTime()}-$filename")
             try {
                 DownloadJobs.fetchWithEngine(
                     appContext, url, emptyMap(), area, PluginDataStore.LIMIT_BYTES, DownloadJobs.TransferNumbers(JobHandle.current()),

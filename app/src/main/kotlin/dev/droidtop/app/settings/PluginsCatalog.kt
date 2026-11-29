@@ -43,7 +43,7 @@ import dev.droidtop.library.PcFolderScan
 import dev.droidtop.library.GameEngineDetector
 import dev.droidtop.library.EnginesDatabase
 import dev.droidtop.library.ScanPrune
-import dev.droidtop.pluginhost.PluginContext
+import dev.droidtop.pluginhost.DownloadJobs
 import dev.droidtop.pluginhost.PluginDataStore
 import dev.droidtop.pluginhost.PluginStore
 import dev.droidtop.pluginhost.PluginMainUi
@@ -1184,6 +1184,11 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
             } catch (_: java.io.IOException) {
                 null
             }
+            val staging = try {
+                DownloadJobs.pluginDownloadBytes(context, pluginId)
+            } catch (_: java.io.IOException) {
+                null
+            }
             listOf(
                 CatalogGroup(
                     id = "plugin_storage_usage_$pluginId",
@@ -1208,6 +1213,12 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                                 val limit = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES)
                                 "$used of $limit"
                             } ?: "Couldn’t measure",
+                        ),
+                        ActionItem(
+                            id = "plugin_storage_staging_$pluginId",
+                            title = "Staged downloads",
+                            subtitle = "Temporary files waiting to move into plugin storage",
+                            value = staging?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
                         ),
                     ),
                 ),

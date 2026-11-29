@@ -589,6 +589,29 @@ object DownloadJobs {
         return File(root, "downloads/$name")
     }
 
+    private fun pluginDownloadPrefix(pluginId: String): String = "plugin-${pluginId.length}-$pluginId-"
+
+    internal fun pluginDownloadFile(context: Context, pluginId: String, name: String): File =
+        fileFor(context, pluginDownloadPrefix(pluginId) + name)
+
+    /** Staging bytes still owned by the download engine, before they enter the plugin's data quota. */
+    fun pluginDownloadBytes(context: Context, pluginId: String): Long {
+        val prefix = pluginDownloadPrefix(pluginId)
+        val directory = fileFor(context, prefix + "staging").parentFile ?: return 0
+        return directory.listFiles { _, name -> name.startsWith(prefix) }
+            ?.sumOf { file ->
+                val path = file.toPath()
+                val attrs = try {
+                    java.nio.file.Files.readAttributes(
+                        path, java.nio.file.attribute.BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS,
+                    )
+                } catch (_: java.nio.file.NoSuchFileException) {
+                    null
+                }
+                if (attrs?.isRegularFile == true) attrs.size() else 0L
+            } ?: 0
+    }
+
     /**
      * Downloads [url] as a job and waits for its post step ([post], a name from [registerPost]) to
      * finish, narrating the job's status through [onStatus]. [extra] reaches the post step unchanged.
