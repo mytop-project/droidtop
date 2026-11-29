@@ -401,17 +401,17 @@ object PluginCatalogScreen {
         val query = searches[sourceId].orEmpty()
         val bulkResult = lastBulk.value[sourceId]
         val top = buildList<CatalogItem> {
-            if (index != null && PluginCatalog.listable(current, index)) {
+            if (batchRunning) {
+                add(ActionItem(
+                    id = "plugins_catalog_install_all_$sourceId",
+                    title = "Working on catalog plugins",
+                    progress = -1f,
+                ))
+            } else if (index != null && PluginCatalog.listable(current, index)) {
                 val installedList = installed.values.toList()
                 val toInstall = PluginCatalog.installable(current, index, installedList, userKeys).size
                 val toUpdate = PluginCatalog.offersFor(installedList, listOf(PluginCatalog.Listing(current, index)), userKeys).size
-                if (batchRunning) {
-                    add(ActionItem(
-                        id = "plugins_catalog_install_all_$sourceId",
-                        title = "Working on catalog plugins",
-                        progress = -1f,
-                    ))
-                } else if (toInstall > 0) {
+                if (toInstall > 0) {
                     add(
                         AsyncActionItem(
                             id = "plugins_catalog_install_all_$sourceId",
@@ -449,7 +449,7 @@ object PluginCatalogScreen {
                         )
                     }
                 }
-                if (!batchRunning && toUpdate > 0) {
+                if (toUpdate > 0) {
                     add(
                         AsyncActionItem(
                             id = "plugins_catalog_update_all_$sourceId",
