@@ -33,6 +33,8 @@ class BrowserSurfaceActivity : Activity() {
     private var opened = false
     private var bodyCapable = false
     private var receivedSurface = false
+    private var receivingSurface = false
+    private var pageLoading = false
     private var canGoBack = false
     private val events = kotlinx.coroutines.channels.Channel<WebSurfaceEvents.Event>(32)
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
@@ -98,8 +100,12 @@ class BrowserSurfaceActivity : Activity() {
                         back.isEnabled = canGoBack
                         event.url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
-                    "loading" -> loading.visibility = if (event.loading) View.VISIBLE else View.INVISIBLE
+                    "loading" -> {
+                        pageLoading = event.loading
+                        loading.visibility = if (pageLoading || !receivedSurface) View.VISIBLE else View.INVISIBLE
+                    }
                     "error" -> {
+                        pageLoading = false
                         loading.visibility = View.INVISIBLE
                         location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
                     }
@@ -162,17 +168,20 @@ class BrowserSurfaceActivity : Activity() {
         override fun surfaceReady(token: String?) {
             if (!caller() || token != session?.token) return
             scope.launch {
-                if (receivedSurface || isFinishing) return@launch
-                receivedSurface = true
+                if (receivedSurface || receivingSurface || isFinishing || isDestroyed) return@launch
+                receivingSurface = true
                 try {
                     val p = provider ?: error("The browser disconnected")
                     val surface = remote { p.surface(token) } ?: error("The browser returned no view")
                     // setChildSurfacePackage takes ownership (Android SurfaceView API contract).
-                    if (isFinishing) surface.release() else {
+                    if (isFinishing || isDestroyed) surface.release() else {
                         surfaceView.setChildSurfacePackage(surface)
                         embeddedSurface = surface
+                        receivedSurface = true
+                        if (!pageLoading) loading.visibility = View.INVISIBLE
                     }
                 } catch (_: Exception) { failed() }
+                finally { receivingSurface = false }
             }
         }
         override fun unavailable(token: String?, reason: String?) {
