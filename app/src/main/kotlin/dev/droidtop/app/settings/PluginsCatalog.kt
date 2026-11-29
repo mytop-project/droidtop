@@ -1181,9 +1181,12 @@ internal fun AppSettingsCatalogs.pluginDetailPage(
     return pluginPageTop(context, record, userKeys, catalogNames, grantSnapshot, runtimeNeed, catalogOffer, approveAction, groups)
 }
 
+private val pluginStorageChanges = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
 private fun pluginStorageOverview() = CatalogScreen(
     id = "plugin_storage_overview",
     title = "Plugin storage",
+    live = pluginStorageChanges,
     groups = { context ->
         withContext(Dispatchers.IO) {
             val plugins = PluginStore.installed(context).map { record ->
@@ -1219,6 +1222,7 @@ private fun pluginStorageOverview() = CatalogScreen(
 private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     id = "plugin_storage_$pluginId",
     title = "Plugin storage",
+    live = pluginStorageChanges,
     groups = { context ->
         withContext(Dispatchers.IO) {
             val usage = try {
@@ -1235,7 +1239,7 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                 CatalogGroup(
                     id = "plugin_storage_usage_$pluginId",
                     title = null,
-                    items = listOf(
+                    items = listOfNotNull(
                         ActionItem(
                             id = "plugin_storage_data_$pluginId",
                             title = "Saved data",
@@ -1262,6 +1266,22 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                             subtitle = "Temporary files waiting to move into plugin storage",
                             value = staging?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure",
                         ),
+                        ActionItem(
+                            id = "plugin_storage_clear_cache_$pluginId",
+                            title = "Clear cache",
+                            confirmTitle = "Clear this plugin’s cache? The plugin may need to download cached files again.",
+                            run = { ctx ->
+                                val app = ctx.applicationContext
+                                noticeScope.launch {
+                                    val result = dev.droidtop.runtime.util.runCatchingCancellable {
+                                        withContext(Dispatchers.IO) { PluginStore.clearCache(app, pluginId) }
+                                    }
+                                    val message = if (result.isSuccess) "Plugin cache cleared" else "Couldn’t clear the plugin cache"
+                                    Notices.flash(message, source = "Plugin storage", context = app)
+                                    pluginStorageChanges.value++
+                                }
+                            },
+                        ).takeIf { (usage?.cacheBytes ?: 0L) > 0 },
                     ),
                 ),
             )

@@ -3,6 +3,13 @@ package dev.droidtop.pluginhost
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 
 /**
  * The install/uninstall/enable-disable/approve surface (docs/SPEC.md
@@ -27,6 +34,36 @@ object PluginStore {
 
     fun dataPathFor(context: Context, pluginId: String): File =
         File(root(context), "$pluginId/data")
+
+    /** Detach only the managed cache before deleting it, so new writes can recreate it independently. */
+    fun clearCache(context: Context, pluginId: String) {
+        require(pluginId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*"))) { "Invalid plugin ID" }
+        val data = dataPathFor(context, pluginId)
+        val expected = File(context.filesDir.canonicalFile, "plugins/$pluginId/data")
+        if (data.canonicalFile != expected) throw IOException("Couldn’t verify the plugin cache location")
+        val cache = data.toPath().resolve(PluginContext.CACHE_DIR)
+        if (Files.notExists(cache, NOFOLLOW_LINKS)) return
+
+        val quarantine = Files.createTempDirectory(context.cacheDir.toPath(), "plugin-cache-")
+        try {
+            Files.move(cache, quarantine.resolve("cache"), ATOMIC_MOVE)
+        } catch (e: IOException) {
+            Files.deleteIfExists(quarantine)
+            throw e
+        }
+        Files.walkFileTree(quarantine, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attrs: java.nio.file.attribute.BasicFileAttributes): FileVisitResult {
+                Files.deleteIfExists(file)
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                if (exc != null) throw exc
+                Files.deleteIfExists(dir)
+                return FileVisitResult.CONTINUE
+            }
+        })
+    }
 
     /** The folder [record]'s version runs from ([PluginBundleInstaller.installedDir]); what it was verified against. */
     fun payloadDirFor(context: Context, record: PluginRecord): File = PluginBundleInstaller.installedDir(root(context), record)
