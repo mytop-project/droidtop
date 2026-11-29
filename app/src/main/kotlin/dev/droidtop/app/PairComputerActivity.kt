@@ -178,21 +178,26 @@ private fun PairScreen(
     LaunchedEffect(attempt) {
         state = PairState.Starting
         holdMulticast()
-        state = withContext(Dispatchers.IO) {
-            if (!AgentNative.available) return@withContext PairState.Failed("This build of droidtop has no computer sync library.")
-            val seed = DeviceIdentity.seed(context) ?: return@withContext PairState.Failed("This device's key could not be made.")
+        val startedState = pairingStep(context) {
+            if (!AgentNative.available) return@pairingStep PairState.Failed("This build of droidtop has no computer sync library.")
+            val seed = DeviceIdentity.seed(context) ?: return@pairingStep PairState.Failed("This device's key could not be made.")
             val lan = HandoffServer.lanAddress()
             val started = startPairing(
                 JSONObject().put("seed", seed).put("name", Computers.deviceName(context)).put("address", lan ?: ""),
-            ) ?: return@withContext PairState.Failed("Pairing was cancelled.")
-            AgentNative.failure(started)?.let { return@withContext PairState.Failed(it) }
+            ) ?: return@pairingStep PairState.Failed("Pairing was cancelled.")
+            AgentNative.failure(started)?.let { return@pairingStep PairState.Failed(it) }
             val port = started.optInt("port")
             PairState.Showing(started.optString("code"), started.optString("uri"), lan?.takeIf { port > 0 }?.let { "$it:$port" })
         }
+        if (state is PairState.Paired) {
+            if (startedState is PairState.Showing) withContext(Dispatchers.IO) { cancelPairing(owner) }
+            return@LaunchedEffect
+        }
+        state = startedState
         if (state !is PairState.Showing) return@LaunchedEffect
-        val waited = withContext(Dispatchers.IO) {
+        val waited = pairingStep(context) {
             val reply = AgentNative.call("pair_wait", JSONObject().put("owner", owner).put("timeout_ms", WAIT_MS))
-            AgentNative.failure(reply)?.let { return@withContext PairState.Failed(it.replaceFirstChar { c -> c.uppercase() }) }
+            AgentNative.failure(reply)?.let { return@pairingStep PairState.Failed(it.replaceFirstChar { c -> c.uppercase() }) }
             PairState.Paired(keep(context, reply))
         }
         // Paired the other way meanwhile: that cancelled this wait, and its failure is not news.
@@ -323,6 +328,15 @@ private fun PairScreen(
         }
     }
 }
+
+private suspend fun pairingStep(context: Context, work: suspend kotlinx.coroutines.CoroutineScope.() -> PairState): PairState =
+    try {
+        withContext(Dispatchers.IO, work)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        PairState.Failed(context.getString(R.string.pair_computer_code_failed))
+    }
 
 /**
  * Keeps the device a pairing reply names, with the kind it said it is and its certificate's fingerprint. A computer's
