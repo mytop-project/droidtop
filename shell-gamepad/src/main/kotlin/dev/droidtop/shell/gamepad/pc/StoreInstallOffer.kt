@@ -39,6 +39,7 @@ import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.menuMove
 import dev.droidtop.shell.gamepad.selectionFrame
 import dev.droidtop.shell.gamepad.input.GamepadAction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.droidtop.shell.gamepad.ShellDialog
@@ -93,12 +94,18 @@ internal fun StoreInstallOfferSheet(
         value = if (own) withContext(Dispatchers.IO) { installVolumes(context) } else emptyList()
     }
     val places = read.orEmpty()
-    // "DLC and versions" is offered when the store has anything to choose for this game (read off the main thread).
+    // Keep the picker reachable after a failed lookup so it can show the error and offer a retry.
     val contentStore = entry.ownStore()
-    val hasContent by produceState(false, entry.id) {
+    val canOpenContent by produceState(false, entry.id, contentStore) {
         value = contentStore != null && withContext(Dispatchers.IO) {
-            runCatching { contentStore.contentOptions(context, (entry.pcInfo?.storeId ?: entry.id).substringAfter(':')) }.getOrNull()
-        } != null
+            try {
+                contentStore.contentOptions(context, (entry.pcInfo?.storeId ?: entry.id).substringAfter(':')) != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                true
+            }
+        }
     }
     var contentOpen by remember(offer) { mutableStateOf(false) }
     val rememberedPath = if (store.isNotEmpty()) StoreInstallVolumePrefs.remembered(context, store) else null
@@ -111,7 +118,7 @@ internal fun StoreInstallOfferSheet(
     // A folder row each (Steam: one "Open the store's screen" row; no game
     // folder: none), and "Not now" last: every A press is progress.
     val choices = if (own) places.size else 1
-    val rows = choices + (if (hasContent) 1 else 0) + 1
+    val rows = choices + (if (canOpenContent) 1 else 0) + 1
     LaunchedEffect(rows) { selected = selected.coerceIn(0, rows - 1) }
     // The cursor starts on the folder the install would go to, whatever
     // the remembered choice is; once the folders are read it is the
@@ -128,7 +135,7 @@ internal fun StoreInstallOfferSheet(
                 }
                 onProceed(offer, place.path)
             }
-            hasContent && index == choices -> contentOpen = true
+            canOpenContent && index == choices -> contentOpen = true
             else -> onDismiss()
         }
     }
@@ -210,7 +217,7 @@ internal fun StoreInstallOfferSheet(
                     )
                 }
             }
-            if (hasContent) {
+            if (canOpenContent) {
                 volumeRow(
                     text = "DLC and versions",
                     selected = selected == choices,
