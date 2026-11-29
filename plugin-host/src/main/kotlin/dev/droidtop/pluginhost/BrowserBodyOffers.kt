@@ -28,6 +28,7 @@ import kotlinx.coroutines.*
 internal object BrowserBodyOffers {
     const val TOKEN = "X-Droidtop-Browser-Body-Token"
     const val REQUIRED = "X-Droidtop-Browser-Body-Required"
+    const val RESTART_REQUIRED = "This browser download cannot resume after a restart; open the page and start it again"
     private class Offer(val context: Context, val record: PluginRecord, val token: String, val providerId: String, val provider: BrowserBodyTransport, val metadata: BrowserBodyMetadata, val lease: AppInterfaceConnections.Lease) {
         val pluginId: String get() = record.manifest.id
         val claimed = AtomicBoolean()
@@ -104,7 +105,7 @@ internal object BrowserBodyOffers {
     }
 
     suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit) {
-        val id = headers[TOKEN] ?: error("This browser download cannot resume after a restart; open the page and start it again")
+        val id = headers[TOKEN] ?: error(RESTART_REQUIRED)
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used. Open the page and start it again." }
         main.removeCallbacks(entry.expiry)

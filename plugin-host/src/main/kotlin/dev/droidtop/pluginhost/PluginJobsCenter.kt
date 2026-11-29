@@ -277,7 +277,7 @@ object PluginJobsCenter {
             val spec = nativeSpecs[entry.jobId]
             if (spec?.kind == DownloadJobs.KIND && entry.resumePayload == null && DownloadJobs.hasBrowserBody(spec.args)) {
                 nativeSpecs.remove(entry.jobId, spec)
-                val reason = "This browser download cannot resume after a restart; open the page and start it again"
+                val reason = BrowserBodyOffers.RESTART_REQUIRED
                 return@map stoppedByRestart(entry, now).copy(
                     hold = null,
                     statusLine = reason,
@@ -287,6 +287,7 @@ object PluginJobsCenter {
             if (!entry.pausable && entry.nativeKind !in nativeReattachKinds) stoppedByRestart(entry, now) else entry
         }
         state.update { current -> (back.filter { old -> current.none { it.jobId == old.jobId } } + current).distinctBy { it.jobId } }
+        if (back != restored) persist()
         // A job that carries on from what it left on disk (a download's partial file) is not left paused for
         // the person to resume: it runs again from its checkpoint.
         // One the person paused stays paused: only the restart stopped the others (console, 0.2.0-dev.2129: "Get details
