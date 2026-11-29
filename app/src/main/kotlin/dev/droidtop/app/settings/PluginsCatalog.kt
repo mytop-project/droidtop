@@ -1225,6 +1225,7 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     live = pluginStorageUpdates,
     groups = { context ->
         withContext(Dispatchers.IO) {
+            val limitBytes = PluginStore.storageLimit(context, pluginId)
             val usage = try {
                 PluginDataStore(PluginStore.dataPathFor(context, pluginId)).storageUsage { ensureActive() }
             } catch (_: java.io.IOException) {
@@ -1255,14 +1256,36 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                             title = "Storage used",
                             subtitle = "Saved data and cache share this limit",
                             progress = usage?.let {
-                                (it.totalBytes.toDouble() / PluginDataStore.LIMIT_BYTES).coerceIn(0.0, 1.0).toFloat()
+                                (it.totalBytes.toDouble() / limitBytes).coerceIn(0.0, 1.0).toFloat()
                             },
                             progressLook = usage?.let { dev.droidtop.library.settings.JobLook.LEVEL },
                             value = usage?.let {
                                 val used = dev.droidtop.library.format.ValueFormat.size(it.totalBytes)
-                                val limit = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES)
+                                val limit = dev.droidtop.library.format.ValueFormat.size(limitBytes)
                                 "$used of $limit"
                             } ?: "Couldn’t measure",
+                        ),
+                        ChoiceItem(
+                            id = "plugin_storage_quota_$pluginId",
+                            title = "Storage limit",
+                            subtitle = "A lower limit blocks new writes when storage is full",
+                            options = PluginStore.storageLimits.map { bytes ->
+                                ChoiceOption(bytes.toString(), dev.droidtop.library.format.ValueFormat.size(bytes))
+                            },
+                            current = limitBytes.toString(),
+                            onSelect = { ctx, value ->
+                                val app = ctx.applicationContext
+                                val bytes = value.toLongOrNull()
+                                if (bytes != null) noticeScope.launch {
+                                    val result = dev.droidtop.runtime.util.runCatchingCancellable {
+                                        withContext(Dispatchers.IO) { PluginStore.setStorageLimit(app, pluginId, bytes) }
+                                    }
+                                    result.exceptionOrNull()?.let {
+                                        Notices.flash(it.localizedMessage ?: "Couldn’t change the storage limit", source = "Plugin storage", context = app)
+                                    }
+                                    pluginStorageChanges.value++
+                                }
+                            },
                         ),
                         ActionItem(
                             id = "plugin_storage_staging_$pluginId",

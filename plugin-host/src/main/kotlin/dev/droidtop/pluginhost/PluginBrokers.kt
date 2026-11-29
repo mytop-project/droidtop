@@ -462,7 +462,7 @@ class AppBrokerEnvironment(context: Context) : BrokerEnvironment {
             val area = DownloadJobs.pluginDownloadFile(appContext, record.manifest.id, "${System.nanoTime()}-$filename")
             try {
                 DownloadJobs.fetchWithEngine(
-                    appContext, url, emptyMap(), area, PluginDataStore.LIMIT_BYTES, DownloadJobs.TransferNumbers(JobHandle.current()),
+                    appContext, url, emptyMap(), area, minOf(store.limitBytes, PluginDataStore.LIMIT_BYTES), DownloadJobs.TransferNumbers(JobHandle.current()),
                     { percent, line, _ -> PluginJobsCenter.progressBrokered(jobId, percent, line) },
                     allow,
                 )
@@ -487,7 +487,8 @@ class AppBrokerEnvironment(context: Context) : BrokerEnvironment {
 
     // ---- A plugin's own data and the files it was handed (docs/plugin-api.md 3 H1, D3, D4, D5) ----
 
-    override fun dataStore(pluginId: String): PluginDataStore = PluginDataStore(PluginStore.dataDirFor(appContext, pluginId))
+    override fun dataStore(pluginId: String): PluginDataStore =
+        PluginDataStore(PluginStore.dataDirFor(appContext, pluginId), PluginStore.storageLimit(appContext, pluginId))
 
     private val contextStore by lazy { PluginContexts(appContext) }
 

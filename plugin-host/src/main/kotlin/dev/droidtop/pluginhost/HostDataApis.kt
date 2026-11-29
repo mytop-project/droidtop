@@ -19,7 +19,7 @@ import org.json.JSONObject
  * it keeps its settings, its downloads and anything else of its own. Names are relative paths of `[A-Za-z0-9._-]`
  * segments; nothing outside the folder can be named. Writes stop at [LIMIT_BYTES] (docs/plugin-api.md 8).
  */
-class PluginDataStore(val root: File) {
+class PluginDataStore(val root: File, val limitBytes: Long = LIMIT_BYTES) {
     /** The file [name] means inside this plugin's folder; throws INVALID_ARGS for a name that is not one. */
     fun resolve(name: String): File {
         val segments = name.split('/')
@@ -69,7 +69,10 @@ class PluginDataStore(val root: File) {
     /** Refuses a write that would take the folder past [LIMIT_BYTES]. */
     fun requireRoom(adding: Long, replacing: File? = null) {
         val after = usage() - (replacing?.takeIf { it.isFile }?.length() ?: 0L) + adding
-        if (after > LIMIT_BYTES) throw BrokerException(PluginErrorCode.RATE_LIMITED, "this plugin's data would pass ${LIMIT_BYTES / (1024 * 1024)} MiB")
+        if (after > limitBytes) throw BrokerException(
+            PluginErrorCode.RATE_LIMITED,
+            "This plugin would exceed its ${limitBytes / (1024 * 1024)} MiB storage limit. Open Settings > Plugins > Storage to change the limit or clear data.",
+        )
     }
 
     fun write(name: String, bytes: ByteArray, append: Boolean): Long {
@@ -197,7 +200,8 @@ internal object HostDataApis {
             JSONObject().put("path", file.absolutePath)
         },
         HostOp("data", "get_usage") { env, record, _ ->
-            JSONObject().put("bytes", storeOf(env, record).usage()).put("limit", PluginDataStore.LIMIT_BYTES)
+            val store = storeOf(env, record)
+            JSONObject().put("bytes", store.usage()).put("limit", store.limitBytes)
         },
         // The file itself, for anything larger than a chunk: mode r (read), w (replace), a (append) or rw.
         HostOp(

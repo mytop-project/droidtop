@@ -35,6 +35,27 @@ object PluginStore {
     fun dataPathFor(context: Context, pluginId: String): File =
         File(root(context), "$pluginId/data")
 
+    val storageLimits = listOf(128L, 256L, 512L, 1024L, 2048L).map { it * 1024 * 1024 }
+
+    private fun storagePreferences(context: Context) =
+        context.getSharedPreferences("plugin-storage-limits", Context.MODE_PRIVATE)
+
+    fun storageLimit(context: Context, pluginId: String): Long =
+        storagePreferences(context).getLong(pluginId, PluginDataStore.LIMIT_BYTES)
+            .takeIf { it in storageLimits } ?: PluginDataStore.LIMIT_BYTES
+
+    fun setStorageLimit(context: Context, pluginId: String, bytes: Long) {
+        require(bytes in storageLimits)
+        if (storageLimit(context, pluginId) == bytes) return
+        if (PluginJobsCenter.entries().value.any { it.pluginId == pluginId && !it.done }) {
+            throw IOException("Finish or cancel this plugin’s jobs before changing its storage limit")
+        }
+        val edit = storagePreferences(context).edit()
+        if (bytes == PluginDataStore.LIMIT_BYTES) edit.remove(pluginId) else edit.putLong(pluginId, bytes)
+        if (!edit.commit()) throw IOException("Couldn’t save the plugin’s storage limit")
+        PluginProcesses.retire(pluginId)
+    }
+
     /** Detach only the managed cache before deleting it, so new writes can recreate it independently. */
     fun clearCache(context: Context, pluginId: String) {
         val data = verifiedDataPath(context, pluginId)
@@ -319,6 +340,7 @@ object PluginStore {
         audit.markRemoved(pluginId)
         audit.purgeExpired()
         PluginGrants.forContext(context).delete(pluginId)
+        storagePreferences(context).edit().remove(pluginId).apply()
         // Its secrets and their key go with it (docs/plugin-api.md 3 G1), and so do the files it was handed (D4).
         PluginVault.forContext(context).clear(pluginId)
         PluginFileTokens.forPluginsRoot(root(context)).delete(pluginId)
