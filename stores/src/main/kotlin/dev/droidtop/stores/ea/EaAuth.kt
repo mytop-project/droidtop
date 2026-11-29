@@ -54,6 +54,7 @@ object EaAuth {
     class Pending(val url: String, val verifier: String, val state: String, internal val generation: Long)
 
     internal fun authFile(context: Context) = File(context.filesDir, "ea/session.json")
+    internal fun libraryFile(context: Context) = File(context.filesDir, "ea/library.json")
 
     private fun read(context: Context): JSONObject? = authFile(context).takeIf { it.isFile }
         ?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
@@ -188,6 +189,9 @@ object EaAuth {
             .put("ea_id", player.eaId)
         synchronized(refreshLock) {
             check(generation.get() == attempt.generation) { "The EA sign-in was cancelled. Start it again." }
+            if (load(context)?.userId != player.userId) {
+                java.nio.file.Files.deleteIfExists(libraryFile(context).toPath())
+            }
             write(context.applicationContext, record)
         }
     }
@@ -277,6 +281,10 @@ object EaAuth {
 
     /** Waits for any refresh in progress, so it cannot write the sign-in back afterwards. */
     fun signOut(context: Context) {
-        synchronized(refreshLock) { generation.incrementAndGet(); authFile(context.applicationContext).delete() }
+        synchronized(refreshLock) {
+            generation.incrementAndGet()
+            java.nio.file.Files.deleteIfExists(authFile(context.applicationContext).toPath())
+            java.nio.file.Files.deleteIfExists(libraryFile(context.applicationContext).toPath())
+        }
     }
 }

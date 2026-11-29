@@ -51,9 +51,8 @@ class EAStore : StoreLibrary {
 
     override val signInKind = StoreSignInKind.WEB_PAGE
 
-    private fun dir(context: Context) = File(context.filesDir, "ea")
     private fun authFile(context: Context) = EaAuth.authFile(context)
-    private fun libraryFile(context: Context) = File(dir(context), "library.json")
+    private fun libraryFile(context: Context) = EaAuth.libraryFile(context)
 
     private val pending = java.util.concurrent.atomic.AtomicReference<EaAuth.Pending?>()
 
@@ -88,7 +87,6 @@ class EAStore : StoreLibrary {
         runCatchingCancellable {
             pending.set(null)
             EaAuth.signOut(context)
-            libraryFile(context).delete()
             Unit
         }
     }
@@ -140,7 +138,16 @@ class EAStore : StoreLibrary {
         }
     }
 
-    private fun readLibrary(context: Context): List<Game> = libraryFile(context).takeIf { it.isFile }?.let { decode(it.readText()) }.orEmpty()
+    private fun readLibrary(context: Context): List<Game> {
+        if (EaAuth.load(context) == null) return emptyList()
+        val file = libraryFile(context)
+        return try {
+            decode(file.readText())
+        } catch (failure: java.io.FileNotFoundException) {
+            if (file.exists()) throw failure
+            emptyList()
+        }
+    }
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
         EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete }
