@@ -35,6 +35,7 @@ object DroidtopBackup {
 
     /** Where the files of an archive wait for the next start. */
     private const val PENDING = "restore-pending"
+    private const val PREVIOUS_PENDING = "restore-pending-previous"
 
     /** The trees of `filesDir` an archive carries, as the archive names them. */
     private val FILE_TREES = listOf("library/games")
@@ -124,11 +125,12 @@ object DroidtopBackup {
     @Synchronized
     fun stage(context: Context, input: InputStream): Staged {
         val pending = File(context.filesDir, PENDING)
+        val previous = File(context.filesDir, PREVIOUS_PENDING)
+        recoverPendingRestore(pending, previous)
         val work = java.nio.file.Files.createTempDirectory(context.filesDir.toPath(), "$PENDING-import-").toFile()
         try {
             val incoming = File(work, "incoming").apply { mkdir() }
             val staged = readArchive(input, incoming)
-            val previous = File(work, "previous")
             val hadPending = pending.exists()
             if (hadPending) moveRestoreDirectory(pending, previous)
             try {
@@ -146,13 +148,21 @@ object DroidtopBackup {
             previous.deleteRecursively()
             return staged
         } finally {
-            // Leave the previous restore recoverable if both the move and rollback failed.
-            if (!File(work, "previous").exists()) work.deleteRecursively()
+            work.deleteRecursively()
         }
     }
 
     private fun moveRestoreDirectory(from: File, to: File) {
         java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    }
+
+    private fun recoverPendingRestore(pending: File, previous: File) {
+        if (!previous.exists()) return
+        if (pending.exists()) {
+            if (!previous.deleteRecursively()) throw java.io.IOException("Couldn’t remove the superseded restore")
+        } else {
+            moveRestoreDirectory(previous, pending)
+        }
     }
 
     private fun readArchive(input: InputStream, pending: File): Staged {
@@ -192,6 +202,12 @@ object DroidtopBackup {
     @Synchronized
     fun finishPendingRestore(context: Context) {
         val pending = File(context.filesDir, PENDING)
+        try {
+            recoverPendingRestore(pending, File(context.filesDir, PREVIOUS_PENDING))
+        } catch (failure: java.io.IOException) {
+            android.util.Log.w("droidtop.backup", "Recovering a pending restore failed", failure)
+            return
+        }
         if (!pending.isDirectory) return
         runCatching {
             for (tree in FILE_TREES) {
