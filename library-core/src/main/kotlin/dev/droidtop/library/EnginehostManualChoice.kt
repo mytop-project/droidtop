@@ -109,7 +109,6 @@ object EnginehostManualChoicePrefs {
 data class EnginehostRunOption(
     val engineContext: String?,
     val engineVersion: String,
-    /** What to show the user: "vxace · 3.01 (plugin 1.0.0)". */
-    val label: String,
-    val bundleId: String,
-)
+) {
+    val label: String get() = "${engineContext ?: "Default"} · $engineVersion"
+}

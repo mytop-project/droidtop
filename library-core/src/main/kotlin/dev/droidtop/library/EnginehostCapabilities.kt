@@ -119,13 +119,6 @@ object EnginehostCapabilities {
                 EnginehostRunOption(
                     engineContext = bundle.engineContext,
                     engineVersion = version,
-                    label = buildString {
-                        append(bundle.engineContext ?: "default")
-                        append(" - ")
-                        append(version)
-                        bundle.pluginVersion?.let { append(" (plugin ").append(it).append(')') }
-                    },
-                    bundleId = bundle.bundleId,
                 )
             }
             .distinctBy { it.engineContext to it.engineVersion }
