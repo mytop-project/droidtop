@@ -489,7 +489,7 @@ object PluginCatalogScreen {
                     )
                 }
             }
-            bulkResult?.takeUnless { batchRunning }?.summary?.let { said ->
+            bulkResult?.takeUnless { batchRunning }?.summary?.takeIf { it.isNotEmpty() }?.let { said ->
                 add(
                     NoticeItem(
                         id = "plugins_catalog_bulk_result_$sourceId",
@@ -497,7 +497,16 @@ object PluginCatalogScreen {
                             tone = if (said.contains("Not installed") || said.contains("Couldn't") || said.contains("Not compared:")) NoticeTone.Caution else NoticeTone.Info,
                             title = if (said.startsWith("Installed") || said.startsWith("Updated")) "Done" else "Finished",
                             body = said,
-                            action = dev.droidtop.library.settings.NoticeAction("OK") { lastBulk.update { it - sourceId } },
+                            action = dev.droidtop.library.settings.NoticeAction("OK") {
+                                lastBulk.update { batches ->
+                                    val current = batches[sourceId]
+                                    if (current != null && current === bulkResult) {
+                                        batches + (sourceId to current.copy(summary = ""))
+                                    } else {
+                                        batches
+                                    }
+                                }
+                            },
                         ),
                     ),
                 )
