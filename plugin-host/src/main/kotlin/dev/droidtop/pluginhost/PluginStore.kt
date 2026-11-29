@@ -44,8 +44,16 @@ object PluginStore {
     /** Clear the sandbox files while keeping the installed plugin and its grants. */
     fun clearData(context: Context, pluginId: String) {
         val data = verifiedDataPath(context, pluginId)
+        if (PluginJobsCenter.entries().value.any { it.pluginId == pluginId && !it.done }) {
+            throw IOException("Finish or cancel this plugin’s jobs before clearing its data")
+        }
         PluginProcesses.retire(pluginId)
-        discardStorage(context, listOf(data))
+        try {
+            discardStorage(context, listOf(data))
+        } finally {
+            // A request may have reopened the runtime while the old data was being detached.
+            PluginProcesses.retire(pluginId)
+        }
     }
 
     private fun verifiedDataPath(context: Context, pluginId: String): Path {

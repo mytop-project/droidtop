@@ -1303,7 +1303,10 @@ private fun clearPluginStorageItem(
             val result = dev.droidtop.runtime.util.runCatchingCancellable {
                 withContext(Dispatchers.IO) { clear(app, pluginId) }
             }
-            val message = if (result.isSuccess) "Plugin $name cleared" else "Couldn’t clear the plugin $name"
+            val message = result.fold(
+                onSuccess = { "Plugin $name cleared" },
+                onFailure = { it.localizedMessage ?: "Couldn’t clear the plugin $name" },
+            )
             Notices.flash(message, source = "Plugin storage", context = app)
             pluginStorageChanges.value++
         }
