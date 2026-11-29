@@ -180,7 +180,6 @@ private fun PairScreen(
     var state by remember { mutableStateOf<PairState>(PairState.Starting) }
     var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(attempt) {
-        state = PairState.Starting
         holdMulticast()
         val startedState = pairingStep(context) {
             if (!AgentNative.available) return@pairingStep PairState.Failed("This build of droidtop has no computer sync library.")
@@ -309,7 +308,15 @@ private fun PairScreen(
             is PairState.Paired -> if (s.computer.handheld) PairedHandheld(s.computer, onDone) else PairedChoices(s.computer, onDone)
             is PairState.Failed -> {
                 Text(s.reason, modifier = statusAnnouncement, style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pair_computer_get_a_new_code)) }
+                Button(
+                    onClick = {
+                        if (state is PairState.Failed) {
+                            state = PairState.Starting
+                            attempt++
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.pair_computer_get_a_new_code)) }
             }
         }
         // The other way round, for a computer that cannot reach this device (an emulator, a guest network):
