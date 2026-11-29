@@ -99,6 +99,7 @@ class EAStore : StoreLibrary {
             val seenCursors = HashSet<String>()
             var next: String? = null
             do {
+                check(seenCursors.size < MAX_LIBRARY_PAGES - 1) { "EA returned too many library pages. Try refreshing again." }
                 next?.let { check(seenCursors.add(it)) { "EA sent the same library page twice. Try refreshing again." } }
                 val variables = JSONObject().put("limit", 100).apply { next?.let { put("next", it) } }
                 val body = try { graphql(token, ENTITLEMENTS, variables) } catch (_: SignedOut) {
@@ -108,7 +109,7 @@ class EAStore : StoreLibrary {
                 val page = entitlementsOf(body)
                 offers += page.first
                 next = page.second
-            } while (next != null && offers.size < 10_000)
+            } while (next != null)
             val games = offers.distinct().chunked(100).flatMap { chunk -> productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk)))) }
                 .distinctBy { it.id }
             AtomicWrite.text(libraryFile(context), encode(games))
@@ -240,6 +241,7 @@ class EAStore : StoreLibrary {
 
     internal companion object {
         private const val TAG = "EAStore"
+        private const val MAX_LIBRARY_PAGES = 200
         private const val API = "https://service-aggregation-layer.juno.ea.com/graphql"
 
         private const val ENTITLEMENTS = "query getEntitlements(${'$'}limit: Int, ${'$'}next: String) { me { ownedGameProducts(locale: \"DEFAULT\", " +
@@ -269,8 +271,9 @@ class EAStore : StoreLibrary {
         fun entitlementsOf(json: String): Pair<List<String>, String?> {
             val root = JSONObject(json)
             root.optJSONArray("errors")?.let { errors -> error("EA: ${errors.optJSONObject(0)?.optString("message") ?: "an error"}") }
-            val owned = root.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("ownedGameProducts") ?: return emptyList<String>() to null
-            val items = owned.optJSONArray("items") ?: JSONArray()
+            val owned = root.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("ownedGameProducts")
+                ?: error("EA did not return your library. Try refreshing again.")
+            val items = owned.optJSONArray("items") ?: error("EA returned an incomplete library page. Try refreshing again.")
             val offers = (0 until items.length()).mapNotNull { i ->
                 val item = items.optJSONObject(i) ?: return@mapNotNull null
                 val type = item.optJSONObject("product")?.optJSONObject("baseItem")?.optString("gameType", "")
@@ -283,11 +286,12 @@ class EAStore : StoreLibrary {
         fun productsOf(json: String): List<Game> {
             val root = JSONObject(json)
             root.optJSONArray("errors")?.let { errors -> error("EA: ${errors.optJSONObject(0)?.optString("message") ?: "an error"}") }
-            val data = root.optJSONObject("data") ?: return emptyList()
+            val data = root.optJSONObject("data") ?: error("EA did not return game details. Try refreshing again.")
             val legacy = data.optJSONArray("legacyOffers") ?: JSONArray()
             val contentIds = (0 until legacy.length()).mapNotNull { legacy.optJSONObject(it) }
                 .associate { it.optString("offerId", "") to it.optString("contentId", "") }
-            val items = data.optJSONObject("gameProducts")?.optJSONArray("items") ?: JSONArray()
+            val items = data.optJSONObject("gameProducts")?.optJSONArray("items")
+                ?: error("EA returned incomplete game details. Try refreshing again.")
             return (0 until items.length()).mapNotNull { i ->
                 val item = items.optJSONObject(i) ?: return@mapNotNull null
                 val base = item.optJSONObject("baseItem") ?: return@mapNotNull null
