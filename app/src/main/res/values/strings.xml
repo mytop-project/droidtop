@@ -72,6 +72,7 @@
     <string name="pair_computer_code">Code</string>
     <string name="pair_computer_retry">Pairing couldn\'t finish. Check the address and code, then try again.</string>
     <string name="pair_computer_code_failed">Pairing couldn\'t finish. Get a new code to try again.</string>
+    <string name="pair_computer_visibility_failed">Couldn\'t save what to show from this computer. Try again.</string>
     <string name="pair_computer_pair_with_this">Pair with this %1$s</string>
     <string name="pair_computer_paired_with">Paired with %1$s.</string>
     <string name="pair_computer_done">Done</string>

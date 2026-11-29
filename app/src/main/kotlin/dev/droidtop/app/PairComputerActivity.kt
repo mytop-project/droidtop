@@ -58,7 +58,6 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -384,14 +383,23 @@ private fun PairedChoices(computer: Computer, onDone: () -> Unit) {
     val context = LocalContext.current.applicationContext
     var games by remember(computer.id) { mutableStateOf(computer.showGames) }
     var apps by remember(computer.id) { mutableStateOf(computer.showApps) }
-    var lastWrite by remember(computer.id) { mutableStateOf<Job?>(null) }
-    fun save(games: Boolean? = null, apps: Boolean? = null) {
-        val previous = lastWrite
-        // A quick toggle followed by Done still has to be saved, in the order it was chosen.
-        lastWrite = AppScopes.io.launch {
-            previous?.join()
-            Computers.setShown(context, computer.id, games = games, apps = apps)
-            withContext(Dispatchers.Main) { dev.droidtop.app.settings.ComputersCatalog.refreshLibrary(context) }
+    var saving by remember(computer.id) { mutableStateOf(false) }
+    fun save(showGames: Boolean? = null, showApps: Boolean? = null) {
+        if (saving) return
+        saving = true
+        // A toggle followed by Done still has to be saved.
+        AppScopes.io.launch {
+            val saved = runCatching { Computers.setShown(context, computer.id, games = showGames, apps = showApps) }
+            withContext(Dispatchers.Main) {
+                saving = false
+                if (saved.isSuccess) {
+                    showGames?.let { games = it }
+                    showApps?.let { apps = it }
+                    dev.droidtop.app.settings.ComputersCatalog.refreshLibrary(context)
+                } else {
+                    android.widget.Toast.makeText(context, R.string.pair_computer_visibility_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -399,17 +407,11 @@ private fun PairedChoices(computer: Computer, onDone: () -> Unit) {
         Text(stringResource(R.string.pair_computer_saves_sync_with_it_when), style = MaterialTheme.typography.bodyLarge)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pair_computer_show_its_games_in_my), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = games, onCheckedChange = {
-                games = it
-                save(games = it)
-            })
+            Switch(checked = games, enabled = !saving, onCheckedChange = { save(showGames = it) })
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pair_computer_show_its_programs_in_apps), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = apps, onCheckedChange = {
-                apps = it
-                save(apps = it)
-            })
+            Switch(checked = apps, enabled = !saving, onCheckedChange = { save(showApps = it) })
         }
         Text(stringResource(R.string.pair_computer_you_can_change_both_later, computer.name), style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pair_computer_done)) }
