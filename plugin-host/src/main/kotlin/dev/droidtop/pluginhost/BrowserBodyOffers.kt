@@ -156,6 +156,7 @@ internal object BrowserBodyOffers {
                                 beforeRead = {
                                     do {
                                         coroutine.ensureActive()
+                                        check(offers[id] === entry) { BROWSER_DISCONNECTED }
                                         val now = SystemClock.elapsedRealtime()
                                         check(now - lastRead < 60_000 && now - started < 3_600_000) { "The browser stopped sending data. Reopen the page and start the download again." }
                                         if (now - lastPolicy >= 1_000) {
