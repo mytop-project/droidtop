@@ -1212,10 +1212,32 @@ internal suspend fun pluginStorageGroup(context: Context): CatalogGroup =
                 valueLabel = { bytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure" },
             )
         }
+        val retainedBytes = try {
+            PluginStore.retainedDataBytes(context) { ensureActive() }
+        } catch (_: java.io.IOException) {
+            null
+        }
+        val retainedRow = when {
+            retainedBytes == null -> ActionItem("plugin_storage_retained", "Retained plugin data", value = "Couldn’t measure")
+            retainedBytes > 0 -> AsyncActionItem(
+                id = "plugin_storage_retained",
+                title = "Clear retained plugin data",
+                subtitle = "Saved files held for matching signed reinstalls",
+                value = dev.droidtop.library.format.ValueFormat.size(retainedBytes),
+                confirmTitle = "Delete all retained plugin files? This removes saved files held for reinstall.",
+                run = { ctx, _ ->
+                    withContext(Dispatchers.IO) { PluginStore.clearRetainedData(ctx) }
+                    pluginStorageChanges.value++
+                    "Retained plugin data cleared"
+                },
+            )
+            else -> null
+        }
         CatalogGroup(
             id = "plugin_storage_overview_installed",
             title = "Plugins",
-            items = rows.ifEmpty { listOf(ActionItem(id = "plugin_storage_overview_empty", title = "No installed plugins")) },
+            items = rows.ifEmpty { listOf(ActionItem(id = "plugin_storage_overview_empty", title = "No installed plugins")) } +
+                listOfNotNull(retainedRow),
         )
     }
 

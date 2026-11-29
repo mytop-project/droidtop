@@ -92,12 +92,22 @@ object PluginStore {
         return hash
     }
 
+    private fun retainedRoot(pluginsRoot: File): File = File(pluginsRoot, ".retained-data")
+
     private fun retainedDataPath(pluginsRoot: File, record: PluginRecord): Path =
-        File(pluginsRoot, ".retained-data/${requireNotNull(backupDataKey(record))}").toPath()
+        File(retainedRoot(pluginsRoot), requireNotNull(backupDataKey(record))).toPath()
+
+    fun retainedDataBytes(context: Context, checkCancelled: () -> Unit): Long =
+        PluginDataStore(retainedRoot(root(context))).storageUsage(checkCancelled).totalBytes
+
+    fun clearRetainedData(context: Context) {
+        val folder = retainedRoot(File(context.filesDir.canonicalFile, "plugins"))
+        discardStorage(context, listOf(folder.toPath()))
+    }
 
     fun stageRestoredData(context: Context, key: String, source: File) {
         require(key.matches(Regex("[a-f0-9]{64}")))
-        val target = File(root(context), ".retained-data/$key").toPath()
+        val target = File(retainedRoot(root(context)), key).toPath()
         if (!Files.notExists(target, NOFOLLOW_LINKS)) return
         Files.createDirectories(target.parent)
         Files.move(source.toPath(), target, ATOMIC_MOVE)
