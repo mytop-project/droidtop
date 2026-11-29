@@ -168,6 +168,12 @@ class WebSessionActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                private var failedPage: String? = null
+
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    failedPage = null
+                    location?.text = url?.let { NetScope.hostOf(it) }.orEmpty()
+                }
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     destroyWebView(rendererGone = true)
                     Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
@@ -204,10 +210,15 @@ class WebSessionActivity : Activity() {
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame) {
+                        failedPage = request.url.toString()
+                        location?.setText(R.string.browser_page_load_failed)
+                    }
                     Log.w(LOG_TAG, "${if (request.isForMainFrame) "page" else "request"} ${NetScope.hostOf(request.url.toString())}${request.url.path.orEmpty()} failed: ${error.description} (${error.errorCode})")
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
+                    if (failedPage != null && failedPage == url) return
                     location?.text = url?.let { NetScope.hostOf(it) }.orEmpty()
                     // The same probe as the hidden views', so the two can be compared in a device's log (mytop-project/tracker#783).
                     url?.let { NetScope.hostOf(it) }?.let {
