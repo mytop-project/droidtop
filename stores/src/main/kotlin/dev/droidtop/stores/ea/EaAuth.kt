@@ -51,7 +51,7 @@ object EaAuth {
 
     private class Rejected(message: String) : IllegalStateException(message)
 
-    class Pending(val url: String, val verifier: String, val state: String)
+    class Pending(val url: String, val verifier: String, val state: String, internal val generation: Long)
 
     internal fun authFile(context: Context) = File(context.filesDir, "ea/session.json")
 
@@ -122,12 +122,12 @@ object EaAuth {
     }
 
     fun begin(context: Context): Pending {
-        generation.incrementAndGet()
+        val started = generation.incrementAndGet()
         val verifier = EaCrypto.base64Url(ByteArray(32).also(random::nextBytes))
         val challenge = EaCrypto.base64Url(EaCrypto.sha256(verifier.toByteArray()))
         val state = EaCrypto.base64Url(ByteArray(32).also(random::nextBytes))
         return Pending(authUrl(deviceId(context), "code", challenge = challenge).toHttpUrl().newBuilder()
-            .addQueryParameter("state", state).build().toString(), verifier, state)
+            .addQueryParameter("state", state).build().toString(), verifier, state, started)
     }
 
     /** Pulls one parameter out of the redirect EA sends to its desktop client's local page. */
@@ -154,11 +154,11 @@ object EaAuth {
         return json
     }
 
-    fun exchange(context: Context, code: String, verifier: String) {
-        val started = generation.get()
+    fun exchange(context: Context, code: String, attempt: Pending) {
+        check(generation.get() == attempt.generation) { "The EA sign-in was cancelled. Start it again." }
         val token = tokenCall(
             listOf(
-                "grant_type" to "authorization_code", "code" to code, "code_verifier" to verifier,
+                "grant_type" to "authorization_code", "code" to code, "code_verifier" to attempt.verifier,
                 "redirect_uri" to REDIRECT, "token_format" to "JWS",
             ),
         )
@@ -174,7 +174,7 @@ object EaAuth {
             .put("display_name", player.displayName)
             .put("ea_id", player.eaId)
         synchronized(refreshLock) {
-            check(generation.get() == started) { "The EA sign-in was cancelled. Start it again." }
+            check(generation.get() == attempt.generation) { "The EA sign-in was cancelled. Start it again." }
             write(context.applicationContext, record)
         }
     }

@@ -11,8 +11,10 @@ import android.os.Bundle
 import android.os.IBinder
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
@@ -31,11 +33,15 @@ class BrowserSurfaceActivity : Activity() {
     private var opened = false
     private var bodyCapable = false
     private var receivedSurface = false
+    private var receivingSurface = false
+    private var pageLoading = false
     private var canGoBack = false
     private val events = kotlinx.coroutines.channels.Channel<WebSurfaceEvents.Event>(32)
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
     private lateinit var surfaceView: SurfaceView
     private lateinit var location: TextView
+    private lateinit var loading: ProgressBar
+    private lateinit var back: Button
     /** SurfaceView owns this package; this reference only forwards API 33+ configuration. */
     private var embeddedSurface: android.view.SurfaceControlViewHost.SurfacePackage? = null
 
@@ -46,14 +52,33 @@ class BrowserSurfaceActivity : Activity() {
         if (asked.activity != null) return finish()
         asked.activity = this
         session = asked
-        location = TextView(this).apply { text = asked.label; setPadding(16, 12, 16, 12) }
+        location = TextView(this).apply {
+            text = asked.label
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(16, 12, 16, 12)
+        }
+        loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            contentDescription = "Loading browser"
+        }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
         val close = Button(this).apply { text = "Close"; setOnClickListener { end() } }
+        back = Button(this).apply {
+            text = "Back"
+            isEnabled = false
+            setOnClickListener { navigateBack() }
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(location)
+            addView(loading, LinearLayout.LayoutParams(-1, -2))
             addView(surfaceView, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(close)
+            addView(LinearLayout(this@BrowserSurfaceActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(back, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(close, LinearLayout.LayoutParams(0, -2, 1f))
+            })
         })
         surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) { openSurface() }
@@ -72,10 +97,20 @@ class BrowserSurfaceActivity : Activity() {
                     "navigation" -> {
                         location.text = event.url
                         canGoBack = event.back
+                        back.isEnabled = canGoBack
                         event.url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
-                    "loading" -> location.contentDescription = if (event.loading) "Loading ${location.text}" else location.text
-                    "error" -> location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
+                    "loading" -> {
+                        pageLoading = event.loading
+                        loading.visibility = if (pageLoading || !receivedSurface) View.VISIBLE else View.INVISIBLE
+                    }
+                    "error" -> {
+                        pageLoading = false
+                        loading.visibility = View.INVISIBLE
+                        canGoBack = false
+                        back.isEnabled = false
+                        location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
+                    }
                 }
             }
         }
@@ -102,7 +137,8 @@ class BrowserSurfaceActivity : Activity() {
                     val valid = withContext(Dispatchers.IO) { WebViewProviders.provider(this@BrowserSurfaceActivity)?.manifest?.id == asked.pluginId }
                     if (!valid) { failed(); break }
                 }
-            } catch (cancelled: CancellationException) { throw cancelled }
+            } catch (_: TimeoutCancellationException) { failed() }
+            catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
         }
     }
@@ -134,17 +170,20 @@ class BrowserSurfaceActivity : Activity() {
         override fun surfaceReady(token: String?) {
             if (!caller() || token != session?.token) return
             scope.launch {
-                if (receivedSurface || isFinishing) return@launch
-                receivedSurface = true
+                if (receivedSurface || receivingSurface || isFinishing || isDestroyed) return@launch
+                receivingSurface = true
                 try {
                     val p = provider ?: error("The browser disconnected")
                     val surface = remote { p.surface(token) } ?: error("The browser returned no view")
                     // setChildSurfacePackage takes ownership (Android SurfaceView API contract).
-                    if (isFinishing) surface.release() else {
+                    if (isFinishing || isDestroyed) surface.release() else {
                         surfaceView.setChildSurfacePackage(surface)
                         embeddedSurface = surface
+                        receivedSurface = true
+                        if (!pageLoading) loading.visibility = View.INVISIBLE
                     }
                 } catch (_: Exception) { failed() }
+                finally { receivingSurface = false }
             }
         }
         override fun unavailable(token: String?, reason: String?) {
@@ -181,10 +220,18 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        val p = provider
-        val asked = session
-        if (canGoBack && p != null && asked != null) scope.launch { try { remote { p.back(asked.token) } } catch (_: Exception) { failed() } }
-        else end()
+        if (!navigateBack()) end()
+    }
+
+    private fun navigateBack(): Boolean {
+        if (!canGoBack || isFinishing || isDestroyed) return false
+        val p = provider ?: return false
+        val asked = session ?: return false
+        scope.launch {
+            try { remote { p.back(asked.token) } }
+            catch (_: Exception) { failed() }
+        }
+        return true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -198,8 +245,13 @@ class BrowserSurfaceActivity : Activity() {
         } } }
     }
 
-    private fun end() { session?.let { asked -> provider?.let { p -> runCatching { executor.execute { runCatching { p.close(asked.token) } } } }; WebViewProviders.cancel(asked.token) }; finish() }
+    private fun end() {
+        if (isFinishing || isDestroyed) return
+        session?.let { WebViewProviders.cancel(it.token) }
+        finish()
+    }
     private fun failed() {
+        if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
         if (WebViewProviders.withdrawUntaken(asked.token)) asked.fallback()
         else WebViewProviders.cancel(asked.token)

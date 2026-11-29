@@ -10,6 +10,8 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
@@ -29,6 +31,7 @@ internal object BrowserBodyOffers {
         val claimed = AtomicBoolean()
         val descriptor = AtomicReference<ParcelFileDescriptor?>()
         lateinit var death: IBinder.DeathRecipient
+        lateinit var expiry: Runnable
     }
     private val offers = ConcurrentHashMap<String, Offer>()
     private val active = AtomicInteger()
@@ -46,16 +49,24 @@ internal object BrowserBodyOffers {
         val id = UUID.randomUUID().toString()
         val entry = Offer(context.applicationContext, record, token, providerId, provider, metadata, lease)
         entry.death = IBinder.DeathRecipient { revoke(id) }
+        entry.expiry = Runnable { if (entry.claimed.compareAndSet(false, true)) revoke(id) }
         offers[id] = entry
         try { provider.binder.linkToDeath(entry.death, 0) }
         catch (_: Exception) { revoke(id); return null }
-        main.postDelayed({ if (!entry.claimed.get()) revoke(id) }, 60_000)
+        // Claim and expiry compete for the same bit. A timer that loses cannot
+        // revoke a transfer that just claimed the offer.
+        main.postDelayed(entry.expiry, 60_000)
+        if (offers[id] !== entry) {
+            main.removeCallbacks(entry.expiry)
+            return null
+        }
         return WebSessionDownload.direct(metadata.sourceUrl, metadata.fileName, metadata.size.takeIf { it >= 0 }, mapOf(TOKEN to id, REQUIRED to "1")).copy(mimeType = metadata.mimeType)
     }
 
     fun revoke(headers: Map<String, String>) { headers[TOKEN]?.let(::revoke) }
     private fun revoke(id: String) {
         val entry = offers.remove(id) ?: return
+        main.removeCallbacks(entry.expiry)
         runCatching { entry.descriptor.getAndSet(null)?.close() }
         runCatching { entry.provider.binder.unlinkToDeath(entry.death, 0) }
         runCatching { rpc.execute { runCatching { entry.provider.cancel(entry.token, entry.providerId) } } }
@@ -72,8 +83,16 @@ internal object BrowserBodyOffers {
                 if (!answer.complete(fd)) unclaimed.getAndSet(null)?.close()
             } catch (error: Exception) { answer.completeExceptionally(error) }
         }
-        return try { (withTimeout(5_000) { answer.await() } ?: error("The browser no longer has this download")).also { unclaimed.set(null) } }
-        finally { answer.cancel(); unclaimed.getAndSet(null)?.close() }
+        return try {
+            val fd = withTimeoutOrNull(5_000) {
+                answer.await() ?: error("The browser no longer has this download")
+            } ?: error("The browser did not respond. Open the page and start the download again.")
+            unclaimed.set(null)
+            fd
+        } finally {
+            answer.cancel()
+            unclaimed.getAndSet(null)?.close()
+        }
     }
 
     suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit): Boolean {
@@ -81,6 +100,7 @@ internal object BrowserBodyOffers {
         val id = headers[TOKEN] ?: error("This browser download cannot resume after a restart; open the page and start it again")
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used" }
+        main.removeCallbacks(entry.expiry)
         if (active.incrementAndGet() > 4) { active.decrementAndGet(); revoke(id); error("Four browser downloads are already transferring; try again after one finishes") }
         try {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
@@ -90,16 +110,17 @@ internal object BrowserBodyOffers {
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
-                destination.parentFile?.mkdirs()
-                val free = destination.parentFile?.usableSpace ?: 0L
-                check(entry.metadata.size < 0 || entry.metadata.size <= free) { "There is not enough space for this download" }
+                val directory = requireNotNull(destination.absoluteFile.parentFile)
+                directory.mkdirs()
+                check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
+                val staged = Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
                 val started = SystemClock.elapsedRealtime()
                 var lastRead = started
                 var lastPolicy = 0L
                 val coroutine = currentCoroutineContext()
                 try {
                     ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
-                        destination.outputStream().use { output ->
+                        staged.toFile().outputStream().use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }
                             BrowserBodyCopy.receive(input, output, entry.metadata.size, cap,
                                 beforeRead = {
@@ -113,7 +134,7 @@ internal object BrowserBodyOffers {
                                         }
                                     } while (Os.poll(arrayOf(poll), 250) == 0)
                                 },
-                                beforeWrite = { count -> check(destination.parentFile!!.usableSpace >= count) { "There is not enough space for this download" } },
+                                beforeWrite = { count -> check(directory.usableSpace >= count) { "There is not enough space for this download" } },
                                 progress = { done ->
                                     lastRead = SystemClock.elapsedRealtime()
                                     numbers.bytes(done, entry.metadata.size, if (lastRead > started) done * 1000 / (lastRead - started) else 0)
@@ -124,7 +145,13 @@ internal object BrowserBodyOffers {
                             output.fd.sync()
                         }
                     }
-                } catch (error: Throwable) { destination.delete(); throw error }
+                    coroutine.ensureActive()
+                    check(offers[id] === entry) { "The browser disconnected" }
+                    check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
+                    Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                } finally {
+                    runCatching { Files.deleteIfExists(staged) }
+                }
             }
             return true
         } finally {

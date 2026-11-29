@@ -589,6 +589,42 @@ object DownloadJobs {
         return File(root, "downloads/$name")
     }
 
+    private fun pluginDownloadPrefix(pluginId: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(pluginId.toByteArray(Charsets.UTF_8))
+        return "plugin-" + digest.joinToString("") { "%02x".format(it) } + "-"
+    }
+
+    internal fun pluginDownloadFile(context: Context, pluginId: String, name: String): File =
+        fileFor(context, pluginDownloadPrefix(pluginId) + name)
+
+    /** Staging bytes still owned by the download engine, before they enter the plugin's data quota. */
+    fun pluginDownloadBytes(context: Context, pluginId: String): Long {
+        val prefix = pluginDownloadPrefix(pluginId)
+        val previousPrefix = "plugin-${pluginId.length}-$pluginId-"
+        val directory = fileFor(context, prefix + "staging").toPath().parent
+        return try {
+            java.nio.file.Files.newDirectoryStream(directory) { path ->
+                val name = path.fileName.toString()
+                name.startsWith(prefix) || name.startsWith(previousPrefix)
+            }.use { files ->
+                files.sumOf { path ->
+                    val attrs = try {
+                        java.nio.file.Files.readAttributes(
+                            path, java.nio.file.attribute.BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS,
+                        )
+                    } catch (_: java.nio.file.NoSuchFileException) {
+                        null
+                    }
+                    if (attrs?.isRegularFile == true) attrs.size() else 0L
+                }
+            }
+        } catch (_: java.nio.file.NoSuchFileException) {
+            0L
+        } catch (e: java.nio.file.DirectoryIteratorException) {
+            throw e.cause ?: e
+        }
+    }
+
     /**
      * Downloads [url] as a job and waits for its post step ([post], a name from [registerPost]) to
      * finish, narrating the job's status through [onStatus]. [extra] reaches the post step unchanged.

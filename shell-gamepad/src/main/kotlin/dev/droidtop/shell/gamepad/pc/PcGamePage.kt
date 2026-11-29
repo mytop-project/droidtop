@@ -152,6 +152,8 @@ internal fun PcGamePage(
     // A linked source's record page (docs/SPEC.md 7g, "Getting an update"): the source, its record, the tab it opens on.
     var viewingRecord by remember(entry.id) { mutableStateOf<Triple<UpdateSources.Source, String, RecordTab>?>(null) }
     var updateStatus by remember(entry.id) { mutableStateOf<String?>(null) }
+    var sourceCheckStatus by remember(entry.id) { mutableStateOf(emptyMap<dev.droidtop.library.SourceKey, String>()) }
+    var sourceCheckRunning by remember(entry.id) { mutableStateOf(false) }
     val links by produceState<GameLinks?>(null, gameIds, linksToken) {
         value = if (library != null && isFolder) library.gameLinks(gameIds) else null
     }
@@ -216,8 +218,10 @@ internal fun PcGamePage(
     var cloudToken by remember(entry.id) { mutableIntStateOf(0) }
     // The copies a settled save conflict kept (mytop-project/tracker#822): each can be brought back from Details. Read off the
     // main thread, again after a sync or a restore.
-    val keptCopies by produceState(emptyList<dev.droidtop.library.computers.ComputerSaves.KeptCopy>(), entry.id, cloudToken) {
-        value = dev.droidtop.library.stores.StoreSaves.keptCopies(context, entry.id)
+    val keptCopies by androidx.compose.runtime.key(entry.id) {
+        produceState(emptyList<dev.droidtop.library.computers.ComputerSaves.KeptCopy>(), cloudToken) {
+            value = dev.droidtop.library.stores.StoreSaves.keptCopies(context, entry.id)
+        }
     }
     var restoreAsk by remember(entry.id) { mutableStateOf<dev.droidtop.library.computers.ComputerSaves.KeptCopy?>(null) }
     var restoring by remember(entry.id) { mutableStateOf<dev.droidtop.library.computers.ComputerSaves.KeptCopy?>(null) }
@@ -290,7 +294,7 @@ internal fun PcGamePage(
         val (value, subtitle) = dev.droidtop.library.OfflineReadiness.line(dev.droidtop.library.OfflineReadiness.need(entry), artNotSaved)
         PageFact(OFFLINE_ROW, value, subtitle = subtitle, tab = PageTab.DETAILS)
     }
-    val rows = remember(entry, play, runner, siblings, scrapeStatus, updateStatus, links, updateSources, setVersion, moreOpen, cloudRow, sizeLine, originText, elsewhere, pairedComputers, offlineRow) {
+    val rows = remember(entry, play, runner, siblings, scrapeStatus, updateStatus, sourceCheckStatus, sourceCheckRunning, links, updateSources, setVersion, moreOpen, cloudRow, sizeLine, originText, elsewhere, pairedComputers, offlineRow) {
         pageRows(
             entry, play, runner, siblings,
             origin = originText,
@@ -346,7 +350,36 @@ internal fun PcGamePage(
                             }
                         }
                     },
-                )
+                ) + updateSources.mapNotNull { source ->
+                    val link = links?.link(source.key) ?: return@mapNotNull null
+                    PageFact(
+                        title = if (updateSources.size > 1) "Check ${source.label} for updates" else "Check for update",
+                        subtitle = sourceCheckStatus[link.key],
+                        tab = PageTab.VERSIONS,
+                        onActivate = if (sourceCheckRunning) null else {
+                            {
+                                if (!sourceCheckRunning) {
+                                    sourceCheckRunning = true
+                                    sourceCheckStatus = sourceCheckStatus + (link.key to "Checking…")
+                                    scope.launch {
+                                        try {
+                                            val result = checkSourceAndSay(library, gameIds, link.key, versions, entry.latestKnown)
+                                            sourceCheckStatus = sourceCheckStatus + (link.key to result)
+                                            linksToken++
+                                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                            sourceCheckStatus = sourceCheckStatus - link.key
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            sourceCheckStatus = sourceCheckStatus + (link.key to "The update check failed. Try again.")
+                                        } finally {
+                                            sourceCheckRunning = false
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
             } else {
                 emptyList()
             } + elsewhereRows(
@@ -695,7 +728,11 @@ internal fun PcGamePage(
     restoreAsk?.let { copy ->
         dev.droidtop.shell.gamepad.ConfirmDialog(
             question = words(R.string.gamepad_bring_back_saves_from_x_question, copy.device),
-            detail = words(R.string.gamepad_bring_back_saves_detail),
+            detail = if (keptCopies.count { it.device == copy.device } > 1) {
+                words(R.string.gamepad_kept_copy_archive_x, copy.computer.name) + "\n" + words(R.string.gamepad_bring_back_saves_detail)
+            } else {
+                words(R.string.gamepad_bring_back_saves_detail)
+            },
             action = words(R.string.gamepad_bring_them_back),
             keep = words(R.string.gamepad_keep_these_saves),
             onConfirm = {
@@ -1320,19 +1357,26 @@ internal fun keptSaveRows(
     restoring: dev.droidtop.library.computers.ComputerSaves.KeptCopy?,
     now: Long,
     onRestore: (dev.droidtop.library.computers.ComputerSaves.KeptCopy) -> Unit,
-): List<PageFact> = copies.map { copy ->
-    val busy = copy == restoring
-    PageFact(
-        title = words(R.string.gamepad_bring_back_saves_from_x, copy.device),
-        value = if (busy) {
-            words(R.string.gamepad_bringing_back)
-        } else {
-            dev.droidtop.library.format.ValueFormat.daysAgo(now, copy.newestMs).replaceFirstChar { it.uppercase() }
-        },
-        subtitle = words(R.string.gamepad_kept_copy_files_x, copy.files),
-        onActivate = if (restoring == null) ({ onRestore(copy) }) else null,
-        tab = PageTab.DETAILS,
-    )
+): List<PageFact> {
+    val counts = copies.groupingBy { it.device }.eachCount()
+    return copies.map { copy ->
+        val busy = copy == restoring
+        PageFact(
+            title = words(R.string.gamepad_bring_back_saves_from_x, copy.device),
+            value = if (busy) {
+                words(R.string.gamepad_bringing_back)
+            } else {
+                dev.droidtop.library.format.ValueFormat.daysAgo(now, copy.newestMs).replaceFirstChar { it.uppercase() }
+            },
+            subtitle = if (counts.getValue(copy.device) > 1) {
+                words(R.string.gamepad_kept_copy_files_x, copy.files) + " · " + words(R.string.gamepad_kept_copy_archive_x, copy.computer.name)
+            } else {
+                words(R.string.gamepad_kept_copy_files_x, copy.files)
+            },
+            onActivate = if (restoring == null) ({ onRestore(copy) }) else null,
+            tab = PageTab.DETAILS,
+        )
+    }
 }
 
 /** The one quiet line under the home's hero card: "Played yesterday · 2 h 5 min". */

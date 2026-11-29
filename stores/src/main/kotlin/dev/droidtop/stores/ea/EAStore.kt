@@ -54,7 +54,7 @@ class EAStore : StoreLibrary {
     private fun authFile(context: Context) = EaAuth.authFile(context)
     private fun libraryFile(context: Context) = File(dir(context), "library.json")
 
-    @Volatile private var pending: EaAuth.Pending? = null
+    private val pending = java.util.concurrent.atomic.AtomicReference<EaAuth.Pending?>()
 
     override fun signedIn(context: Context): Boolean = EaAuth.signedIn(context)
     override fun accountName(context: Context): String? = EaAuth.load(context)?.displayName?.takeIf { it.isNotBlank() }
@@ -62,7 +62,7 @@ class EAStore : StoreLibrary {
     /** The qrc callback is captured by StoreSignInActivity before WebView tries to load it. */
     override fun signIn(context: Context): StoreSignIn {
         val attempt = EaAuth.begin(context)
-        pending = attempt
+        pending.set(attempt)
         return StoreSignIn.WebPage(
             url = attempt.url,
             isReturnPage = ::isReturnPage,
@@ -72,12 +72,12 @@ class EAStore : StoreLibrary {
 
     override suspend fun completeSignIn(context: Context, secret: String): Result<String?> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            val attempt = pending ?: error("Start the EA sign-in again")
+            val attempt = pending.get() ?: error("Start the EA sign-in again")
             val reply = JSONObject(secret)
             check(reply.optString("state") == attempt.state) { "This answer is not from the EA sign-in you started" }
             val code = reply.getString("code").takeIf { it.isNotBlank() } ?: error("EA did not return a sign-in code")
-            pending = null
-            EaAuth.exchange(context, code, attempt.verifier)
+            check(pending.compareAndSet(attempt, null)) { "This EA sign-in is no longer active. Start it again." }
+            EaAuth.exchange(context, code, attempt)
         }.getOrElse { return@withContext Result.failure(it) }
         StoreSyncs.run(context, this@EAStore).onFailure { Timber.tag(TAG).w(it, "First EA library read failed") }
         Result.success(null)
@@ -85,7 +85,7 @@ class EAStore : StoreLibrary {
 
     override suspend fun signOut(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            pending = null
+            pending.set(null)
             EaAuth.signOut(context)
             libraryFile(context).delete()
             Unit
@@ -132,7 +132,7 @@ class EAStore : StoreLibrary {
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
         EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete }
-            ?.let { runCatching { EaInstalls.ownedFolder(it).absolutePath }.getOrNull() }
+            ?.let { runCatching { EaInstalls.ownedFolder(it).takeIf(File::isDirectory)?.absolutePath }.getOrNull() }
     }
 
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
@@ -153,8 +153,7 @@ class EAStore : StoreLibrary {
             existing
         } else {
             check(root.isDirectory || root.mkdirs()) { "The EA games folder could not be created" }
-            val folder = StoreFiles.freshFolder(root, game.title, "ea-${StoreFiles.idPart(gameId)}")
-            check(folder.isDirectory || folder.mkdirs()) { "The game's folder could not be created" }
+            val folder = StoreFiles.reserveFolder(root.canonicalFile, game.title, "ea-${StoreFiles.idPart(gameId)}")
             check(folder.canonicalFile.parentFile == root.canonicalFile) { "The EA install folder is outside its store folder" }
             val made = EaInstall(gameId, game.offerId, game.title, game.artUrl, root.canonicalPath, folder.canonicalPath)
             File(folder, EaInstalls.PROOF).writeText(gameId)

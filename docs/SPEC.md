@@ -13085,58 +13085,14 @@ Owner: "do this over the API. We want retroarch to TRY to be touchless" and, on 
 - **Games keep running in the background.** No RetroArch launch passes `QUITFOCUS`
   (RetroActivityFuture quits on focus loss with it, and on two screens focus moves whenever the other
   screen is touched). The players database rows carry none; `DefaultPlayers` never adds it.
-- **What RetroArch offers another app** (1.19.1 to 1.22.0 source, rechecked 2026-10-15): intent extras on
-  RetroActivityFuture, the UDP network commands (command.h: none downloads or installs a core), and an exported
-  `com.retroarch.browser.debug.CoreSideloadActivity` that copies the file its `LIBRETRO` extra names into RetroArch's
-  own cores folder, as RetroArch, then starts RetroArch with that core. Its core loader `dlopen`s the LIBRETRO path as
-  given; shared storage is mounted noexec; the cores folder `/data/user/0/<pkg>/cores` is RetroArch's private data,
-  out of reach of droidtop and of the shell user (Shizuku). The installed-cores broadcast
-  (`com.retroarch.QUERY_INSTALLED_CORES`) is on RetroArch's master branch only, in no release, so droidtop does not
-  use it.
-- **One source of truth for cores** (coordinator, 2026-10-15, after the 1921 rig: N64 stayed black while the
-  RetroArch manager had "installed" Mupen64Plus-Next). The RetroArch package is the one droidtop's preset launches,
-  and the core is fetched by the RetroArch manager plugin (`droidtop.retroarch`): `RetroArchCores.ensure` runs its
-  `download_core` job with `core` and `playerPackage`, the package droidtop launches, which the manager uses instead
-  of its own guess. droidtop's own buildbot downloader and its root placement (the `retroarch_core` download
-  post step, the zip and ELF checks, the root copy) are deleted. Then:
-  - the manager placed the core (it has a root-level helper): done;
-  - otherwise droidtop copies the manager's downloaded file (`file`, read only from the manager's own data folder)
-    to `Download/droidtop-cores/<core>_libretro_android.so` through MediaStore and starts RetroArch's
-    `CoreSideloadActivity` with that path, so RetroArch installs the core itself and opens with it; the person starts
-    the game again from droidtop. This needs a RetroArch that reads shared storage: the buildbot builds (target
-    SDK 28, legacy storage) once RetroArch has its storage permission, on Android 10 and up. The Play Store builds
-    (target SDK 35, scoped storage) cannot read it;
-  - otherwise, and when the manager is not installed or approved, the line names RetroArch's Core Downloader
-    (Online Updater > Core Downloader) and RetroArch opens when the person asked.
-  The launch-failure sentence and the watchdog's hint name the core, the RetroArch package and the file droidtop
-  checked (`RetroArchCores.checked`), so a mismatch between them shows. Looking into the cores folder still needs
-  root and Risky actions > Root-level commands ("Core checks are off for safety" otherwise), which no longer
-  places anything.
-- **When it runs:** from a system's emulator screen ("RetroArch core"); from Emulators > Systems with
-  games > "RetroArch cores" for every system with games that RetroArch runs; and from a launch's
-  **Get the core**. Before every launch through RetroArch the root helper checks the core, and a core
-  that is missing, or there but not a whole ELF file (`RetroArchCores.elfWhole`: the section header
-  table must end inside the file, which an interrupted copy loses; state `PARTIAL`), stops the launch
-  with that sentence and **Get the core** in the launch failure dialog (`RetroArchCores.Missing`). The
-  launch used to call `ensure` without asking, which for a missing core only returned a line nobody
-  showed, and went on into the black screen. droidtop never replaces a core file RetroArch already has,
-  incomplete or not: Get the core for an incomplete one opens RetroArch's Core Downloader, which does.
-- **Without root** droidtop cannot see RetroArch's cores, so a launch goes ahead as it is. A system's row and a
-  launch's Get the core still fetch through the manager and sideload; "RetroArch cores" for every system opens
-  RetroArch and names the cores, since a sideload brings RetroArch to the front one core at a time.
-- **A stuck RetroArch names its core** (console, build 1386). A Game Boy Color game launched with
-  exactly ES-DE Android's Gambatte command (CONFIGFILE, `gambatte_libretro_android.so`, ROM; the Android
-  es_systems.xml rows) sat black at 0% CPU after RetroArch's "Auto-start game" line and stopped answering
-  on Back, while mGBA ran through the same launch; the console's audit log shows RetroArch executing
-  `mgba_libretro_android.so` on every GBA launch and never `gambatte_libretro_android.so`, so the core was
-  not installed. Without root droidtop cannot look in the cores folder, so the launch watchdog's
-  report for a RetroArch launch (not responding, closed at once, gone, stalled) adds one sentence naming the core
-  and RetroArch's Core Downloader unless the root helper confirmed the core is there
-  (`RetroArchCores.suspect` and `troubleHint`, from the launch intent's LIBRETRO extra), and the system's
-  "RetroArch core" row says that games staying black means the core is missing. That report also offers
-  **Get the core** first (owner: "if it fails, we can always tell RetroArch to install it"): it closes the
-  stuck RetroArch by the task manager's close path and hands the core to `RetroArchCores.ensure`, the same
-  path as the emulator screen's row (the manager's job, then RetroArch's own sideload, above).
+- **RetroArch owns core setup** (2026-11-27). Use the selected RetroArch package and its Core Downloader
+  (Online Updater > Core Downloader). Droidtop and its RetroArch plugin do not download, stage,
+  sideload or copy cores. The host refuses executable-core jobs from older RetroArch manager releases.
+  Changing the default player updates the manager's system list and does not start a core job.
+- **Launch checks.** When a read-only core check confirms the selected core is missing or incomplete,
+  the launch explains which core is needed and offers to open RetroArch. When Droidtop cannot inspect
+  the installed core, it can still try the normal launch. The watchdog and emulator settings point to
+  the same RetroArch-owned setup.
 
 ## 7e3. Lutris install-script integration (directed 2026-08-30, scoped and built 2026-09-25)
 
@@ -21453,7 +21409,10 @@ running on the console and asked for the visual pass on top of it. Decided and b
   its equivalent of the shell's hint row: the shell draws one because its dark chrome has no
   toolbar at all, and this surface already has a real, always-correct one.
 - **Search across settings, on the settings home, by pad and by touch.** `SettingsSearchIndex`
-  (`:runtime-common`) builds a flat index ONCE per search session (`build`, suspend, IO-bound —
+  (`:runtime-common`) accepts alternative phrases declared by action rows.
+  Direct title matches lead. Computer and handheld pairing declare their
+  own alternatives so "pair PC" and "pair another Droidtop" reach the
+  corresponding action. It builds a flat index once per search session (`build`, suspend, IO-bound —
   roughly the cost of opening every settings screen once) by walking the root's own
   groups (depth 0) and, for a `NestedScreenItem` found there, one level into whatever
   `CatalogScreen` it opens (depth 1) — never further, and never into a screen a catalog builds
@@ -22532,6 +22491,7 @@ A condition the person should know about (an unofficial plugin, a feature that i
   - **Known limit, to see on the console:** Cloudflare ties `cf_clearance` to the browser's user agent (droidtop's requests send the browser's) and may tie it to its TLS stack, which droidtop's requests do not share; if a site still refuses droidtop's own requests after a passed check, those requests move into the browser too.
 - **Link fallbacks.** When `apps.view` cannot open a link (no app takes it, or the person turned "Open links in other apps" off), droidtop copies the link and says why in a caution flash; the plugin gets `{opened: false, reason, copied}` or the usual `PERMISSION_DENIED` and draws nothing.
 - **Failures.** An error's `message` is one plain sentence; the new `detail` field carries what the code saw, shown only behind "Technical details" (search outcomes and view notices). droidtop keeps guarding a message that is not plain.
+- **Plugin storage** (mytop-project/tracker#744). The plugin detail page reports saved data and the plugin's managed cache separately and shows the host's storage limit. The measurement skips symbolic links.
 - **`data.read`** answers at most 48 KiB a call (the reply crosses the binder as UTF-16; 120 KiB of base64 was a 327808-byte reply), and a longer `length` gets 48 KiB with `eof: false`, so looping readers are unchanged.
 - **App status (`apps.bridge`).** `status` is `{package, installed?, status?, version?}`; droidtop reads the app's name, whether it is installed and its version from Android for `package`, draws one app row (name, Installed / Not installed, the status sentence, version, Launch) and puts any other value only behind "Technical details", never as "Key: value" (also #521 item 4).
 - **Tiles that need a game.** A tile entry with `"whileGame": true` shows only while a game runs; with `gamePackages` only while one of those apps runs it (`PluginTileProtocol.forGame`, read from `LaunchDisplay`).
@@ -23781,15 +23741,27 @@ streamed by windowcast's host, which the agent embeds (Stream from
   device's key and name, the computer's id and its known addresses, and
   remembers the address that answered.
 - **Pairing** (`PairComputerActivity`, opened from Settings > Accounts and
-  sources > Computers > Pair a computer):
+  sources > Computers and handhelds). The settings row counts both kinds of
+  paired device and offers separate Pair a computer and Pair a handheld
+  actions. Two Droidtop devices can pair by entering the address and code
+  displayed by either handheld. Computer pairing works with Pythia or
+  droidtop-agent:
   - the screens draw their text in the theme's text colour
     (`onBackground`): they have no Surface to set it, and the default is
     black on the ground (mytop-project/tracker#527);
   - the screen shows windowcast's 6-digit SPAKE2 code, and a QR code of the
     same invitation (`droidtop-pair:1?code=…&id=…&name=…&at=ip:port`);
   - the person types `droidtop-agent pair <code>` on the computer;
+  - on narrow screens the QR code opens on request so the pairing
+    instructions and manual entry have the full width. The code field
+    opens a numeric keyboard and accepts six ASCII digits;
+  - to use a code from Pythia, open Devices and select
+    "Show a code for a handheld", then type the displayed address and
+    code into Droidtop;
   - the handheld is the SPAKE2 host and listens only while that screen is
     open; the code works once, and three wrong codes end the attempt;
+    each screen owns its listener, so closing an old screen cannot
+    cancel a new invitation;
   - neither a desktop PC nor the Retroid Pocket 5 has a camera, so the QR
     code is for a laptop webcam or a phone acting for the computer.
   - the other way round, for a device the computer cannot reach (an
@@ -23808,7 +23780,7 @@ streamed by windowcast's host, which the agent embeds (Stream from
   mutual TLS, so a computer whose droidtop-agent is older than build-67
   cannot be reached until it updates; its pairing stays.
 - **Pairing a handheld** is the same screen (`PairComputerActivity` with
-  `EXTRA_HANDHELD`, Settings > Computers > Pair a handheld): one handheld
+  `EXTRA_HANDHELD`, Settings > Accounts and sources > Computers and handhelds > Pair a handheld): one handheld
   shows its address and code, the other types both under "Use a code from
   the other handheld". Handhelds share no library or saves yet; they are
   paired for the plugins that keep them in step (below). Each paired
@@ -24133,7 +24105,7 @@ the right ones is the person's call, as in "Removing an older version"
   - its other applications, as `REMOTE_STREAM` entries in Apps.
 
   Each shows only while its computer's switch ("Show this computer's games",
-  "Show this computer's apps") and the global one (Settings > Computers >
+  "Show this computer's apps") and the global one (Settings > Computers and handhelds >
   "Show computers' games" and "Show computers' apps", on by default) are on.
   The pairing-finished screen asks once, with both switches, and leaving it
   without an answer keeps them off. A game this device has too stays one
@@ -24292,8 +24264,10 @@ docs/DESIGN.md section 17, "Games the host starts").
   `windowcast` only while a windowcast host runs on the computer. Without a
   stream, the line says the game shows on the computer's own screen and
   nothing here streams it.
-- **Honest states.** The answers and their words are Steam Link's
-  (allowed, too old, failed, offline), with one difference. For a key that
+- **Honest states.** Remote launch recovery points to the paired handheld’s launch switch
+  in Pythia Devices. When the game is unknown, it asks the person to
+  check the computer’s library and local launch.
+  For a key that
   is not Steam's, `unknown_game` also says that only a desktop manager such
   as Pythia starts games other than Steam's: droidtop-agent on its own
   registers no launcher and answers that way. The Android library does not
@@ -24351,7 +24325,7 @@ owner's Sandustry from his Windows desktop to the Retroid Pocket 5.
   start anything: the line says the computer cannot stream yet and to update
   droidtop-agent there. A computer that has not allowed this device names
   both places for it, since droidtop does not know which program answers:
-  Pythia's Devices, Let it start games here, and droidtop-agent's Settings,
+  Pythia's Devices, Allow starting games here, and droidtop-agent's Settings,
   Offered, Starting games here.
 - **Not built:** streaming from away (the stream travels on the home network
   only), a computer other than Windows, and showing only the game's own
@@ -24406,7 +24380,7 @@ The design's order (droidtop-agent docs/DESIGN.md section 10) holds:
        address kept 5 minutes, a miss asked again after a minute or the
        server's Retry-After). Addresses only; Syncthing's relays are never
        used, and every byte of a sync goes through the WireGuard tunnel.
-     - Settings > Computers > "Find computers away from home" (on by
+     - Settings > Computers and handhelds > "Find computers away from home" (on by
        default) and "Discovery server" (`default` is Syncthing's; droidtop's
        own, mytop-project/tracker#364, can be set there later).
      - The computer's screen says which way the last session went (this
@@ -24416,7 +24390,7 @@ The design's order (droidtop-agent docs/DESIGN.md section 10) holds:
        NAT) cannot be punched; the cloud folder (3.) is the path then.
 3. Store and forward through a folder of the person's own that their own
    sync tool carries to both sides (Drive, OneDrive, Dropbox, Nextcloud,
-   Syncthing-Fork, FolderSync): Settings > Computers > "Cloud folder", picked
+   Syncthing-Fork, FolderSync): Settings > Computers and handhelds > "Cloud folder", picked
    with the system's folder picker, and the same folder named on the computer
    with `droidtop-agent share set` (`ComputerShare`).
    - It is used only when the computer does not answer: a library sync then
@@ -26761,7 +26735,8 @@ Advanced.
   with full access granted is not asked
   (`PluginCrashPolicy.askUnansweredHoles`).
 - **Declining one permission costs only what needs it** (2026-10-16,
-  mytop-project/tracker#518). Not now on the first-use sheet lasts the run of
+  mytop-project/tracker#518). The first-use sheet gives Allow the accent and
+  opens with Not now focused. Not now on the first-use sheet lasts the run of
   droidtop (`PluginRefusals`), so a page does not ask on every visit; a
   choice on the plugin's Permissions page replaces it. A page whose call
   failed on one refused declared permission, passed on unnamed by the
@@ -28359,6 +28334,8 @@ what the index says is display data, never a trust decision.
   droidtop"; owner, 2026-11-12, mytop-project/tracker#932: "include incompatible
   modules, add a red 'Incompatible with your version : (reason)' tag"); it has
   no Install, and Install all and Update all leave it out. Above the rows, when there is something to do,
+  A plugin without a release on the selected channel shows a status paragraph
+  in place of its install action (mytop-project/tracker#541).
   **Install all** (every plugin the catalog offers that is not installed:
   an origin it offers, a newest stable release it is consistent about;
   `PluginCatalog.installable`) and **Update all** (every installed plugin
@@ -28367,7 +28344,10 @@ what the index says is display data, never a trust decision.
   install path once per plugin, so nothing is trusted that one press would
   not have; a new plugin still waits for the person's approval ("Approve them
   on the Plugins screen before they run"), and the summary names each one that
-  failed. They need no confirmation: the plugins listed are the ones the
+  failed. During the batch, each catalog row reports the progress of its
+  own release download. When the batch leaves no installs available, the
+  Install all row becomes a shortcut to its first plugin awaiting approval
+  (mytop-project/tracker#517). They need no confirmation: the plugins listed are the ones the
   person already chose by choosing the catalog. The same two actions are on
   every catalog's screen, official or added. Install and update are the SAME download-verify-
   install path (`PluginCatalog.install`): fetch to cache, whole-file
@@ -28751,6 +28731,8 @@ what the index says is display data, never a trust decision.
    other bytes, an uninstall and an approval or denial: a contained plugin's own isolated process is ended,
    a plugin in a shared slot is unloaded, and the next call loads what is on disk. The process logs the version
    it loads (`<id> <version>: loading ...`).
+   A visible web session releases the exact process it kept alive, even if
+   an update or trust change replaced the process while the page was open.
 1. A hash is always required and always verified — every payload file's
    SHA-256, checked at install AND re-checked before every activation
    (`PluginBundleInstaller.verifyInstalled`), so a file edited on disk
@@ -30171,6 +30153,7 @@ without its runtime said "Running". Decisions:
   system), and a "not ready" note is shown only for a source that would have served. An entry with no
   `systems` serves everything, as before. When sources exist but none serves a system, that system's search says so
   ("No source gets <system> games") with the way to Plugins; it is never blank.
+- **Source readiness.** The Get games row in Game sources shows how many installed download sources are ready and how many are unavailable. The shared search shows each unavailable source and the action to take (mytop-project/tracker#540).
 - **There is no Get games sheet: sources answer in the one search (owner, 2026-10-16, mytop-project/tracker#218: "The
   Get Games sheet shouldn't really be a sheet. Get Games results should be injected into the search by fetcher
   plugins").** Getting a game is searching for it. Every source plugin (`library.sources`, the "fetcher" plugins)
