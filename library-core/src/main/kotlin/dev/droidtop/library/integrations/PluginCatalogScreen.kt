@@ -56,6 +56,7 @@ import kotlinx.coroutines.withContext
  * one place a refresh is automatic; the Plugins screen reads cached copies only.
  */
 object PluginCatalogScreen {
+    private const val CATALOG_REMOVED = "This plugin catalog is no longer available."
     const val ID = "plugins_catalogs"
 
     /** The caution card over a catalog's notice; reserved, so no plugin notice can pose as one (plugin-view-limits.json). */
@@ -410,12 +411,13 @@ object PluginCatalogScreen {
                             id = "plugins_catalog_install_all_$sourceId",
                             title = "Install all",
                             value = if (installRunning) "Installing…" else toInstall.toString(),
-                            run = { ctx, onStatus ->
+                            run = install@{ ctx, onStatus ->
+                                val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@install CATALOG_REMOVED
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     "An install batch is already running."
                                 } else {
                                     try {
-                                        PluginCatalog.installAll(ctx, PluginCatalogSources.byId(ctx, sourceId) ?: current, onStatus)
+                                        PluginCatalog.installAll(ctx, source, onStatus)
                                             .also { result -> lastBulk.update { it + (sourceId to result) } }.summary
                                     } finally {
                                         installing.update { it - sourceId }
@@ -446,8 +448,9 @@ object PluginCatalogScreen {
                             id = "plugins_catalog_update_all_$sourceId",
                             title = "Update all",
                             value = toUpdate.toString(),
-                            run = { ctx, onStatus ->
-                                PluginCatalog.updateAll(ctx, onStatus, only = PluginCatalogSources.byId(ctx, sourceId) ?: current)
+                            run = update@{ ctx, onStatus ->
+                                val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@update CATALOG_REMOVED
+                                PluginCatalog.updateAll(ctx, onStatus, only = source)
                                     .also { summary -> lastBulk.update { it + (sourceId to PluginCatalog.BulkInstallResult(summary)) } }
                             },
                         ),
@@ -509,7 +512,10 @@ object PluginCatalogScreen {
                 AsyncActionItem(
                     id = "plugins_catalog_refresh",
                     title = "Refresh catalog",
-                    run = { ctx, _ -> PluginCatalog.refresh(ctx, PluginCatalogSources.byId(ctx, sourceId) ?: current) },
+                    run = refresh@{ ctx, _ ->
+                        val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@refresh CATALOG_REMOVED
+                        PluginCatalog.refresh(ctx, source)
+                    },
                 ),
             )
             load.note?.let { note ->
