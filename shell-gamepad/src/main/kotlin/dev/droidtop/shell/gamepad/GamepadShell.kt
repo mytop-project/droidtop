@@ -553,13 +553,16 @@ internal fun GamepadShellBody(
         }
         // The dispatch itself runs after the audio hand-off, so a failure
         // there arrives here rather than through library.launch.
-        dev.droidtop.library.LaunchDisplay.onLaunchFailed = {
+        val report: (Throwable) -> Unit = {
             launching = null
             launchProblems.error = LaunchFailureMessage.userMessage(null, it)
         }
+        dev.droidtop.library.LaunchDisplay.onLaunchFailed = report
         onDispose {
             dev.droidtop.library.LaunchDisplay.chooser = null
-            dev.droidtop.library.LaunchDisplay.onLaunchFailed = null
+            if (dev.droidtop.library.LaunchDisplay.onLaunchFailed === report) {
+                dev.droidtop.library.LaunchDisplay.onLaunchFailed = null
+            }
         }
     }
     // Nothing may play beneath a modal layer (docs/SPEC.md "Launch audio hand-off", tracker#160): while any

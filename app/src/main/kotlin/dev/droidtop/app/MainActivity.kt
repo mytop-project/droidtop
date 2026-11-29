@@ -541,7 +541,21 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                     if (safeMode) bannerFocus.requestFocus()
                 }
             }
-            if (mode != Mode.GAMING) dev.droidtop.shell.gamepad.EnginehostChoiceHost()
+            if (mode != Mode.GAMING) {
+                dev.droidtop.shell.gamepad.EnginehostChoiceHost()
+                androidx.compose.runtime.DisposableEffect(Unit) {
+                    val report: (Throwable) -> Unit = { error ->
+                        val message = dev.droidtop.shell.gamepad.LaunchFailureMessage.userMessage(null, error)
+                        android.widget.Toast.makeText(applicationContext, message, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    dev.droidtop.library.LaunchDisplay.onLaunchFailed = report
+                    onDispose {
+                        if (dev.droidtop.library.LaunchDisplay.onLaunchFailed === report) {
+                            dev.droidtop.library.LaunchDisplay.onLaunchFailed = null
+                        }
+                    }
+                }
+            }
             if (mode == Mode.GAMING || mode == Mode.DESKTOP) {
                 ReinitializeDisplaysPill(
                     onClick = { reinitializeDisplays() },
