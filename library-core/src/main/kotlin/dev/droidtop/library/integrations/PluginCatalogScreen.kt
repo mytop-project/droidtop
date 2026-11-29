@@ -742,7 +742,10 @@ object PluginCatalogScreen {
                 id = id,
                 title = "Update",
                 value = "Update to ${latest!!.version}",
-                run = { ctx, onStatus -> PluginCatalog.install(ctx, plugin, latest!!, onStatus) },
+                run = { ctx, onStatus ->
+                    if (PluginCatalogSources.byId(ctx, source.id) == null) CATALOG_REMOVED
+                    else PluginCatalog.install(ctx, plugin, latest!!, onStatus)
+                },
             )
             installed != null -> ActionItem(id = id, title = "Installed", value = "Installed ${installed.manifest.version}")
             latest?.incompatibility() != null -> ActionItem(
@@ -755,7 +758,10 @@ object PluginCatalogScreen {
                 id = id,
                 title = "Install",
                 value = "Install ${latest.version}",
-                run = { ctx, onStatus -> PluginCatalog.install(ctx, plugin, latest, onStatus) },
+                run = { ctx, onStatus ->
+                    if (PluginCatalogSources.byId(ctx, source.id) == null) CATALOG_REMOVED
+                    else PluginCatalog.install(ctx, plugin, latest, onStatus)
+                },
             )
             !offered -> ActionItem(
                 id = id,
