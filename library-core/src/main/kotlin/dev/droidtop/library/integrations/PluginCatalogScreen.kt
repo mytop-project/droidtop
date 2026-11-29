@@ -122,7 +122,7 @@ object PluginCatalogScreen {
 
     /** Whether the installed plugin [record] answers [query], the same way a catalog's plugins do. Pure. */
     fun matchesInstalled(record: PluginRecord, query: String): Boolean =
-        record.manifest.let { matchesWords(query, listOf(it.label, it.id, it.description, it.origin)) }
+        record.manifest.let { matchesWords(query, listOf(it.label, it.id, it.presentation.summary, it.description, it.origin)) }
 
     fun screen(): CatalogScreen = CatalogScreen(
         id = ID,
