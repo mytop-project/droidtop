@@ -49,7 +49,9 @@ internal object BrowserBodyOffers {
         offers[id] = entry
         try { provider.binder.linkToDeath(entry.death, 0) }
         catch (_: Exception) { revoke(id); return null }
-        main.postDelayed({ if (!entry.claimed.get()) revoke(id) }, 60_000)
+        // Claim and expiry compete for the same bit. A timer that loses cannot
+        // revoke a transfer that just claimed the offer.
+        main.postDelayed({ if (entry.claimed.compareAndSet(false, true)) revoke(id) }, 60_000)
         return WebSessionDownload.direct(metadata.sourceUrl, metadata.fileName, metadata.size.takeIf { it >= 0 }, mapOf(TOKEN to id, REQUIRED to "1")).copy(mimeType = metadata.mimeType)
     }
 
