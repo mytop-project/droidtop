@@ -1012,7 +1012,9 @@ object PluginJobsCenter {
         }
         val spec = finishedSpecs[jobId] ?: return null
         if (spec.kind == DownloadJobs.KIND && DownloadJobs.hasBrowserBody(spec.args)) return null
-        val started = startNative(context, spec.kind, entry.title, spec.args, owner = entry.pluginLabel, pausable = entry.pausable) ?: return null
+        val resolvesSource = spec.kind == DownloadJobs.KIND && DownloadJobs.resolvesSource(spec.args)
+        val pausable = entry.pausable || resolvesSource
+        val started = startNative(context, spec.kind, entry.title, spec.args, owner = entry.pluginLabel, pausable = pausable) ?: return null
         successors[jobId] = started
         clear(jobId)
         return started

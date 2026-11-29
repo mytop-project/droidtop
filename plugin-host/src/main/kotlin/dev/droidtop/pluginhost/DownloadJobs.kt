@@ -853,6 +853,8 @@ object DownloadJobs {
     /** The resolver a resolved download job names ([runResolved]). */
     private const val ARG_RESOLVE = "resolve"
 
+    internal fun resolvesSource(args: Map<String, String>): Boolean = ARG_RESOLVE in args
+
     private val resolvers = ConcurrentHashMap<String, DownloadResolver>()
 
     /** Each resolved job's download in this process, by job id: a pause and Resume go on with it and its held secrets. */
