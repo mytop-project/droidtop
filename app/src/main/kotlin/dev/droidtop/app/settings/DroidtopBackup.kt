@@ -121,9 +121,41 @@ object DroidtopBackup {
         context.contentResolver.openInputStream(uri)?.use { raw -> stage(context, raw) } ?: error("the file could not be opened")
 
     /** [stage] from [input] (a picked file, or one fetched from a share). Disk work. */
+    @Synchronized
     fun stage(context: Context, input: InputStream): Staged {
         val pending = File(context.filesDir, PENDING)
-        pending.deleteRecursively()
+        val work = java.nio.file.Files.createTempDirectory(context.filesDir.toPath(), "$PENDING-import-").toFile()
+        try {
+            val incoming = File(work, "incoming").apply { mkdir() }
+            val staged = readArchive(input, incoming)
+            val previous = File(work, "previous")
+            val hadPending = pending.exists()
+            if (hadPending) moveRestoreDirectory(pending, previous)
+            try {
+                moveRestoreDirectory(incoming, pending)
+            } catch (failure: java.io.IOException) {
+                if (hadPending) {
+                    try {
+                        moveRestoreDirectory(previous, pending)
+                    } catch (rollback: java.io.IOException) {
+                        failure.addSuppressed(rollback)
+                    }
+                }
+                throw failure
+            }
+            previous.deleteRecursively()
+            return staged
+        } finally {
+            // Leave the previous restore recoverable if both the move and rollback failed.
+            if (!File(work, "previous").exists()) work.deleteRecursively()
+        }
+    }
+
+    private fun moveRestoreDirectory(from: File, to: File) {
+        java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    }
+
+    private fun readArchive(input: InputStream, pending: File): Staged {
         var settings: JSONObject? = null
         var manifest: JSONObject? = null
         var plugins = emptyList<String>()
@@ -157,6 +189,7 @@ object DroidtopBackup {
      * Moves a staged restore into place: the game records' tree and the databases are replaced whole, the play log
      * replaced. Called first thing at start (DroidtopApplication), before any database is opened. Disk work, small.
      */
+    @Synchronized
     fun finishPendingRestore(context: Context) {
         val pending = File(context.filesDir, PENDING)
         if (!pending.isDirectory) return
