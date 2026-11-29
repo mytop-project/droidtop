@@ -17,6 +17,7 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -81,16 +82,20 @@ internal object BrowserBodyOffers {
     private suspend fun descriptor(entry: Offer): ParcelFileDescriptor {
         val answer = CompletableDeferred<ParcelFileDescriptor?>()
         val unclaimed = AtomicReference<ParcelFileDescriptor?>()
-        rpc.execute {
-            try {
-                val fd = entry.provider.download(entry.token, entry.providerId)
-                unclaimed.set(fd)
-                if (!answer.complete(fd)) unclaimed.getAndSet(null)?.close()
-            } catch (error: RemoteException) {
-                answer.completeExceptionally(IOException(BROWSER_DISCONNECTED, error))
-            } catch (error: Exception) {
-                answer.completeExceptionally(error)
+        try {
+            rpc.execute {
+                try {
+                    val fd = entry.provider.download(entry.token, entry.providerId)
+                    unclaimed.set(fd)
+                    if (!answer.complete(fd)) unclaimed.getAndSet(null)?.close()
+                } catch (error: RemoteException) {
+                    answer.completeExceptionally(IOException(BROWSER_DISCONNECTED, error))
+                } catch (error: Exception) {
+                    answer.completeExceptionally(error)
+                }
             }
+        } catch (failure: RejectedExecutionException) {
+            throw IOException("The browser is busy. Reopen the page and start the download again.", failure)
         }
         return try {
             val fd = withTimeoutOrNull(5_000) {
