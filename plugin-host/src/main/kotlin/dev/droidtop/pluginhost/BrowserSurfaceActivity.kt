@@ -200,7 +200,16 @@ class BrowserSurfaceActivity : Activity() {
             scope.launch {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
-                val accepted = bodyCapable && metadata != null && runtime != null && withContext(Dispatchers.IO) { WebViewProviders.bodyOffer(this@BrowserSurfaceActivity, token!!, offerId, SurfaceBodyTransport(p, runtime), metadata) }
+                val accepted = try {
+                    bodyCapable && metadata != null && runtime != null && withContext(Dispatchers.IO) {
+                        WebViewProviders.bodyOffer(this@BrowserSurfaceActivity, token!!, offerId, SurfaceBodyTransport(p, runtime), metadata)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The provider needs a rejection even when the local download broker fails.
+                    false
+                }
                 try { remote { p.offerResult(token, offerId, accepted) } }
                 catch (_: Exception) { failed() }
             }
