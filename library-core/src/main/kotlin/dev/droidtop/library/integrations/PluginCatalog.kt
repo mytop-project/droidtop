@@ -581,8 +581,18 @@ object PluginCatalog {
             ?: return@withContext BulkInstallResult(
                 if (skipped.isEmpty()) "Nothing is published in ${source.name} yet." else "Couldn't load ${source.name}: ${skipped.joinToString("; ")}."
             )
-        val todo = installable(listing.source, listing.index, PluginStore.installed(context), userKeys(context))
-        if (todo.isEmpty()) return@withContext BulkInstallResult("All installed")
+        val installed = PluginStore.installed(context)
+        val todo = installable(listing.source, listing.index, installed, userKeys(context))
+        if (todo.isEmpty()) {
+            val installedIds = installed.mapTo(mutableSetOf()) { it.manifest.id }
+            val plugins = listing.index.origins.flatMap { it.plugins }
+            val summary = when {
+                plugins.isEmpty() -> "There are no plugins in this catalog."
+                plugins.all { it.id in installedIds } -> "All installed"
+                else -> "No eligible plugins to install."
+            }
+            return@withContext BulkInstallResult(summary)
+        }
         val failures = mutableListOf<String>()
         val installedIds = mutableListOf<String>()
         todo.forEachIndexed { i, (plugin, release) ->
