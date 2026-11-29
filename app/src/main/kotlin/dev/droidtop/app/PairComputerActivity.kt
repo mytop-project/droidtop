@@ -358,9 +358,13 @@ private suspend fun pairingStep(context: Context, work: suspend kotlinx.coroutin
  * may reach every paired device).
  */
 private fun keep(context: Context, reply: JSONObject): Computer {
+    val peer = reply.optString("peer")
+    require(peer.length == 64 && peer.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+        "Pairing did not return a valid device ID."
+    }
     val handheld = reply.optString("kind") == Computers.KIND_HANDHELD
     val computer = Computer(
-        id = reply.optString("peer"),
+        id = peer,
         name = reply.optString("name").ifBlank { if (handheld) "Handheld" else "Computer" },
         addresses = listOfNotNull(reply.optString("address").takeIf { it.isNotBlank() }),
         pairedAtMs = System.currentTimeMillis(),
