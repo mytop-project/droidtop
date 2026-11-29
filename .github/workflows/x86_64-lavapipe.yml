@@ -45,6 +45,7 @@ env:
 
 jobs:
   mesa-gl:
+    if: github.ref != 'refs/heads/develop'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -92,6 +93,7 @@ jobs:
           retention-days: 30
 
   mesa-venus:
+    if: github.ref != 'refs/heads/develop'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -149,6 +151,7 @@ jobs:
           retention-days: 30
 
   vtest-server:
+    if: github.ref != 'refs/heads/develop'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -211,6 +214,7 @@ jobs:
           retention-days: 30
 
   build:
+    if: github.ref != 'refs/heads/develop'
     needs: [mesa-gl, mesa-venus]
     runs-on: ubuntu-24.04
     steps:

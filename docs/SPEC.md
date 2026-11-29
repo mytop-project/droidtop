@@ -25175,15 +25175,14 @@ The order work lands in, where one piece depends on another:
 **Builds are CI.** Nothing is built locally for a change to count:
 
 - `.github/workflows/android-build.yml` builds the release and debug APKs
-  on every push to `main` that touches more than docs (a single
+  on every push to `unstable`, `testing` or `stable` (a single
   `./gradlew :app:assembleRelease :app:assembleDebug`), uploads them as the `droidtop-apk` artifact, runs
   the class-load API gate against the release dex
   (`build-scripts/check_class_load_api.py`), and publishes to the release
-  channel (§10b); pull requests build but do not publish.
-- `.github/workflows/android-checks.yml` runs on the same push as its own
-  run: lint (`:app:lintDebug`) and every module's unit tests.
-- `.github/workflows/release-promote.yml`, run by hand, publishes an
-  existing build to `testing` or `stable` (§10b).
+  channel (§10b). Develop pushes and pull requests do not start APK builds.
+- The release workflow calls `.github/workflows/android-checks.yml` in
+  parallel with the APK build. Testing and Stable publish after lint and
+  the unit tests also pass.
 - `.github/workflows/commit-hygiene.yml` rejects commits carrying AI
   attribution.
 
@@ -25614,19 +25613,12 @@ removed) failed with "Unable to load PublicSuffixDatabase.list resource"
 The user: "add two toggles to the update and etc checker: branch (so, stable,
 unstable, etc), and a debug checkbox, along with a warning if it's enabled."
 A channel is a GitHub release (or, for Unstable, a release list) carrying
-`release-info.json` and both APKs: Unstable (every push to main, one new
-per-build release each time -- see "Build history" above), `testing` and
-`stable` (published by the `release-promote.yml` workflow, run by hand,
-each one moving-pointer release at its channel's own fixed tag). Promotion
-builds nothing (changed 2026-09-24; it used to build the current main again,
-so Testing could carry bytes nobody had tried and a main that had moved on).
-The build run uploads its APKs WITH their `release-info.json` as the
-`droidtop-apk` artifact, and promotion publishes exactly that artifact: by
-default the commit the newest per-build release carries, or a commit named
-by hand, and only when that commit's `android-build.yml` and
-`android-checks.yml` runs on main both succeeded. Artifacts are kept for the
-repository's retention period (90 days by default), so a commit older than
-that can no longer be promoted.
+`release-info.json` and both APKs. Unstable publishes versioned releases
+from the `unstable` branch. Testing and Stable each keep a fixed updater
+tag. Promote code by updating the destination branch. A successful APK
+build on that branch publishes its own `droidtop-apk` artifact. The
+Testing and Stable pointers update only if the build still matches the
+branch tip.
 
 Testing and Stable publishing never deletes a release (changed 2026-09-24;
 it used to delete and recreate, and a run cancelled between the two left the
@@ -25654,8 +25646,7 @@ The token that can write releases never shares a job with the build (decided
 H3). `android-build.yml`'s build job, which runs Gradle, its plugins and the
 vendor-deps scripts, has a read-only token and checks out without leaving it
 in `.git/config`; a separate `publish` job with `contents: write` downloads the
-`droidtop-apk` artifact and runs only `release_channel.py publish-build`,
-the same shape `release-promote.yml` uses for `release_channel.py publish`.
+`droidtop-apk` artifact and runs `release_channel.py` for its channel.
 Every action is pinned to a commit SHA; moving one is a reviewed commit.
 
 **Debug-build-installed, "Install debug builds" Off -- investigated, not a
@@ -30349,3 +30340,11 @@ walkthrough ended before reaching it), whether the old flat list would
 even have read as ungrouped, so a revert stays a live option if the
 grouping reads worse. Log findings against this section and
 correct it — this is a starting hypothesis from the code, not a ledger.
+
+## Release branches
+
+All changes land on `develop` first. Pushes to `develop` produce no builds, and this branch can run far ahead of the release channels.
+
+Promote a selected set of commits and their dependencies to `unstable` when they are ready for an Unstable build. A full promotion can fast-forward when the histories allow it. After a selective promotion, review the remaining changes and merge or cherry-pick them as appropriate. Promote from `unstable` to `testing`, then from `testing` to `stable`.
+
+Every push to a release branch builds its resulting tip, even if it only changes documentation. Push separately if each commit in a batch needs an individual build. Publishing follows the branch that built the APK. A stale build cannot replace the rolling Testing or Stable release after a newer promotion.
