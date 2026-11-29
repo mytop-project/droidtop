@@ -321,7 +321,8 @@ object WebViewProviders {
         val asked = pending[token]?.takeIf { it.taken && it.request.mode == WebSessionRequest.Mode.OPEN } ?: return false
         return synchronized(asked) {
             if (pending[token] !== asked || asked.bodies.size >= asked.request.maxDownloads.coerceIn(0, DownloadJobs.MAX_FILES) || asked.bodies.containsKey(providerId)) return false
-            if (asked.bodyTransport?.binder != provider.binder) return false
+            val expected = asked.bodyTransport ?: return false
+            if (expected.binder != provider.binder || expected.runtime != provider.runtime) return false
             val download = BrowserBodyOffers.offer(context, asked.pluginId, token, providerId, provider, metadata) ?: return false
             asked.bodies[providerId] = download
             true
