@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceResponse
 import android.webkit.WebChromeClient
@@ -167,6 +168,14 @@ class WebSessionActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    destroyWebView(rendererGone = true)
+                    Toast.makeText(applicationContext, R.string.browser_surface_disconnected, Toast.LENGTH_LONG).show()
+                    finishWith(completed = false, download = null)
+                    return true
+                }
+
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     // Only web pages: an intent:, market: or other app link never leaves droidtop from here. A store's
                     // pages, where people pay, load only over https.
@@ -296,10 +305,10 @@ class WebSessionActivity : Activity() {
         finish()
     }
 
-    private fun destroyWebView() {
+    private fun destroyWebView(rendererGone: Boolean = false) {
         val view = webView ?: return
         webView = null
-        view.stopLoading()
+        if (!rendererGone) view.stopLoading()
         (view.parent as? ViewGroup)?.removeView(view)
         view.destroy()
     }
