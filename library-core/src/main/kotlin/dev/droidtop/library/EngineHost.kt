@@ -7,6 +7,7 @@ import dev.droidtop.shared.launchcontract.EnginehostConfig
 import dev.droidtop.shared.launchcontract.EnginehostIntents
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.Serializable
 import dev.droidtop.runtime.prefs.PrefsFile
 import dev.droidtop.runtime.util.AppScopes
@@ -40,6 +41,7 @@ import kotlinx.coroutines.withContext
  * itself keeps its own name.
  */
 object EngineHost {
+    private val launchRequest = AtomicLong()
 
     /**
      * Installed by the shell that owns launch UI: presents the real
@@ -193,6 +195,7 @@ object EngineHost {
         selectedRuntime: EnginehostManualChoicePrefs.Choice? = null,
     ) {
         check(isInstalled(context)) { "enginehost ($PACKAGE_NAME) isn't installed" }
+        val request = launchRequest.incrementAndGet()
         val hasOwnConfig = File(gameFolder, "enginehost.json").isFile
         val intent = launchIntent().apply {
             // The one inline field that is always worth sending: the folder
@@ -233,14 +236,17 @@ object EngineHost {
                         val options = if (runOptionChooser == null) emptyList() else withContext(Dispatchers.IO) {
                             EnginehostCapabilities.runOptionsFor(context, target.engine)
                         }
+                        if (launchRequest.get() != request) return@resolve
                         val ask = runOptionChooser
                         if (options.isNotEmpty() && ask != null) {
-                            ask(gameFolder, options) { chosen ->
+                            ask(gameFolder, options) chosen@{ chosen ->
+                                if (launchRequest.get() != request) return@chosen
                                 val choice = EnginehostManualChoicePrefs.Choice(
                                     chosen.engineContext,
                                     chosen.engineVersion,
                                 )
                                 AppScopes.io.launch {
+                                    if (launchRequest.get() != request) return@launch
                                     try {
                                         val wroteFolder = EnginehostManualChoicePrefs
                                             .writeFolderConfig(gameFolder, target.engine, choice)
@@ -248,6 +254,7 @@ object EngineHost {
                                             EnginehostManualChoicePrefs.set(context, gameFolder, target.engine, choice)
                                         }
                                         withContext(Dispatchers.Main) {
+                                            if (launchRequest.get() != request) return@withContext
                                             launch(
                                                 context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced,
                                                 launchContext = launchContext, selectedRuntime = choice,
@@ -257,6 +264,7 @@ object EngineHost {
                                         throw cancelled
                                     } catch (error: Exception) {
                                         withContext(Dispatchers.Main) {
+                                            if (launchRequest.get() != request) return@withContext
                                             val report = LaunchDisplay.onLaunchFailed ?: throw error
                                             report(error)
                                         }
