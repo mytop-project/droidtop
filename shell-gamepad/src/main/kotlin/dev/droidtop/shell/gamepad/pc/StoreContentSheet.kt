@@ -41,6 +41,7 @@ import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.droidtop.shell.gamepad.ShellDialog
@@ -70,10 +71,19 @@ internal fun StoreContentSheet(
     val gameId = (entry.pcInfo?.storeId ?: entry.id).substringAfter(':')
     // Bumped when a password was accepted, so the unlocked branch shows as open.
     var reload by remember { mutableIntStateOf(0) }
-    val loaded by produceState<StoreContentOptions?>(null, entry.id, reload) {
-        value = withContext(Dispatchers.IO) { runCatching { store.contentOptions(context, gameId) }.getOrNull() }
+    val loaded by produceState<Result<StoreContentOptions?>?>(null, store, gameId, reload) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                Result.success(store.contentOptions(context, gameId))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+        }
     }
-    val options = loaded
+    val options = loaded?.getOrNull()
+    val loadError = loaded?.exceptionOrNull()
     var choice by remember(options) { mutableStateOf(options?.let { StoreContent.current(it) }) }
     var selected by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -158,7 +168,7 @@ internal fun StoreContentSheet(
                             EsDeNavigationSounds.play(UiSound.MOVE)
                         }
                     }
-                    GamepadAction.A -> press(selected)
+                    GamepadAction.A -> if (loadError != null) reload++ else press(selected)
                     GamepadAction.B -> onDismiss()
                     else -> Unit
                 }
@@ -179,7 +189,16 @@ internal fun StoreContentSheet(
             val shown = options
             val picked = choice
             if (shown == null || picked == null) {
-                MenuRow(title = if (loaded == null && !working) "Reading" else "Nothing to choose")
+                when {
+                    loadError != null -> MenuRow(
+                        title = "Try again",
+                        subtitle = userFacingErrorMessage(loadError),
+                        selected = true,
+                        onClick = { reload++ },
+                    )
+                    loaded == null -> MenuRow(title = "Reading")
+                    else -> MenuRow(title = "Nothing to choose")
+                }
             } else {
                 if (shown.extras.isNotEmpty()) SectionLabel("DLC")
                 shown.extras.forEachIndexed { index, extra ->
