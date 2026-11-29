@@ -36,6 +36,7 @@ class BrowserSurfaceActivity : Activity() {
     private var receivingSurface = false
     private var pageLoading = false
     private var canGoBack = false
+    private var backInFlight = false
     private val events = kotlinx.coroutines.channels.Channel<WebSurfaceEvents.Event>(32)
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
     private lateinit var surfaceView: SurfaceView
@@ -97,7 +98,7 @@ class BrowserSurfaceActivity : Activity() {
                     "navigation" -> {
                         location.text = event.url
                         canGoBack = event.back
-                        back.isEnabled = canGoBack
+                        back.isEnabled = canGoBack && !backInFlight
                         event.url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
@@ -233,12 +234,21 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     private fun navigateBack(): Boolean {
-        if (!canGoBack || isFinishing || isDestroyed) return false
+        if (isFinishing || isDestroyed) return false
+        if (backInFlight) return true
+        if (!canGoBack) return false
         val p = provider ?: return false
         val asked = session ?: return false
+        backInFlight = true
+        back.isEnabled = false
         scope.launch {
             try { remote { p.back(asked.token) } }
+            catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
+            finally {
+                backInFlight = false
+                if (!isFinishing && !isDestroyed) back.isEnabled = canGoBack
+            }
         }
         return true
     }
