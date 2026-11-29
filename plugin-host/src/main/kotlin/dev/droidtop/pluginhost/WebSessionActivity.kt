@@ -290,17 +290,22 @@ class WebSessionActivity : Activity() {
         // An Open view answers with everything it took; a single capture is the first of them.
         val taken = (captured + listOfNotNull(download)).distinctBy { it.url }
         id?.let { closers.remove(it)?.invoke(WebSessionResult(completed, session, taken.firstOrNull(), taken, handoff)) }
-        webView?.apply {
-            stopLoading()
-            destroy()
-        }
-        webView = null
+        destroyWebView()
         finish()
+    }
+
+    private fun destroyWebView() {
+        val view = webView ?: return
+        webView = null
+        view.stopLoading()
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        view.destroy()
     }
 
     override fun onDestroy() {
         // Gone without an answer (Android took the activity away): nothing is kept, and nothing stays in the store.
         if (!answered && isFinishing) finishWith(completed = false, download = null)
+        destroyWebView()
         super.onDestroy()
     }
 
