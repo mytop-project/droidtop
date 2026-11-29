@@ -288,7 +288,8 @@ object EngineHost {
                             check(setup.resolveActivity(context.packageManager) != null) {
                                 "Enginehost’s Game setup isn’t available. Open Enginehost or update it, then try again."
                             }
-                            LaunchDisplay.start(context, setup, launchContext)
+                            // Opening the editor has not started the game.
+                            LaunchDisplay.start(context, setup, ctx = null)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Exception) {
