@@ -257,10 +257,11 @@ object DownloadJobs {
         PythonRuntimeManager.registerDownloadPost()
         PluginJobsCenter.registerNative(
             KIND,
-            onCancel = { args, checkpoint ->
+            onCancel = { jobId, args, checkpoint ->
                 // A resolved job's files are named by the download it was handed, kept in its checkpoint.
                 val (download, inner) = ResolvedCheckpoint.decode(checkpoint)
-                cancelDownload(appContext, download ?: args, if (download != null) inner else checkpoint)
+                val resolved = resolvedHere.remove(jobId) ?: download
+                cancelDownload(appContext, resolved ?: args, if (download != null) inner else checkpoint)
             },
             reattachOnRestart = true,
             download = true,

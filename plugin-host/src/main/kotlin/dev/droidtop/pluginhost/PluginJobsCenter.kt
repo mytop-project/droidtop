@@ -183,7 +183,7 @@ object PluginJobsCenter {
     private val finishedSpecs = ConcurrentHashMap<String, NativeSpec>()
     private val nativeJobs = ConcurrentHashMap<String, Job>()
     private val nativeCompletions = ConcurrentHashMap<String, (PluginResult) -> Unit>()
-    private val nativeCancelHooks = ConcurrentHashMap<String, (args: Map<String, String>, checkpoint: String?) -> Unit>()
+    private val nativeCancelHooks = ConcurrentHashMap<String, (jobId: String, args: Map<String, String>, checkpoint: String?) -> Unit>()
     private val nativeReattachKinds = ConcurrentHashMap.newKeySet<String>()
     private val downloadKinds = ConcurrentHashMap.newKeySet<String>()
     private val nativeScope = CoroutineScope(SupervisorJob())
@@ -492,7 +492,7 @@ object PluginJobsCenter {
      */
     fun registerNative(
         kind: String,
-        onCancel: ((args: Map<String, String>, checkpoint: String?) -> Unit)? = null,
+        onCancel: ((jobId: String, args: Map<String, String>, checkpoint: String?) -> Unit)? = null,
         reattachOnRestart: Boolean = false,
         download: Boolean = false,
         runner: NativeJobRunner,
@@ -790,7 +790,7 @@ object PluginJobsCenter {
         if (spec != null || completion != null) {
             resumeScope.launch {
                 // The completion releases the download's in-memory headers. Cancel must use them first.
-                spec?.let { runCatching { nativeCancelHooks[it.kind]?.invoke(it.args, entry.resumePayload) } }
+                spec?.let { runCatching { nativeCancelHooks[it.kind]?.invoke(jobId, it.args, entry.resumePayload) } }
                 completion?.invoke(PluginResult.failure("Cancelled"))
             }
         }

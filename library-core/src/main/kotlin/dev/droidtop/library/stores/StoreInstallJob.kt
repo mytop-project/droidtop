@@ -68,7 +68,7 @@ object StoreInstallJob {
         val app = context.applicationContext
         PluginJobsCenter.registerNative(
             kind = KIND,
-            onCancel = { args, _ -> discard(app, args[ARG_KEY]) },
+            onCancel = { _, args, _ -> discard(app, args[ARG_KEY]) },
             download = true,
         ) { args, _, report -> execute(app, args, report) }
     }
