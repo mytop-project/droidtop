@@ -1187,37 +1187,36 @@ private fun pluginStorageOverview() = CatalogScreen(
     id = "plugin_storage_overview",
     title = "Plugin storage",
     live = pluginStorageChanges,
-    groups = { context ->
-        withContext(Dispatchers.IO) {
-            val plugins = PluginStore.installed(context).map { record ->
-                ensureActive()
-                val manifest = record.manifest
-                val usage = try {
-                    PluginDataStore(PluginStore.dataPathFor(context, manifest.id)).storageUsage { ensureActive() }
-                } catch (_: java.io.IOException) {
-                    null
-                }
-                manifest to usage?.totalBytes
-            }.sortedBy { it.first.label.lowercase() }.sortedByDescending { it.second }
-            val rows: List<CatalogItem> = plugins.map { (manifest, bytes) ->
-                NestedScreenItem(
-                    id = "plugin_storage_overview_${manifest.id}",
-                    title = manifest.label,
-                    inline = pluginStorageScreen(manifest.id),
-                    valueLabel = { bytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure" },
-                )
-            }
-            listOf(
-                CatalogGroup(
-                    id = "plugin_storage_overview_installed",
-                    title = "Saved data and cache",
-                    items = rows.ifEmpty { listOf(ActionItem(id = "plugin_storage_overview_empty", title = "No installed plugins")) },
-                ),
-            )
-        }
-    },
+    groups = { context -> listOf(pluginStorageGroup(context)) },
     indexGroups = { emptyList() },
 )
+
+internal suspend fun pluginStorageGroup(context: Context): CatalogGroup =
+    withContext(Dispatchers.IO) {
+        val plugins = PluginStore.installed(context).map { record ->
+            ensureActive()
+            val manifest = record.manifest
+            val usage = try {
+                PluginDataStore(PluginStore.dataPathFor(context, manifest.id)).storageUsage { ensureActive() }
+            } catch (_: java.io.IOException) {
+                null
+            }
+            manifest to usage?.totalBytes
+        }.sortedBy { it.first.label.lowercase() }.sortedByDescending { it.second }
+        val rows: List<CatalogItem> = plugins.map { (manifest, bytes) ->
+            NestedScreenItem(
+                id = "plugin_storage_overview_${manifest.id}",
+                title = manifest.label,
+                inline = pluginStorageScreen(manifest.id),
+                valueLabel = { bytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure" },
+            )
+        }
+        CatalogGroup(
+            id = "plugin_storage_overview_installed",
+            title = "Plugins",
+            items = rows.ifEmpty { listOf(ActionItem(id = "plugin_storage_overview_empty", title = "No installed plugins")) },
+        )
+    }
 
 private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     id = "plugin_storage_$pluginId",
@@ -1254,6 +1253,10 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                             id = "plugin_storage_limit_$pluginId",
                             title = "Storage used",
                             subtitle = "Saved data and cache share this limit",
+                            progress = usage?.let {
+                                (it.totalBytes.toDouble() / PluginDataStore.LIMIT_BYTES).coerceIn(0.0, 1.0).toFloat()
+                            },
+                            progressLook = usage?.let { dev.droidtop.library.settings.JobLook.LEVEL },
                             value = usage?.let {
                                 val used = dev.droidtop.library.format.ValueFormat.size(it.totalBytes)
                                 val limit = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES)
