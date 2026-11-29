@@ -117,7 +117,11 @@ internal fun howItRunsRows(
                 "Starts it on ${pc.name} and shows it here, with its sound and your controls",
                 onSelect = {
                     close()
-                    launch { dev.droidtop.library.computers.ComputerLaunch.stream(context, pc, key, GameNaming.displayName(entry.title), null) }
+                    launch {
+                        dev.droidtop.library.computers.ComputerLaunch.stream(
+                            context, pc, key, GameNaming.displayName(entry.title), entry.id,
+                        )
+                    }
                 },
             ),
         )
