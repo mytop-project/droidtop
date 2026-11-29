@@ -20,7 +20,10 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.database.ContentObserver;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.Html;
 import android.text.Spanned;
@@ -33,6 +36,12 @@ import android.widget.TextView;
 import android.widget.TextView.BufferType;
 
 public class Main extends Activity {
+    private final ContentObserver keyboardSettings = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+            updateSetupStatus();
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -94,9 +103,18 @@ public class Main extends Activity {
     }
 
     @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) updateSetupStatus();
+    protected void onStart() {
+        super.onStart();
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS), false, keyboardSettings);
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboardSettings);
+    }
+
+    @Override
+    protected void onStop() {
+        getContentResolver().unregisterContentObserver(keyboardSettings);
+        super.onStop();
     }
 
     private void updateSetupStatus() {
@@ -114,8 +132,9 @@ public class Main extends Activity {
         }
         String selectedId = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
         boolean selected = selectedId != null && keyboard.equals(ComponentName.unflattenFromString(selectedId));
-        status.setText(!enabled ? R.string.main_setup_status_disabled :
+        CharSequence message = getText(!enabled ? R.string.main_setup_status_disabled :
                 selected ? R.string.main_setup_status_ready : R.string.main_setup_status_enabled);
+        if (!android.text.TextUtils.equals(status.getText(), message)) status.setText(message);
         findViewById(R.id.main_setup_btn_set_ime).setEnabled(enabled);
     }
 }
