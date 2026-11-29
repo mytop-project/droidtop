@@ -9,6 +9,10 @@ import org.json.JSONObject
 import java.io.File
 import kotlinx.serialization.Serializable
 import dev.droidtop.runtime.prefs.PrefsFile
+import dev.droidtop.runtime.util.AppScopes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * `dev.enginehost` (`bi0shacker001/enginehost`) — a standalone, separately
@@ -184,6 +188,7 @@ object EngineHost {
         // The game's saves are synced by droidtop (inline `savesSynced`, tracker#580): Enginehost then reports in
         // GAME_ENDED why it did not take saveRoot, so droidtop can bring the saves over from where they went.
         savesSynced: Boolean = false,
+        launchContext: LaunchContext? = LaunchDisplay.launchContext,
     ) {
         check(isInstalled(context)) { "enginehost ($PACKAGE_NAME) isn't installed" }
         val hasOwnConfig = File(gameFolder, "enginehost.json").isFile
@@ -210,7 +215,7 @@ object EngineHost {
                     )
                     if (remembered.engineContext != null) putExtra(EnginehostIntents.EXTRA_AUTOINSTALL_PLUGIN, true)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    LaunchDisplay.start(context, this)
+                    LaunchDisplay.start(context, this, launchContext)
                     return
                 }
 
@@ -230,12 +235,16 @@ object EngineHost {
                                 chosen.engineContext,
                                 chosen.engineVersion,
                             )
-                            val wroteFolder = EnginehostManualChoicePrefs
-                                .writeFolderConfig(gameFolder, target.engine, choice)
-                            if (!wroteFolder) {
-                                EnginehostManualChoicePrefs.set(context, gameFolder, choice)
+                            AppScopes.io.launch {
+                                val wroteFolder = EnginehostManualChoicePrefs
+                                    .writeFolderConfig(gameFolder, target.engine, choice)
+                                if (!wroteFolder) {
+                                    EnginehostManualChoicePrefs.set(context, gameFolder, choice)
+                                }
+                                withContext(Dispatchers.Main) {
+                                    launch(context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced, launchContext)
+                                }
                             }
-                            launch(context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced)
                         }
                         return
                     }
@@ -249,7 +258,7 @@ object EngineHost {
                     // "add an enginehost.json by hand" was droidtop
                     // refusing to use the mechanism built for exactly
                     // this case.
-                    LaunchDisplay.start(context, configureIntent(gameFolder, target))
+                    LaunchDisplay.start(context, configureIntent(gameFolder, target), launchContext)
                     return
                 }
                 putExtra(EnginehostIntents.EXTRA_CONFIG, target.toConfigJson(effectiveVersion).withTitle(title).withSaveRoot(saveRoot, savesSynced).toString())
@@ -262,7 +271,7 @@ object EngineHost {
             }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        LaunchDisplay.start(context, intent)
+        LaunchDisplay.start(context, intent, launchContext)
     }
 
     private fun JSONObject.withTitle(title: String?): JSONObject = apply {
