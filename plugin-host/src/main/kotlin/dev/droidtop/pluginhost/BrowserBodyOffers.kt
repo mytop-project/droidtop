@@ -29,6 +29,7 @@ internal object BrowserBodyOffers {
         val claimed = AtomicBoolean()
         val descriptor = AtomicReference<ParcelFileDescriptor?>()
         lateinit var death: IBinder.DeathRecipient
+        lateinit var expiry: Runnable
     }
     private val offers = ConcurrentHashMap<String, Offer>()
     private val active = AtomicInteger()
@@ -46,18 +47,24 @@ internal object BrowserBodyOffers {
         val id = UUID.randomUUID().toString()
         val entry = Offer(context.applicationContext, record, token, providerId, provider, metadata, lease)
         entry.death = IBinder.DeathRecipient { revoke(id) }
+        entry.expiry = Runnable { if (entry.claimed.compareAndSet(false, true)) revoke(id) }
         offers[id] = entry
         try { provider.binder.linkToDeath(entry.death, 0) }
         catch (_: Exception) { revoke(id); return null }
         // Claim and expiry compete for the same bit. A timer that loses cannot
         // revoke a transfer that just claimed the offer.
-        main.postDelayed({ if (entry.claimed.compareAndSet(false, true)) revoke(id) }, 60_000)
+        main.postDelayed(entry.expiry, 60_000)
+        if (offers[id] !== entry) {
+            main.removeCallbacks(entry.expiry)
+            return null
+        }
         return WebSessionDownload.direct(metadata.sourceUrl, metadata.fileName, metadata.size.takeIf { it >= 0 }, mapOf(TOKEN to id, REQUIRED to "1")).copy(mimeType = metadata.mimeType)
     }
 
     fun revoke(headers: Map<String, String>) { headers[TOKEN]?.let(::revoke) }
     private fun revoke(id: String) {
         val entry = offers.remove(id) ?: return
+        main.removeCallbacks(entry.expiry)
         runCatching { entry.descriptor.getAndSet(null)?.close() }
         runCatching { entry.provider.binder.unlinkToDeath(entry.death, 0) }
         runCatching { rpc.execute { runCatching { entry.provider.cancel(entry.token, entry.providerId) } } }
@@ -91,6 +98,7 @@ internal object BrowserBodyOffers {
         val id = headers[TOKEN] ?: error("This browser download cannot resume after a restart; open the page and start it again")
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used" }
+        main.removeCallbacks(entry.expiry)
         if (active.incrementAndGet() > 4) { active.decrementAndGet(); revoke(id); error("Four browser downloads are already transferring; try again after one finishes") }
         try {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
