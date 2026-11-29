@@ -96,10 +96,11 @@ class BrowserSurfaceActivity : Activity() {
             for (event in events) {
                 when (event.kind) {
                     "navigation" -> {
-                        location.text = event.url
+                        val url = event.url?.takeIf { it.isNotBlank() }
+                        location.text = url ?: asked.label
                         canGoBack = event.back
                         back.isEnabled = canGoBack && !backInFlight
-                        event.url?.let { WebViewProviders.surfacePage(asked.token, it) }
+                        url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
                         pageLoading = event.loading
