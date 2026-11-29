@@ -109,16 +109,22 @@ object PluginCatalogScreen {
         if (query.isBlank()) return emptyList()
         val installed = PluginStore.installed(context).associateBy { it.manifest.id }
         val userKeys = UserOriginKeys.load(UserOriginKeys.storeFile(context))
-        val matches = linkedMapOf<String, Pair<Boolean, CatalogItem>>()
+        val matches = linkedMapOf<String, Pair<Int, CatalogItem>>()
         for (listing in PluginCatalog.listings(context)) {
             for (origin in listing.index.origins) {
                 val state = PluginCatalog.originState(listing.source, origin, userKeys)
                 val offered = state == PluginCatalog.OriginState.Offered
                 for (plugin in origin.plugins) {
                     if (plugin.id in installed || !matchesQuery(plugin, origin.origin, query)) continue
+                    val release = if (offered) PluginCatalog.latest(plugin, PluginCatalog.channelFor(listing.source, plugin.id)) else null
+                    val priority = when {
+                        release != null && release.incompatibility() == null -> 2
+                        offered -> 1
+                        else -> 0
+                    }
                     val existing = matches[plugin.id]
-                    if (existing == null || (offered && !existing.first)) {
-                        matches[plugin.id] = offered to rowFor(listing.source, origin, state, plugin, null, null)
+                    if (existing == null || priority > existing.first) {
+                        matches[plugin.id] = priority to rowFor(listing.source, origin, state, plugin, null, null)
                     }
                 }
             }
