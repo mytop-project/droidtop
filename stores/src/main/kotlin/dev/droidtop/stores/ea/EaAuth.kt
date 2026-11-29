@@ -76,6 +76,19 @@ object EaAuth {
 
     fun load(context: Context): Account? = read(context.applicationContext)?.let(::fromJson)
 
+    internal data class LibraryOwner(val userId: String, val generation: Long)
+
+    internal fun libraryOwner(context: Context): LibraryOwner? = synchronized(refreshLock) {
+        load(context)?.userId?.takeIf { it.isNotBlank() }?.let { LibraryOwner(it, generation.get()) }
+    }
+
+    internal fun saveLibrary(context: Context, owner: LibraryOwner, save: () -> Unit) = synchronized(refreshLock) {
+        check(generation.get() == owner.generation && load(context)?.userId == owner.userId) {
+            "The EA account changed during refresh. Refresh the current account again."
+        }
+        save()
+    }
+
     private fun deviceId(context: Context): String {
         val prefs = context.applicationContext.getSharedPreferences("ea-auth", Context.MODE_PRIVATE)
         prefs.getString("device", null)?.let { return it }

@@ -95,6 +95,7 @@ class EAStore : StoreLibrary {
 
     override suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
+            val owner = EaAuth.libraryOwner(context) ?: error("Sign in to the EA app again")
             var token = EaAuth.accessToken(context) ?: error("Sign in to the EA app again")
             val offers = ArrayList<String>()
             val seenCursors = HashSet<String>()
@@ -116,8 +117,11 @@ class EAStore : StoreLibrary {
                 ensureActive()
                 productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk))))
             }.distinctBy { it.id }
-            ensureActive()
-            AtomicWrite.text(libraryFile(context), encode(games))
+            val library = encode(games)
+            EaAuth.saveLibrary(context, owner) {
+                ensureActive()
+                AtomicWrite.text(libraryFile(context), library)
+            }
             games.size
         }
     }
