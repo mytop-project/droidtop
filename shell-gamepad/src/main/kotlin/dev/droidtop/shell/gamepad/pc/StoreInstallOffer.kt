@@ -90,10 +90,19 @@ internal fun StoreInstallOfferSheet(
     val own = entry.ownStore() != null
     // null until the folders are read, so "no game folder yet" is never
     // drawn for the frame before the list arrives.
-    val read by produceState<List<InstallVolume>?>(null, entry.id) {
-        value = if (own) withContext(Dispatchers.IO) { installVolumes(context) } else emptyList()
+    var folderRetry by remember(offer) { mutableIntStateOf(0) }
+    val read by produceState<Result<List<InstallVolume>>?>(null, offer, folderRetry) {
+        value = null
+        value = try {
+            Result.success(if (own) withContext(Dispatchers.IO) { installVolumes(context) } else emptyList())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
     }
-    val places = read.orEmpty()
+    val places = read?.getOrNull().orEmpty()
+    val folderReadFailed = read?.isFailure == true
     // Keep the picker reachable after a failed lookup so it can show the error and offer a retry.
     val contentStore = entry.ownStore()
     val canOpenContent by produceState(false, entry.id, contentStore) {
@@ -117,7 +126,7 @@ internal fun StoreInstallOfferSheet(
     var selected by remember(offer) { mutableIntStateOf(0) }
     // A folder row each (Steam: one "Open the store's screen" row; no game
     // folder: none), and "Not now" last: every A press is progress.
-    val choices = if (own) places.size else 1
+    val choices = if (own && !folderReadFailed) places.size else 1
     val rows = choices + (if (canOpenContent) 1 else 0) + 1
     LaunchedEffect(rows) { selected = selected.coerceIn(0, rows - 1) }
     // The cursor starts on the folder the install would go to, whatever
@@ -128,6 +137,7 @@ internal fun StoreInstallOfferSheet(
     fun pick(index: Int) {
         when {
             !own && index == 0 -> onProceed(offer, "")
+            folderReadFailed && index == 0 -> folderRetry++
             own && index < places.size -> {
                 val place = places[index]
                 if (store.isNotEmpty() && place.path != rememberedPath) {
@@ -184,6 +194,7 @@ internal fun StoreInstallOfferSheet(
                     formatSize = formatSize,
                 )
                 read == null -> emptyList()
+                folderReadFailed -> listOf("Couldn’t read the game folders. Check that storage is available.")
                 place == null -> listOf(NO_GAME_FOLDER_LINE)
                 else -> storeInstallOfferLines(
                     update = offer.stage == StoreStage.UPDATE,
@@ -206,6 +217,8 @@ internal fun StoreInstallOfferSheet(
                     selected = selected == 0,
                     action = { pick(0) },
                 )
+            } else if (folderReadFailed) {
+                volumeRow(text = "Retry game folders", selected = selected == 0, action = { pick(0) })
             } else {
                 places.forEachIndexed { index, folder ->
                     val marker = if (index == current) " · current" else ""
