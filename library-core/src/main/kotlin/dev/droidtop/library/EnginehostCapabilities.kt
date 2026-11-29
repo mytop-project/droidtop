@@ -70,6 +70,7 @@ object EnginehostCapabilities {
         val origin: String?,
         /** Inclusive `{min, max}` ranges, as Enginehost's `VersionRange.contains` reads them. */
         val supportedRanges: List<Pair<String, String>> = emptyList(),
+        val launchCandidate: Boolean = true,
     )
 
     fun installedBundles(context: Context): List<InstalledBundle> = runCatching {
@@ -94,6 +95,7 @@ object EnginehostCapabilities {
                     // became series like "{"min":...}" that matched nothing, so a core described by a range was
                     // never counted as covering its games.
                     supportedRanges = jsonRanges(str("supportedRanges")),
+                    launchCandidate = str("launchCandidate") != "0",
                 )
             }
         }
@@ -111,7 +113,7 @@ object EnginehostCapabilities {
      */
     fun runOptionsFor(context: Context, engineFamily: String): List<EnginehostRunOption> =
         installedBundles(context)
-            .filter { it.engine.equals(engineFamily, ignoreCase = true) }
+            .filter { it.launchCandidate && it.engine.equals(engineFamily, ignoreCase = true) }
             .mapNotNull { bundle ->
                 // A bundle with no runtime version cannot answer the
                 // contract's required engineVersion, so it is not offerable.
