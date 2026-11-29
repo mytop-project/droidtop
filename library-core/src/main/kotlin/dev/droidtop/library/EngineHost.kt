@@ -190,6 +190,7 @@ object EngineHost {
         // GAME_ENDED why it did not take saveRoot, so droidtop can bring the saves over from where they went.
         savesSynced: Boolean = false,
         launchContext: LaunchContext? = LaunchDisplay.launchContext,
+        selectedRuntime: EnginehostManualChoicePrefs.Choice? = null,
     ) {
         check(isInstalled(context)) { "enginehost ($PACKAGE_NAME) isn't installed" }
         val hasOwnConfig = File(gameFolder, "enginehost.json").isFile
@@ -204,7 +205,7 @@ object EngineHost {
             if (!hasOwnConfig) {
                 // An answer already recorded for this game makes every
                 // later launch fully programmatic.
-                val remembered = EnginehostManualChoicePrefs.get(context, gameFolder)
+                val remembered = selectedRuntime ?: EnginehostManualChoicePrefs.get(context, gameFolder)
                 if (remembered != null) {
                     putExtra(
                         EnginehostIntents.EXTRA_CONFIG,
@@ -244,7 +245,10 @@ object EngineHost {
                                         EnginehostManualChoicePrefs.set(context, gameFolder, choice)
                                     }
                                     withContext(Dispatchers.Main) {
-                                        launch(context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced, launchContext)
+                                        launch(
+                                            context, gameFolder, target, chosen.engineVersion, title, saveRoot, savesSynced,
+                                            launchContext = launchContext, selectedRuntime = choice,
+                                        )
                                     }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
