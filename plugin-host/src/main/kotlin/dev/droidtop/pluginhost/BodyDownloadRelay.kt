@@ -84,7 +84,10 @@ internal object BodyDownloadRelay {
                     endpoint.binder.linkToDeath({ connections.remove(record.manifest.id, this@Connection) }, 0)
                     transport = endpoint
                     ready.complete(endpoint)
-                } catch (_: Exception) { ready.complete(null) }
+                } catch (_: Exception) {
+                    connections.remove(record.manifest.id, this@Connection)
+                    ready.complete(null)
+                }
             }
             override fun download(token: String?, offerId: String?, metadataJson: String?) {
                 if (Binder.getCallingUid() != uid || token == null || offerId == null || offerId.length !in 1..128 || metadataJson == null) return

@@ -135,7 +135,7 @@ object WebViewProviders {
                 ready = { if (isUntaken(token) && !start() && withdrawUntaken(token)) fallback() },
                 unavailable = {
                     if (withdrawUntaken(token)) {
-                        dev.droidtop.library.settings.Notices.flash("Update droidtop Browser to transfer this download", tone = dev.droidtop.library.settings.NoticeTone.Caution, context = app)
+                        dev.droidtop.library.settings.Notices.flash("Droidtop Browser could not prepare the download. Try again or check for a browser update.", tone = dev.droidtop.library.settings.NoticeTone.Caution, context = app)
                         fallback()
                     } else cancel(token)
                 },
