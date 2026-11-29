@@ -422,6 +422,7 @@ object PluginCatalogScreen {
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     "An install batch is already running."
                                 } else {
+                                    lastBulk.update { it - sourceId }
                                     try {
                                         PluginCatalog.installAll(ctx, source, onStatus)
                                             .also { result -> lastBulk.update { it + (sourceId to result) } }.summary
@@ -459,6 +460,7 @@ object PluginCatalogScreen {
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     return@update "A catalog batch is already running."
                                 }
+                                lastBulk.update { it - sourceId }
                                 try {
                                     PluginCatalog.updateAll(ctx, onStatus, only = source)
                                         .also { summary -> lastBulk.update { it + (sourceId to PluginCatalog.BulkInstallResult(summary)) } }
