@@ -708,10 +708,10 @@ object PluginCatalogScreen {
         iconFile: String?,
         job: PluginJobsCenter.Entry? = null,
     ): CatalogItem {
-        val action = actionFor(source, state, plugin, installed)
+        val channel = PluginCatalog.channelFor(source, plugin.id)
+        val action = actionFor(source, channel, state, plugin, installed)
         val id = "plugins_catalog_${plugin.id}"
         val conflict = PluginCatalog.hasOrderConflict(plugin)
-        val channel = PluginCatalog.channelFor(source, plugin.id)
         val incompatible = PluginCatalog.latest(plugin, channel)?.incompatibility()
         val page = CatalogScreen(
             id = "${id}_page",
@@ -768,24 +768,28 @@ object PluginCatalogScreen {
     /** The plugin page's one action: install, update, or why neither can happen. */
     private fun actionFor(
         source: PluginCatalogSource,
+        channel: PluginChannel,
         state: PluginCatalog.OriginState,
         plugin: PluginCatalogPlugin,
         installed: PluginRecord?,
     ): CatalogItem {
         val offered = state == PluginCatalog.OriginState.Offered
-        val channel = PluginCatalog.channelFor(source, plugin.id)
         val latest = PluginCatalog.latest(plugin, channel)
         val isUpdate = offered && installed != null && latest != null && PluginCatalog.updateFor(plugin, installed, channel) != null
         val id = "plugins_catalog_${plugin.id}_action"
+        suspend fun installCurrent(ctx: Context, release: PluginCatalogRelease, onStatus: (String) -> Unit): String {
+            val current = PluginCatalogSources.byId(ctx, source.id) ?: return CATALOG_REMOVED
+            if (PluginCatalog.channelFor(current, plugin.id) != channel) {
+                return "The release channel changed. Reopen the plugin details and try again."
+            }
+            return PluginCatalog.install(ctx, plugin, release, onStatus)
+        }
         return when {
             isUpdate -> AsyncActionItem(
                 id = id,
                 title = "Update",
                 value = "Update to ${latest!!.version}",
-                run = { ctx, onStatus ->
-                    if (PluginCatalogSources.byId(ctx, source.id) == null) CATALOG_REMOVED
-                    else PluginCatalog.install(ctx, plugin, latest!!, onStatus)
-                },
+                run = { ctx, onStatus -> installCurrent(ctx, latest!!, onStatus) },
             )
             installed != null -> ActionItem(id = id, title = "Installed", value = "Installed ${installed.manifest.version}")
             latest?.incompatibility() != null -> ActionItem(
@@ -798,10 +802,7 @@ object PluginCatalogScreen {
                 id = id,
                 title = "Install",
                 value = "Install ${latest.version}",
-                run = { ctx, onStatus ->
-                    if (PluginCatalogSources.byId(ctx, source.id) == null) CATALOG_REMOVED
-                    else PluginCatalog.install(ctx, plugin, latest, onStatus)
-                },
+                run = { ctx, onStatus -> installCurrent(ctx, latest, onStatus) },
             )
             !offered -> ActionItem(
                 id = id,
