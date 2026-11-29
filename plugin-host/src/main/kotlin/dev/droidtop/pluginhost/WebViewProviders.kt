@@ -100,8 +100,9 @@ object WebViewProviders {
         val packageName = record.manifest.app?.packageName ?: return false
         val token = register(record.manifest.id, request, sites, onClosed)
         if (request.mode == WebSessionRequest.Mode.OPEN) requireBodyBeforeTake(token)
+        val app = context.applicationContext
         val surfaceFallback = {
-            if (request.mode == WebSessionRequest.Mode.BROWSE || !openLegacy(context, record, request, sites, onClosed, fallback)) fallback()
+            if (request.mode == WebSessionRequest.Mode.BROWSE || !openLegacy(app, record, request, sites, onClosed, fallback)) fallback()
         }
         if (!BrowserSurfaceActivity.open(context, record, token, request.label, request.mode == WebSessionRequest.Mode.BROWSE, surfaceFallback)) {
             pending.remove(token)
@@ -125,15 +126,16 @@ object WebViewProviders {
         val pkg = record.manifest.app?.packageName ?: return false
         val token = register(record.manifest.id, request, sites, onClosed)
         if (request.mode == WebSessionRequest.Mode.OPEN) requireBodyBeforeTake(token)
+        val app = context.applicationContext
         fun start(): Boolean = runCatching {
-            context.startActivity(Intent(ACTION).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_TOKEN, token))
+            app.startActivity(Intent(ACTION).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_TOKEN, token))
         }.isSuccess
         if (request.mode == WebSessionRequest.Mode.OPEN) {
-            BodyDownloadRelay.prepare(context, record, token,
+            BodyDownloadRelay.prepare(app, record, token,
                 ready = { if (isUntaken(token) && !start() && withdrawUntaken(token)) fallback() },
                 unavailable = {
                     if (withdrawUntaken(token)) {
-                        dev.droidtop.library.settings.Notices.flash("Update droidtop Browser to transfer this download", tone = dev.droidtop.library.settings.NoticeTone.Caution, context = context.applicationContext)
+                        dev.droidtop.library.settings.Notices.flash("Update droidtop Browser to transfer this download", tone = dev.droidtop.library.settings.NoticeTone.Caution, context = app)
                         fallback()
                     } else cancel(token)
                 },
@@ -261,7 +263,7 @@ object WebViewProviders {
             if (!reported) {
                 if (context != null) deliver {
                     val reason = if (error is BrokerException) error.message.orEmpty().take(512) else "The browser result could not be kept; reopen the page and try again"
-                    dev.droidtop.library.settings.Notices.flash(reason, tone = dev.droidtop.library.settings.NoticeTone.Caution, context = context.applicationContext)
+                    dev.droidtop.library.settings.Notices.flash(reason, tone = dev.droidtop.library.settings.NoticeTone.Caution, context = app)
                 }
                 complete(token, asked, WebSessionResult(false, null, null))
             }
