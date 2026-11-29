@@ -150,6 +150,9 @@ object ComputerLaunch {
      * to show. [entryId] is the library entry the stream runs as. Network and file work: never on the main thread.
      */
     fun stream(context: Context, computer: Computer, key: String, title: String, entryId: String?): String {
+        if (resumeIntent(context).resolveActivity(context.packageManager) == null) {
+            return "This build of Droidtop couldn’t open the Windowcast stream screen."
+        }
         val viewer = try {
             viewerId(context)
         } catch (error: Exception) {
@@ -262,13 +265,17 @@ object ComputerLaunch {
     fun openWindowcast(context: Context, computer: Computer, answered: String?, title: String, started: String, entryId: String?): String {
         val open = streamIntent(context, computer, answered, title)
             ?: return "$started ${computer.name} has no address to show it from."
+        if (open.resolveActivity(context.packageManager) == null) {
+            return "$started This build of Droidtop couldn’t open the Windowcast stream screen."
+        }
         // The stream is the running game, as a Windows game's screen is (mytop-project/tracker#428): it goes through the one
         // launch path, so the companion's Game tab and the Quick Menu name it and Quit is Disconnect.
         val ctx = entryId?.let { id -> LaunchDisplay.launchContext?.takeIf { it.gameId == id } ?: LaunchContext(id, null) }
         ctx?.let { open.putExtra(EXTRA_ENTRY_ID, it.gameId) }
         val failure = runCatching { LaunchDisplay.start(context, open, ctx) }.exceptionOrNull()
             ?: return "$started Opening ${computer.name} in windowcast."
-        return "$started The stream would not open: ${failure.message}."
+        Timber.w(failure, "Could not open the Windowcast stream screen")
+        return "$started Droidtop couldn’t open the stream screen. Try opening the stream again."
     }
 
     /** The running stream screen to the front, without connecting again: opening a stream that runs resumes it. */
