@@ -749,16 +749,22 @@ object AppSettingsCatalogs {
                         // plugin version and source address are on its
                         // Details page, not in the row (UI pass
                         // 2026-09-24, M5: package ids and URLs in the list).
-                        bundles.map { bundle ->
+                        bundles.distinct().mapIndexed { index, bundle ->
                             val name = engineRuntimeName(bundle.engine, bundle.engineContext)
+                            val rowId = "enginehost_bundle_${bundle.bundleId}_$index"
+                            val availability = when {
+                                !bundle.launchCandidate -> "Unavailable for default launches"
+                                bundle.needsApproval -> "Approval required in Enginehost"
+                                else -> null
+                            }
                             NestedScreenItem(
-                                id = "enginehost_bundle_${bundle.bundleId}",
+                                id = rowId,
                                 title = name,
-                                subtitle = bundle.supportedSeries.takeIf { it.isNotEmpty() }
+                                subtitle = availability ?: bundle.supportedSeries.takeIf { it.isNotEmpty() }
                                     ?.let { "Runs versions ${it.joinToString(", ") { series -> "$series.x" }}" },
                                 valueLabel = { bundle.runtimeVersion },
                                 inline = CatalogScreen(
-                                    id = "enginehost_bundle_detail_${bundle.bundleId}",
+                                    id = "${rowId}_details",
                                     title = name,
                                     groups = {
                                         listOf(
@@ -767,6 +773,7 @@ object AppSettingsCatalogs {
                                                 title = "Details",
                                                 items = listOfNotNull(
                                                     ActionItem(id = "bundle_id", title = "Bundle", value = bundle.bundleId),
+                                                    availability?.let { ActionItem(id = "bundle_availability", title = it) },
                                                     bundle.runtimeVersion?.let {
                                                         ActionItem(id = "bundle_runtime", title = "Engine version", value = it)
                                                     },
