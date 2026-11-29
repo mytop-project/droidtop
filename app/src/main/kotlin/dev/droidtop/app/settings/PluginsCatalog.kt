@@ -1190,7 +1190,12 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                     var cacheBytes = 0L
                     for (file in files.iterator()) {
                         ensureActive()
-                        val attrs = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                        val attrs = try {
+                            Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                        } catch (_: java.nio.file.NoSuchFileException) {
+                            // A plugin can remove a temporary file while the screen is measuring it.
+                            continue
+                        }
                         if (!attrs.isRegularFile) continue
                         if (file.startsWith(cachePath)) cacheBytes += attrs.size() else savedBytes += attrs.size()
                     }
@@ -1220,8 +1225,13 @@ private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
                         ),
                         ActionItem(
                             id = "plugin_storage_limit_$pluginId",
-                            title = "Storage limit",
-                            value = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES),
+                            title = "Storage used",
+                            subtitle = "Saved data and cache share this limit",
+                            value = usage?.let { (saved, cache) ->
+                                val used = dev.droidtop.library.format.ValueFormat.size(saved + cache)
+                                val limit = dev.droidtop.library.format.ValueFormat.size(PluginDataStore.LIMIT_BYTES)
+                                "$used of $limit"
+                            } ?: "Couldn’t measure",
                         ),
                     ),
                 ),
