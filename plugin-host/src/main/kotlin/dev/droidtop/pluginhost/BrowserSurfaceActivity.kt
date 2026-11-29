@@ -101,7 +101,7 @@ class BrowserSurfaceActivity : Activity() {
                         pageLabel = url ?: asked.label
                         location.text = pageLabel
                         canGoBack = event.back
-                        back.isEnabled = canGoBack && !backInFlight
+                        back.isEnabled = canGoBack
                         url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
@@ -112,7 +112,7 @@ class BrowserSurfaceActivity : Activity() {
                     "error" -> {
                         pageLoading = false
                         refreshLoadingIndicator()
-                        back.isEnabled = canGoBack && !backInFlight
+                        back.isEnabled = canGoBack
                         location.text = event.message?.takeIf { it.isNotBlank() }
                             ?: getString(R.string.browser_surface_page_failed)
                     }
@@ -269,7 +269,6 @@ class BrowserSurfaceActivity : Activity() {
         val asked = session ?: return false
         backInFlight = true
         refreshLoadingIndicator()
-        back.isEnabled = false
         scope.launch {
             try { remote { p.back(asked.token) } }
             catch (_: TimeoutCancellationException) { failed() }
