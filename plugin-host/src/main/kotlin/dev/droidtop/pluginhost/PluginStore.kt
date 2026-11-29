@@ -82,13 +82,25 @@ object PluginStore {
             record.replacedKeySha256 == null && record.replacedOrigin == null &&
             record.approvedKeySha256.matches(Regex("[a-fA-F0-9]{64}"))
 
-    private fun retainedDataPath(pluginsRoot: File, record: PluginRecord): Path {
+    fun backupDataKey(record: PluginRecord): String? {
+        if (!canKeepData(record)) return null
         val identity = listOf(record.manifest.id, record.manifest.origin, record.approvedKeySha256.lowercase())
             .joinToString("\u0000")
         val hash = java.security.MessageDigest.getInstance("SHA-256")
             .digest(identity.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-        return File(pluginsRoot, ".retained-data/$hash").toPath()
+        return hash
+    }
+
+    private fun retainedDataPath(pluginsRoot: File, record: PluginRecord): Path =
+        File(pluginsRoot, ".retained-data/${requireNotNull(backupDataKey(record))}").toPath()
+
+    fun stageRestoredData(context: Context, key: String, source: File) {
+        require(key.matches(Regex("[a-f0-9]{64}")))
+        val target = File(root(context), ".retained-data/$key").toPath()
+        if (!Files.notExists(target, NOFOLLOW_LINKS)) return
+        Files.createDirectories(target.parent)
+        Files.move(source.toPath(), target, ATOMIC_MOVE)
     }
 
     internal fun restoreRetainedData(pluginsRoot: File, record: PluginRecord) {

@@ -2,6 +2,7 @@ package dev.droidtop.app.settings
 
 import android.content.Context
 import android.net.Uri
+import dev.droidtop.pluginhost.PluginStore
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -29,6 +30,7 @@ object DroidtopBackup {
     const val MANIFEST = "manifest.json"
     const val SETTINGS = "settings.json"
     const val PLUGINS = "plugins.json"
+    private const val PLUGIN_DATA = "plugin-data"
 
     /** The databases holding the person's own data, by file name. The scan caches and indexes are rebuilt, never copied. */
     val DATABASES = listOf("droidtop-play-history.db", "droidtop-rom-cache.db")
@@ -57,14 +59,17 @@ object DroidtopBackup {
     }
 
     /** Writes the archive to [uri]: [settings] from the settings screen, the rest read here. Disk work. */
-    fun write(context: Context, uri: Uri, settings: JSONObject): String =
-        context.contentResolver.openOutputStream(uri)?.use { raw -> write(context, raw, settings) } ?: error("the file could not be opened")
+    fun write(context: Context, uri: Uri, settings: JSONObject, includePluginData: Boolean = false): String =
+        context.contentResolver.openOutputStream(uri)?.use { raw ->
+            write(context, raw, settings, includePluginData)
+        } ?: error("the file could not be opened")
 
     /** Writes the archive to [out] (a picked file, or a file sent on to a share). Disk work. */
-    fun write(context: Context, out: OutputStream, settings: JSONObject): String {
+    fun write(context: Context, out: OutputStream, settings: JSONObject, includePluginData: Boolean = false): String {
         val files = context.filesDir
         val plugins = runCatching { dev.droidtop.pluginhost.PluginStore.installed(context) }.getOrDefault(emptyList())
         var games = 0
+        var pluginFiles = 0
         out.let { raw ->
             ZipOutputStream(raw).use { zip ->
                 fun put(name: String, bytes: ByteArray) {
@@ -95,10 +100,27 @@ object DroidtopBackup {
                     checkpoint(context, name)
                     context.getDatabasePath(name).takeIf { it.isFile }?.let { put("databases/$name", it.readBytes()) }
                 }
+                if (includePluginData) for (plugin in plugins) {
+                    val key = PluginStore.backupDataKey(plugin) ?: continue
+                    val root = PluginStore.dataPathFor(context, plugin.manifest.id).toPath()
+                    if (!java.nio.file.Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue
+                    java.nio.file.Files.walk(root).use { paths ->
+                        for (path in paths.iterator()) {
+                            if (!java.nio.file.Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue
+                            val name = "$PLUGIN_DATA/$key/" + root.relativize(path).toFile().invariantSeparatorsPath
+                            if (pluginDataDestination(name) == null) continue
+                            zip.putNextEntry(ZipEntry(name))
+                            java.nio.file.Files.newInputStream(path, java.nio.file.LinkOption.NOFOLLOW_LINKS).use { it.copyTo(zip) }
+                            zip.closeEntry()
+                            pluginFiles++
+                        }
+                    }
+                }
             }
         }
         return "Backed up droidtop: settings, $games game records, play history, favourites, collections, scraped " +
-            "details and a list of ${plugins.size} plugins"
+            "details and a list of ${plugins.size} plugins" +
+            if (includePluginData) ", including $pluginFiles plugin files" else ""
     }
 
     /** Folds the write-ahead log into [name]'s main file, so the copy is whole. */
@@ -156,6 +178,12 @@ object DroidtopBackup {
         java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
     }
 
+    private fun pluginDataDestination(name: String): String? {
+        val parts = name.split('/')
+        if (parts.size < 3 || parts[0] != PLUGIN_DATA || !parts[1].matches(Regex("[a-f0-9]{64}"))) return null
+        return name.takeIf { parts.drop(2).all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it } }
+    }
+
     private fun recoverPendingRestore(pending: File, previous: File) {
         if (!previous.exists()) return
         if (pending.exists()) {
@@ -182,7 +210,7 @@ object DroidtopBackup {
                             (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("label")?.takeIf { l -> l.isNotBlank() } }
                         }
                         else -> {
-                            val to = destinationOf(entry.name) ?: continue
+                            val to = destinationOf(entry.name) ?: pluginDataDestination(entry.name) ?: continue
                             File(pending, to).apply { parentFile?.mkdirs() }.outputStream().use { zip.copyTo(it) }
                             files++
                         }
@@ -227,6 +255,9 @@ object DroidtopBackup {
                 target.parentFile?.mkdirs()
                 for (suffix in listOf("-wal", "-shm", "-journal")) File(target.path + suffix).delete()
                 staged.copyTo(target, overwrite = true)
+            }
+            File(pending, PLUGIN_DATA).listFiles()?.filter { it.isDirectory }?.forEach {
+                PluginStore.stageRestoredData(context, it.name, it)
             }
         }.onFailure { android.util.Log.w("droidtop.backup", "Finishing a restore failed", it) }
         pending.deleteRecursively()

@@ -223,7 +223,15 @@ object DroidtopWideSettings {
                             title = "Back up droidtop",
                             mimeType = "application/zip",
                             createName = "droidtop-backup.zip",
-                            onPicked = ::writeBackup,
+                            onPicked = { ctx, uri -> writeBackup(ctx, uri) },
+                        ),
+                        DocumentPickItem(
+                            id = "pref_global_backup_with_plugin_data",
+                            title = "Back up droidtop with plugin data",
+                            subtitle = "Includes saved files from supported signed plugins. These files may contain credentials.",
+                            mimeType = "application/zip",
+                            createName = "droidtop-backup-with-plugin-data.zip",
+                            onPicked = { ctx, uri -> writeBackup(ctx, uri, includePluginData = true) },
                         ),
                         DocumentPickItem(
                             id = "pref_global_restore",
@@ -759,8 +767,8 @@ object DroidtopWideSettings {
      * JSON. Not a device backup: the scan cache, downloaded themes and
      * folder grants are separate state, and grants need consent again.
      */
-    private fun writeBackup(context: Context, uri: Uri): String = runCatching {
-        DroidtopBackup.write(context, uri, settingsJson(context))
+    private fun writeBackup(context: Context, uri: Uri, includePluginData: Boolean = false): String = runCatching {
+        DroidtopBackup.write(context, uri, settingsJson(context), includePluginData)
     }.getOrElse {
         android.util.Log.w("droidtop.settings", "Backup failed", it)
         "Backup failed. Check there is space left on the storage you chose and try again."
