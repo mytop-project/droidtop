@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the watchdog found wrong with a launch. */
 enum class LaunchTrouble {
@@ -300,6 +301,7 @@ object LaunchWatchdog {
         val note = expectation?.advice
         expected = null
         val checkStall = retroArchCorePath != null || expectation != null
+        val session = LaunchDisplay.running.value
         job = scope.launch {
             val appName = TaskManager.appLabel(appContext, packageName) ?: packageName
             val started = System.currentTimeMillis()
@@ -340,6 +342,7 @@ object LaunchWatchdog {
                     missedBefore = missedBefore,
                     seenListed = seenListed,
                 )
+                if (!isActive) return@launch
                 missedBefore = if (listed == false) missedBefore + 1 else 0
                 if (listed == true) seenListed = true
                 when (val verdict = LaunchWatchPolicy.judge(observation)) {
@@ -349,7 +352,11 @@ object LaunchWatchdog {
                     is WatchVerdict.Trouble -> {
                         if (LaunchWatchPolicy.leftBeforePlaying(packageName, verdict.trouble)) {
                             ScanLog.write("launch watchdog: $packageName returned after $elapsed ms with nothing open: left before playing, no alert")
-                            if (LaunchDisplay.runningPackageName == packageName) LaunchDisplay.clearRunning()
+                            withContext(Dispatchers.Main.immediate) {
+                                if (LaunchDisplay.running.value === session && LaunchDisplay.runningPackageName == packageName) {
+                                    LaunchDisplay.clearRunning()
+                                }
+                            }
                             return@launch
                         }
                         ScanLog.write("launch watchdog: $packageName ${verdict.trouble} after $elapsed ms")
@@ -358,6 +365,7 @@ object LaunchWatchdog {
                         val leftOver = verdict.trouble != LaunchTrouble.NOT_RESPONDING && verdict.trouble != LaunchTrouble.STALLED &&
                             observation.freshProcess == true
                         val closed = leftOver && TaskManager.close(appContext, packageName).sessionOver
+                        if (!isActive) return@launch
                         if (leftOver) ScanLog.write("launch watchdog: $packageName left a process with no window: ${if (closed) "closed" else "could not close it"}")
                         val core = retroArchCorePath?.let { runCatching { RetroArchCores.suspect(packageName, it) }.getOrNull() }
                         alertFlow.value = LaunchAlert(
