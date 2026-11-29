@@ -27612,9 +27612,14 @@ the secondary path for sources that publish no key.
   (`docs/plugin-api.md` 3 I2).
   **The on-device tests also run on an emulator (decided 2026-10-29, mytop-project/tracker#735).** `emulator-tests.yml`,
   nightly, by hand and when it or the tests change, takes the x86_64 debug APK and the test APK of one `android-build`
-  run (the latest successful one on `main`, or the run it is given) and runs them on an x86_64 AOSP emulator with
+  run and runs them on an x86_64 AOSP emulator with
   `scripts/emulator-tests.sh`, started as mytop-project/enginehost's `conformance-emulator.yml` starts its own (the same
-  pinned `ReactiveCircus/android-emulator-runner`), on Android 13 and 14. It fails when a test fails or droidtop is not
+  pinned `ReactiveCircus/android-emulator-runner`), on Android 13 and 14. Which runs (`scripts/emulator-build.py`,
+  2026-11-29; the owner: "We also need those tests to check all three channels"): the nightly, and a by-hand run
+  without a run id, test the latest successful build of each release channel, `unstable`, `testing` and `stable`, or
+  the one channel picked, each on both Android versions; a channel with no successful build fails its test rather
+  than being left out; a push of the tests tests that commit's own build; and a given run id is tested as given. It
+  fails when a test fails or droidtop is not
   running, or has crashed, 30 s after it is started. A test known to fail can be listed in `KNOWN_FAILING` in the
   script with its issue: it is then reported and does not fail the run, and its passing fails it, so the entry is
   removed when the issue is fixed. The list is empty since #741's contained folder works (2026-11-17). `PluginStartRigTest` is run and reported without failing the run,
@@ -27823,7 +27828,7 @@ shares with Enginehost, Pythia and droidtop-agent moves into library repositorie
 "versioned and pinned by each app; each repo's CI builds and tests every app that uses it". droidtop takes a
 library as a submodule under `vendor/`, as it takes mytop-net. A library's CI calls
 `.github/workflows/library-check.yml` with its submodule path and the commit under test; that workflow checks out
-droidtop's `main`, moves only that submodule to the commit, and runs every module's unit tests and the debug
+droidtop's `develop`, its mainline (`main` was retired 2026-11-29), moves only that submodule to the commit, and runs every module's unit tests and the debug
 build through droidtop's own build setup (`.github/actions/android-setup`), so how droidtop builds stays in
 droidtop. Started by hand it builds the branch it is started on.
 
