@@ -103,6 +103,7 @@ internal fun StoreInstallOfferSheet(
     }
     val places = read?.getOrNull().orEmpty()
     val folderReadFailed = read?.isFailure == true
+    val readingFolders = own && read == null
     // Keep the picker reachable after a failed lookup so it can show the error and offer a retry.
     val contentStore = entry.ownStore()
     val canOpenContent by produceState(false, entry.id, contentStore) {
@@ -167,7 +168,9 @@ internal fun StoreInstallOfferSheet(
             onPad = { press ->
                 when (press.action) {
                     GamepadAction.UP, GamepadAction.DOWN -> selected = menuMove(selected, rows, press)
-                    GamepadAction.A -> pick(selected)
+                    GamepadAction.A -> {
+                        if (selected in 0 until rows && (!readingFolders || selected != rows - 1)) pick(selected)
+                    }
                     GamepadAction.B -> onDismiss()
                     else -> Unit
                 }
@@ -180,7 +183,11 @@ internal fun StoreInstallOfferSheet(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                if (own) "A picks the game folder it installs to · B cancels" else "A opens the store's screen · B cancels",
+                when {
+                    readingFolders -> "Reading game folders… · B cancels"
+                    own -> "A picks the game folder it installs to · B cancels"
+                    else -> "A opens the store's screen · B cancels"
+                },
                 color = MenuTokens.OnSurfaceMuted,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
