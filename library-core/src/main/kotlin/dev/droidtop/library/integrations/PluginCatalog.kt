@@ -492,7 +492,9 @@ object PluginCatalog {
             return@withContext if (skipped.isEmpty()) "Nothing published yet" else "Nothing was compared or updated.$notes"
         }
         val updates = offersFor(PluginStore.installed(context), fresh, userKeys(context))
-        if (updates.isEmpty()) return@withContext "Up to date$notes"
+        if (updates.isEmpty()) {
+            return@withContext if (skipped.isEmpty()) "Up to date" else "No updates found in the catalogs checked.$notes"
+        }
         val failures = mutableListOf<String>()
         updates.forEachIndexed { i, (record, offer) ->
             onStatus("Updating ${i + 1}/${updates.size}")
