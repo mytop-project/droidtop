@@ -118,6 +118,7 @@ internal fun StoreInstallOfferSheet(
         }
     }
     var contentOpen by remember(offer) { mutableStateOf(false) }
+    var proceeded by remember(offer) { mutableStateOf(false) }
     val rememberedPath = if (store.isNotEmpty()) StoreInstallVolumePrefs.remembered(context, store) else null
     // The folder the install would go to now: the remembered one when it
     // is still one of the person's game folders, otherwise the first.
@@ -136,14 +137,19 @@ internal fun StoreInstallOfferSheet(
     LaunchedEffect(places) { if (places.isNotEmpty()) selected = current }
 
     fun pick(index: Int) {
+        if (proceeded || contentOpen || index !in 0 until rows) return
         when {
-            !own && index == 0 -> onProceed(offer, "")
+            !own && index == 0 -> {
+                proceeded = true
+                onProceed(offer, "")
+            }
             folderReadFailed && index == 0 -> folderRetry++
             own && index < places.size -> {
                 val place = places[index]
                 if (store.isNotEmpty() && place.path != rememberedPath) {
                     StoreInstallVolumePrefs.remember(context, store, place.path)
                 }
+                proceeded = true
                 onProceed(offer, place.path)
             }
             canOpenContent && index == choices -> contentOpen = true
