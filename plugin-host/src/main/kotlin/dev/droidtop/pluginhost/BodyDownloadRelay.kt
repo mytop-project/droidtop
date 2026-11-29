@@ -41,6 +41,10 @@ internal object BodyDownloadRelay {
                             }
                     }
                     val transport = connection.ready.await() ?: error("The browser needs its response capability update")
+                    if (!transport.binder.isBinderAlive || !transport.runtime.isBinderAlive) {
+                        connections.remove(record.manifest.id, connection)
+                        error("The browser disconnected while preparing the download")
+                    }
                     check(allowed(app, record))
                     WebViewProviders.bodyReady(token, transport)
                 }
