@@ -1221,12 +1221,24 @@ internal fun GamepadShellBody(
         // watchdog"): plain words and the three ways out, never a black screen.
         val watchAlert by dev.droidtop.library.LaunchWatchdog.alert.collectAsState()
         watchAlert?.let { alert ->
+            var applyingFix by remember(alert) { mutableStateOf(false) }
+            fun applyFix(work: suspend () -> Unit) {
+                if (applyingFix) return
+                applyingFix = true
+                scope.launch {
+                    try {
+                        work()
+                    } finally {
+                        applyingFix = false
+                    }
+                }
+            }
             LaunchFailureDialog(
                 message = alert.message,
                 actions = listOf(
                     LaunchFailureAction("Close it") {
-                        scope.launch {
-                            val outcome = dev.droidtop.library.LaunchWatchdog.closeIt(context, alert) ?: return@launch
+                        applyFix {
+                            val outcome = dev.droidtop.library.LaunchWatchdog.closeIt(context, alert) ?: return@applyFix
                             if (outcome !is dev.droidtop.runtime.tasks.CloseOutcome.Closed) {
                                 dev.droidtop.library.LaunchWatchdog.dismiss()
                                 launchProblems.error = outcome.text
@@ -1242,14 +1254,15 @@ internal fun GamepadShellBody(
                     // it comes first.
                     val core = alert.retroArchCore?.let {
                         LaunchFailureAction("Open RetroArch") {
-                            scope.launch {
+                            applyFix {
                                 dev.droidtop.library.LaunchWatchdog.getCore(context, alert)?.let { launchProblems.error = it }
                             }
                         }
                     }
                     listOfNotNull(core) + ways
                 },
-                detail = "What droidtop saw is written to ${alert.logPath}",
+                detail = if (applyingFix) stringResource(R.string.launch_alert_applying_fix)
+                    else "What droidtop saw is written to ${alert.logPath}",
                 onDismiss = dev.droidtop.library.LaunchWatchdog::dismiss,
             )
         }

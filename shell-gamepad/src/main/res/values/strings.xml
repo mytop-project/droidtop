@@ -178,4 +178,5 @@
     <string name="gamepad_kept_copy_files_x">%1$d files from a settled conflict</string>
     <string name="gamepad_kept_copy_archive_x">Saved during sync with %1$s</string>
     <string name="gamepad_app_update_key_differs">From %1$s, different key: Android refuses it</string>
+    <string name="launch_alert_applying_fix">Working…</string>
 </resources>
