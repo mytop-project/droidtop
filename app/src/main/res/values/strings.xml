@@ -188,4 +188,8 @@
     <string name="language_title">Language</string>
     <string name="language_subtitle">For droidtop\'s own screens</string>
     <string name="language_follow_android">Follow Android</string>
+    <plurals name="update_check_catalog_failures">
+        <item quantity="one">%d plugin catalog needs attention. See Plugins in Updates.</item>
+        <item quantity="other">%d plugin catalogs need attention. See Plugins in Updates.</item>
+    </plurals>
 </resources>

@@ -134,7 +134,13 @@ object UpdateChecks {
         // Store games: the stores' own sweep, which updates what the person keeps up to date (Download rules).
         StoreAutoUpdates.request(app)
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
-        line
+        val catalogFailures = PluginCatalog.refreshProblems(app).size
+        if (catalogFailures == 0) line else {
+            val warning = app.resources.getQuantityString(
+                dev.droidtop.app.R.plurals.update_check_catalog_failures, catalogFailures, catalogFailures,
+            )
+            listOf(line, warning).filter { it.isNotBlank() }.joinToString("\n")
+        }
     }
 
     /**
