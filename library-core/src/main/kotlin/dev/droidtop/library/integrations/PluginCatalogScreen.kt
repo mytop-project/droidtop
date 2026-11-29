@@ -391,8 +391,8 @@ object PluginCatalogScreen {
                 ),
             )
         val jobs = DownloadJobs.updateJobs().filter { (tag, job) -> tag.startsWith("plugin:") && !job.done }
-        val installRunning = sourceId in installing.value
-        val load = PluginCatalog.currentIndex(context, source, refreshStale = jobs.isEmpty() && !installRunning)
+        val batchRunning = sourceId in installing.value
+        val load = PluginCatalog.currentIndex(context, source, refreshStale = jobs.isEmpty() && !batchRunning)
         // Read again: a fetch may have recorded the catalog's signing key.
         val current = PluginCatalogSources.byId(context, sourceId) ?: source
         val installed = PluginStore.installed(context).associateBy { it.manifest.id }
@@ -405,12 +405,18 @@ object PluginCatalogScreen {
                 val installedList = installed.values.toList()
                 val toInstall = PluginCatalog.installable(current, index, installedList, userKeys).size
                 val toUpdate = PluginCatalog.offersFor(installedList, listOf(PluginCatalog.Listing(current, index)), userKeys).size
-                if (toInstall > 0 || installRunning) {
+                if (batchRunning) {
+                    add(ActionItem(
+                        id = "plugins_catalog_install_all_$sourceId",
+                        title = "Working on catalog plugins",
+                        progress = -1f,
+                    ))
+                } else if (toInstall > 0) {
                     add(
                         AsyncActionItem(
                             id = "plugins_catalog_install_all_$sourceId",
                             title = "Install all",
-                            value = if (installRunning) "Installing…" else toInstall.toString(),
+                            value = toInstall.toString(),
                             run = install@{ ctx, onStatus ->
                                 val source = PluginCatalogSources.byId(ctx, sourceId) ?: return@install CATALOG_REMOVED
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
@@ -442,7 +448,7 @@ object PluginCatalogScreen {
                         )
                     }
                 }
-                if (toUpdate > 0) {
+                if (!batchRunning && toUpdate > 0) {
                     add(
                         AsyncActionItem(
                             id = "plugins_catalog_update_all_$sourceId",
