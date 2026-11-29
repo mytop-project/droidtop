@@ -664,8 +664,11 @@ class PluginUpdateSources(context: Context) : dev.droidtop.library.UpdateSources
         }
         // Where it lands is worked out once the page started something (mytop-project/tracker#859): a page opened only to read
         // (View thread on a game that is up to date) never fails for a folder it was never going to make.
-        val (placement, name) = placementFor(label, gameName, version, newest).getOrElse { return it.message ?: "The update has nowhere to go" }
         val descriptors = UpdateLinks.descriptorsFor(captured)
+        val (placement, name) = placementFor(label, gameName, version, newest).getOrElse { error ->
+            descriptors.forEach { runCatching { it.releaseBrowserResponse() } }
+            return error.message ?: "The update has nowhere to go"
+        }
         val title = "Download $name"
         // Files a host account or the host's own API served say so in the job's line (#638), no page having opened.
         val via = captured.firstNotNullOfOrNull { it.via }
