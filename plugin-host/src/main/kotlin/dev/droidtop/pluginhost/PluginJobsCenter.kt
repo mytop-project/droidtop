@@ -272,13 +272,26 @@ object PluginJobsCenter {
      */
     internal fun restore(restored: List<Entry>) {
         val now = System.currentTimeMillis()
-        val back = restored.map { if (!it.done && !it.pausable && it.nativeKind !in nativeReattachKinds) stoppedByRestart(it, now) else it }
+        val back = restored.map { entry ->
+            if (entry.done) return@map entry
+            val spec = nativeSpecs[entry.jobId]
+            if (spec?.kind == DownloadJobs.KIND && entry.resumePayload == null && DownloadJobs.hasBrowserBody(spec.args)) {
+                nativeSpecs.remove(entry.jobId, spec)
+                val reason = "This browser download cannot resume after a restart; open the page and start it again"
+                return@map stoppedByRestart(entry, now).copy(
+                    hold = null,
+                    statusLine = reason,
+                    result = PluginResult.failure(reason),
+                )
+            }
+            if (!entry.pausable && entry.nativeKind !in nativeReattachKinds) stoppedByRestart(entry, now) else entry
+        }
         state.update { current -> (back.filter { old -> current.none { it.jobId == old.jobId } } + current).distinctBy { it.jobId } }
         // A job that carries on from what it left on disk (a download's partial file) is not left paused for
         // the person to resume: it runs again from its checkpoint.
         // One the person paused stays paused: only the restart stopped the others (console, 0.2.0-dev.2129: "Get details
         // for PC games" came back Paused after the self-update and waited for Resume).
-        restored.filter { it.nativeKind?.let { k -> k in nativeReattachKinds } == true && it.paused && !it.pausedByPerson && !it.done && nativeSpecs.containsKey(it.jobId) }.forEach { entry ->
+        back.filter { it.nativeKind?.let { k -> k in nativeReattachKinds } == true && it.paused && !it.pausedByPerson && !it.done && nativeSpecs.containsKey(it.jobId) }.forEach { entry ->
             // A download the policy was holding stays held while the policy still says wait.
             val kind = entry.nativeKind
             if (entry.hold != null && kind != null && kind in downloadKinds && admission(kind, nativeSpecs[entry.jobId]?.args.orEmpty()) != null) return@forEach
