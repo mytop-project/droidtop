@@ -77,6 +77,29 @@ object PluginStore {
         }
     }
 
+    fun canKeepData(record: PluginRecord): Boolean =
+        record.manifest.kind != PluginKind.APP_INTERFACE &&
+            record.replacedKeySha256 == null && record.replacedOrigin == null &&
+            record.approvedKeySha256.matches(Regex("[a-fA-F0-9]{64}"))
+
+    private fun retainedDataPath(pluginsRoot: File, record: PluginRecord): Path {
+        val identity = listOf(record.manifest.id, record.manifest.origin, record.approvedKeySha256.lowercase())
+            .joinToString("\u0000")
+        val hash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(identity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return File(pluginsRoot, ".retained-data/$hash").toPath()
+    }
+
+    internal fun restoreRetainedData(pluginsRoot: File, record: PluginRecord) {
+        if (!canKeepData(record)) return
+        val retained = retainedDataPath(pluginsRoot, record)
+        val destination = File(pluginsRoot, "${record.manifest.id}/data").toPath()
+        if (Files.exists(retained, NOFOLLOW_LINKS) && Files.notExists(destination, NOFOLLOW_LINKS)) {
+            Files.move(retained, destination, ATOMIC_MOVE)
+        }
+    }
+
     private fun verifiedDataPath(context: Context, pluginId: String): Path {
         require(pluginId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*"))) { "Invalid plugin ID" }
         val data = dataPathFor(context, pluginId)
@@ -334,7 +357,23 @@ object PluginStore {
     @Volatile var onUninstalled: (context: Context, pluginId: String) -> Unit = { _, _ -> }
 
     /** Removes the plugin, its data and its grants; its activity ring is kept 7 days and marked removed (docs/plugin-api.md 1.5, 4.6). */
-    fun uninstall(context: Context, pluginId: String) {
+    fun uninstall(context: Context, pluginId: String, keepData: Boolean = false) {
+        val pluginsRoot = root(context)
+        if (keepData) {
+            val record = PluginBundleInstaller.readRecord(pluginsRoot, pluginId)
+                ?.takeIf(::canKeepData) ?: throw IOException("This plugin’s data cannot be kept for reinstall")
+            if (PluginJobsCenter.entries().value.any { it.pluginId == pluginId && !it.done }) {
+                throw IOException("Finish or cancel this plugin’s jobs before uninstalling it")
+            }
+            val data = verifiedDataPath(context, pluginId)
+            val retained = retainedDataPath(pluginsRoot, record)
+            PluginProcesses.retire(pluginId)
+            if (Files.exists(data, NOFOLLOW_LINKS)) {
+                Files.createDirectories(retained.parent)
+                if (!Files.notExists(retained, NOFOLLOW_LINKS)) throw IOException("A retained copy already exists for this plugin")
+                Files.move(data, retained, ATOMIC_MOVE)
+            }
+        }
         runCatching { onUninstalled(context, pluginId) }
         val audit = PluginAudit.forContext(context)
         audit.markRemoved(pluginId)

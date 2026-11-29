@@ -1494,10 +1494,10 @@ internal fun AppSettingsCatalogs.pluginPageTop(
     )
     val uninstall = PageButton(
         id = "plugin_${m.id}_uninstall",
-        label = "Uninstall",
+        label = "Uninstall and delete data",
         role = ButtonRole.DANGER,
         confirmTitle = "Remove ${m.label} and its data?",
-        run = { ctx -> PluginStore.uninstall(ctx, m.id); pluginsChanged(ctx) },
+        run = { later { ctx -> withContext(Dispatchers.IO) { PluginStore.uninstall(ctx, m.id) }; "${m.label} uninstalled" } },
     )
     val buttons = mutableListOf<PageButton>()
     val more = mutableListOf<PageButton>()
@@ -1578,6 +1578,19 @@ internal fun AppSettingsCatalogs.pluginPageTop(
         )
     }
     more += uninstall
+    if (PluginStore.canKeepData(record)) {
+        more += PageButton(
+            id = "plugin_${m.id}_uninstall_keep_data",
+            label = "Uninstall and keep data",
+            confirmTitle = "Uninstall ${m.label} and keep its saved files for a reinstall signed by the same key?",
+            run = {
+                later { ctx ->
+                    withContext(Dispatchers.IO) { PluginStore.uninstall(ctx, m.id, keepData = true) }
+                    "${m.label} uninstalled. Saved files kept."
+                }
+            },
+        )
+    }
     return CatalogPage(header = header, buttons = buttons, more = more, groups = groups)
 }
 
