@@ -90,16 +90,25 @@ internal object AppInterfaceConnections {
         }
         return try {
             val runtime = entry.runtime ?: withTimeoutOrNull(PluginRunner.CALL_TIMEOUT_MS) { entry.ready.await() }
-            if (runtime == null || bound[id] !== entry) { releaseEntry(app, id, entry); null } else entry to runtime
+            if (runtime == null || !runtime.asBinder().isBinderAlive || bound[id] !== entry) {
+                releaseEntry(app, id, entry, abandonPending = runtime == null)
+                null
+            } else {
+                entry to runtime
+            }
         } catch (error: Throwable) { releaseEntry(app, id, entry); throw error }
     }
 
-    private fun releaseEntry(context: Context, pluginId: String, entry: Bound) {
+    private fun releaseEntry(context: Context, pluginId: String, entry: Bound, abandonPending: Boolean = false) {
         val app = context.applicationContext ?: context
         val generation = synchronized(this) {
             if (bound[pluginId] !== entry) return
             entry.users = (entry.users - 1).coerceAtLeast(0)
             if (entry.users > 0) return
+            if (abandonPending && !entry.ready.isCompleted && entry.runtime == null) {
+                forgetConnection(app, pluginId, entry.connection)
+                return
+            }
             ++entry.idleGeneration
         }
         main.postDelayed({
