@@ -86,6 +86,13 @@ object PluginCatalogScreen {
     private val installing = MutableStateFlow<Set<String>>(emptySet())
     private val installedRevision = MutableStateFlow(0L)
 
+    private fun recordBulkResult(sourceId: String, result: PluginCatalog.BulkResult) {
+        lastBulk.update { batches ->
+            val previousIds = batches[sourceId]?.changedIds.orEmpty()
+            batches + (sourceId to result.copy(changedIds = (previousIds + result.changedIds).distinct()))
+        }
+    }
+
     fun installedPluginsChanged() {
         installedRevision.update { it + 1 }
     }
@@ -444,10 +451,9 @@ object PluginCatalogScreen {
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     "An install batch is already running."
                                 } else {
-                                    lastBulk.update { it - sourceId }
                                     try {
                                         PluginCatalog.installAll(ctx, source, onStatus)
-                                            .also { result -> lastBulk.update { it + (sourceId to result) } }.summary
+                                            .also { result -> recordBulkResult(sourceId, result) }.summary
                                     } finally {
                                         installing.update { it - sourceId }
                                     }
@@ -483,10 +489,9 @@ object PluginCatalogScreen {
                                 if (sourceId in installing.getAndUpdate { it + sourceId }) {
                                     return@update "A catalog batch is already running."
                                 }
-                                lastBulk.update { it - sourceId }
                                 try {
                                     PluginCatalog.updateAll(ctx, onStatus, only = source)
-                                        .also { result -> lastBulk.update { it + (sourceId to result) } }.summary
+                                        .also { result -> recordBulkResult(sourceId, result) }.summary
                                 } finally {
                                     installing.update { it - sourceId }
                                 }
