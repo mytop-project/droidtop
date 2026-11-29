@@ -218,8 +218,10 @@ internal fun PcGamePage(
     var cloudToken by remember(entry.id) { mutableIntStateOf(0) }
     // The copies a settled save conflict kept (mytop-project/tracker#822): each can be brought back from Details. Read off the
     // main thread, again after a sync or a restore.
-    val keptCopies by produceState(emptyList<dev.droidtop.library.computers.ComputerSaves.KeptCopy>(), entry.id, cloudToken) {
-        value = dev.droidtop.library.stores.StoreSaves.keptCopies(context, entry.id)
+    val keptCopies by androidx.compose.runtime.key(entry.id) {
+        produceState(emptyList<dev.droidtop.library.computers.ComputerSaves.KeptCopy>(), cloudToken) {
+            value = dev.droidtop.library.stores.StoreSaves.keptCopies(context, entry.id)
+        }
     }
     var restoreAsk by remember(entry.id) { mutableStateOf<dev.droidtop.library.computers.ComputerSaves.KeptCopy?>(null) }
     var restoring by remember(entry.id) { mutableStateOf<dev.droidtop.library.computers.ComputerSaves.KeptCopy?>(null) }
