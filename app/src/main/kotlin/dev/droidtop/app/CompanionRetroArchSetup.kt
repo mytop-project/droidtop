@@ -121,7 +121,7 @@ internal fun CompanionRetroArchSetup(entry: LibraryEntry, panelsRunning: List<de
     }
     var open by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf(false) }
+    var asking by remember(entry.id, pkg) { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     fun runSetup(action: suspend () -> String) {
         if (working) return
@@ -199,12 +199,22 @@ internal fun CompanionRetroArchSetup(entry: LibraryEntry, panelsRunning: List<de
  * has ended, and the game started again. Says "Done" or why not.
  */
 private suspend fun turnOnNetworkCommands(context: android.content.Context, entry: LibraryEntry, pkg: String): String {
+    val session = LaunchDisplay.running.value
+    if (session == null || session.context.gameId != entry.id || LaunchDisplay.runningPackageName != pkg) {
+        return "The running game changed. Open its setup to try again."
+    }
     val file = DefaultPlayers.retroArchConfigFile(pkg)
     val reach = withContext(Dispatchers.IO) { EmulatorSetup.writeReach(file) }
     when (reach) {
         EmulatorSetup.Reach.LOCKED -> return "Not turned on. " + RiskyPrompts.turnOnHint(RiskyClass.OTHER_APP_FILES)
         EmulatorSetup.Reach.NONE -> return "Not turned on: droidtop cannot reach RetroArch's settings. In RetroArch: Settings, Network, Network Commands"
         else -> Unit
+    }
+    val current = LaunchDisplay.running.value
+    if (current == null || current.context.gameId != entry.id || current.sinceEpochMs != session.sinceEpochMs ||
+        LaunchDisplay.runningPackageName != pkg
+    ) {
+        return "The running game changed. Open its setup to try again."
     }
     CompanionState.quit(context, entry)
     var waited = 0
