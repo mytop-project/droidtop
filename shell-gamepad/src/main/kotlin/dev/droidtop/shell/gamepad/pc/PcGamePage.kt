@@ -728,7 +728,11 @@ internal fun PcGamePage(
     restoreAsk?.let { copy ->
         dev.droidtop.shell.gamepad.ConfirmDialog(
             question = words(R.string.gamepad_bring_back_saves_from_x_question, copy.device),
-            detail = words(R.string.gamepad_bring_back_saves_detail),
+            detail = if (keptCopies.count { it.device == copy.device } > 1) {
+                words(R.string.gamepad_kept_copy_archive_x, copy.computer.name) + "\n" + words(R.string.gamepad_bring_back_saves_detail)
+            } else {
+                words(R.string.gamepad_bring_back_saves_detail)
+            },
             action = words(R.string.gamepad_bring_them_back),
             keep = words(R.string.gamepad_keep_these_saves),
             onConfirm = {
@@ -1353,19 +1357,26 @@ internal fun keptSaveRows(
     restoring: dev.droidtop.library.computers.ComputerSaves.KeptCopy?,
     now: Long,
     onRestore: (dev.droidtop.library.computers.ComputerSaves.KeptCopy) -> Unit,
-): List<PageFact> = copies.map { copy ->
-    val busy = copy == restoring
-    PageFact(
-        title = words(R.string.gamepad_bring_back_saves_from_x, copy.device),
-        value = if (busy) {
-            words(R.string.gamepad_bringing_back)
-        } else {
-            dev.droidtop.library.format.ValueFormat.daysAgo(now, copy.newestMs).replaceFirstChar { it.uppercase() }
-        },
-        subtitle = words(R.string.gamepad_kept_copy_files_x, copy.files),
-        onActivate = if (restoring == null) ({ onRestore(copy) }) else null,
-        tab = PageTab.DETAILS,
-    )
+): List<PageFact> {
+    val counts = copies.groupingBy { it.device }.eachCount()
+    return copies.map { copy ->
+        val busy = copy == restoring
+        PageFact(
+            title = words(R.string.gamepad_bring_back_saves_from_x, copy.device),
+            value = if (busy) {
+                words(R.string.gamepad_bringing_back)
+            } else {
+                dev.droidtop.library.format.ValueFormat.daysAgo(now, copy.newestMs).replaceFirstChar { it.uppercase() }
+            },
+            subtitle = if (counts.getValue(copy.device) > 1) {
+                words(R.string.gamepad_kept_copy_files_x, copy.files) + " · " + words(R.string.gamepad_kept_copy_archive_x, copy.computer.name)
+            } else {
+                words(R.string.gamepad_kept_copy_files_x, copy.files)
+            },
+            onActivate = if (restoring == null) ({ onRestore(copy) }) else null,
+            tab = PageTab.DETAILS,
+        )
+    }
 }
 
 /** The one quiet line under the home's hero card: "Played yesterday · 2 h 5 min". */
