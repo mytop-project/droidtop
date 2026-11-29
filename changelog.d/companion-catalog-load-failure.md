@@ -1,1 +1,3 @@
-Fixed: Companion settings pages show a retry action when they cannot load.
+### Fixed
+
+- Companion settings pages show a retry action when they cannot load.
