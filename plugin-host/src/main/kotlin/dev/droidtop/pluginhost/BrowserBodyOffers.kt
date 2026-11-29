@@ -30,9 +30,12 @@ internal object BrowserBodyOffers {
     const val TOKEN = "X-Droidtop-Browser-Body-Token"
     const val REQUIRED = "X-Droidtop-Browser-Body-Required"
     const val RESTART_REQUIRED = "This browser download cannot resume after a restart; open the page and start it again"
+    private const val OFFER_LIFETIME_MS = 60_000L
+    private const val OFFER_EXPIRED = "This browser download expired; open the page and start it again"
     private class Offer(val context: Context, val record: PluginRecord, val token: String, val providerId: String, val provider: BrowserBodyTransport, val metadata: BrowserBodyMetadata, val lease: AppInterfaceConnections.Lease) {
         val pluginId: String get() = record.manifest.id
         val claimed = AtomicBoolean()
+        val expiresAt = SystemClock.elapsedRealtime() + OFFER_LIFETIME_MS
         val descriptor = AtomicReference<ParcelFileDescriptor?>()
         lateinit var death: IBinder.DeathRecipient
         lateinit var expiry: Runnable
@@ -65,7 +68,7 @@ internal object BrowserBodyOffers {
         catch (_: Exception) { revoke(id); return null }
         // Claim and expiry compete for the same bit. A timer that loses cannot
         // revoke a transfer that just claimed the offer.
-        main.postDelayed(entry.expiry, 60_000)
+        main.postDelayed(entry.expiry, OFFER_LIFETIME_MS)
         if (offers[id] !== entry) {
             main.removeCallbacks(entry.expiry)
             return null
@@ -122,8 +125,12 @@ internal object BrowserBodyOffers {
 
     suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit) {
         val id = headers[TOKEN] ?: error(RESTART_REQUIRED)
-        val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
+        val entry = offers[id] ?: error(OFFER_EXPIRED)
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used. Open the page and start it again." }
+        if (SystemClock.elapsedRealtime() >= entry.expiresAt) {
+            revoke(id)
+            error(OFFER_EXPIRED)
+        }
         main.removeCallbacks(entry.expiry)
         if (active.incrementAndGet() > 4) {
             active.decrementAndGet()
