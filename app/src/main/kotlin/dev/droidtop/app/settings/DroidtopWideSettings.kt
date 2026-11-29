@@ -241,6 +241,16 @@ object DroidtopWideSettings {
                             confirmTitle = "Replace this device's library data with the backup's?",
                             onPicked = ::readBackup,
                         ),
+                        DocumentPickItem(
+                            id = "pref_global_restore_with_plugin_data",
+                            title = "Restore droidtop with plugin data",
+                            subtitle = "Keeps plugin files for reinstalling the matching signed plugins",
+                            mimeType = "*/*",
+                            confirmTitle = "Restore library and plugin data from a backup you trust?",
+                            onPicked = { ctx, uri ->
+                                readBackupFrom(ctx, includePluginData = true) { ctx.contentResolver.openInputStream(uri) }
+                            },
+                        ),
                     ) + shareBackupRows(context),
                 ),
                 // Which droidtop this is; seven taps on it turn on the Developer menu, where it then opens from.
@@ -815,11 +825,16 @@ object DroidtopWideSettings {
     private fun readBackup(context: Context, uri: Uri): String = readBackupFrom(context) { context.contentResolver.openInputStream(uri) }
 
     /** [readBackup] from whatever [open] opens anew each time it is called: a picked file, or a file fetched from a share. */
-    private fun readBackupFrom(context: Context, open: () -> java.io.InputStream?): String = runCatching {
+    private fun readBackupFrom(
+        context: Context,
+        includePluginData: Boolean = false,
+        open: () -> java.io.InputStream?,
+    ): String = runCatching {
         val head = open()?.use { stream -> ByteArray(2).also { stream.read(it) } }
             ?: error("the file could not be opened")
         if (head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) {
-            val staged = open()?.use { DroidtopBackup.stage(context, it) } ?: error("the file could not be opened")
+            val staged = open()?.use { DroidtopBackup.stage(context, it, includePluginData) }
+                ?: error("the file could not be opened")
             staged.settings?.let { applySettings(context, it) }
             val plugins = if (staged.plugins.isEmpty()) "" else
                 " Reinstall these plugins from Plugins: ${staged.plugins.joinToString(", ")}."

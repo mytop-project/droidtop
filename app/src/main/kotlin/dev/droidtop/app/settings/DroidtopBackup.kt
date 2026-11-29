@@ -149,14 +149,14 @@ object DroidtopBackup {
 
     /** [stage] from [input] (a picked file, or one fetched from a share). Disk work. */
     @Synchronized
-    fun stage(context: Context, input: InputStream): Staged {
+    fun stage(context: Context, input: InputStream, includePluginData: Boolean = false): Staged {
         val pending = File(context.filesDir, PENDING)
         val previous = File(context.filesDir, PREVIOUS_PENDING)
         recoverPendingRestore(pending, previous)
         val work = java.nio.file.Files.createTempDirectory(context.filesDir.toPath(), "$PENDING-import-").toFile()
         try {
             val incoming = File(work, "incoming").apply { mkdir() }
-            val staged = readArchive(input, incoming)
+            val staged = readArchive(input, incoming, includePluginData)
             val hadPending = pending.exists()
             if (hadPending) moveRestoreDirectory(pending, previous)
             try {
@@ -208,7 +208,7 @@ object DroidtopBackup {
         }
     }
 
-    private fun readArchive(input: InputStream, pending: File): Staged {
+    private fun readArchive(input: InputStream, pending: File, includePluginData: Boolean): Staged {
         var settings: JSONObject? = null
         var manifest: JSONObject? = null
         var plugins = emptyList<String>()
@@ -227,7 +227,7 @@ object DroidtopBackup {
                             (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("label")?.takeIf { l -> l.isNotBlank() } }
                         }
                         else -> {
-                            val pluginDestination = pluginDataDestination(entry.name)
+                            val pluginDestination = if (includePluginData) pluginDataDestination(entry.name) else null
                             val to = destinationOf(entry.name) ?: pluginDestination ?: continue
                             val target = File(pending, to).apply { parentFile?.mkdirs() }
                             if (pluginDestination == null) {
