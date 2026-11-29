@@ -110,8 +110,15 @@ object Computers {
     fun anyKnown(): Boolean = cache?.any { !it.handheld } == true
 
     @Synchronized
-    fun put(context: Context, computer: Computer) {
-        write(context, devices(context).filter { it.id != computer.id } + computer)
+    fun put(context: Context, computer: Computer): Computer {
+        val current = devices(context)
+        val previous = current.firstOrNull { it.id == computer.id && it.kind == computer.kind }
+        val paired = if (previous == null) computer else computer.copy(
+            showGames = previous.showGames,
+            showApps = previous.showApps,
+        )
+        write(context, current.filter { it.id != paired.id } + paired)
+        return paired
     }
 
     @Synchronized

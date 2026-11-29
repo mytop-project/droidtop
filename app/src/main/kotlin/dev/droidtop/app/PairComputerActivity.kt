@@ -354,10 +354,10 @@ private fun keep(context: Context, reply: JSONObject): Computer {
         kind = if (handheld) Computers.KIND_HANDHELD else Computers.KIND_COMPUTER,
         fingerprint = reply.optString("fingerprint").takeIf { it.isNotBlank() },
     )
-    Computers.put(context, computer)
+    val paired = Computers.put(context, computer)
     val appContext = context.applicationContext
     Thread({ runCatching { PairedDevices.changed(appContext) } }, "devices-changed").start()
-    return computer
+    return paired
 }
 
 /** A handheld paired: nothing to choose (handhelds share no library yet), only what pairing it does. */
