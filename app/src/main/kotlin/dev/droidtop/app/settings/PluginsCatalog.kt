@@ -97,6 +97,7 @@ import dev.droidtop.library.settings.FolderPickItem
 import dev.droidtop.library.settings.CatalogIcon
 import dev.droidtop.library.settings.GamingSettingsCatalog
 import dev.droidtop.library.settings.NestedScreenItem
+import dev.droidtop.library.settings.CatalogItem
 import dev.droidtop.library.settings.Notice
 import dev.droidtop.library.settings.NoticeAction
 import dev.droidtop.library.settings.NoticeItem
@@ -288,6 +289,12 @@ internal suspend fun AppSettingsCatalogs.pluginsGroups(context: Context): List<C
             id = "plugins_more",
             title = null,
             items = listOf(
+                NestedScreenItem(
+                    id = "plugins_storage_overview",
+                    title = "Plugin storage",
+                    subtitle = "See how much space each installed plugin uses",
+                    inline = pluginStorageOverview(),
+                ),
                 // Which plugin or app opens which kind of link (docs/SPEC.md 12a "Links").
                 NestedScreenItem(
                     id = "plugins_link_handlers",
@@ -1173,6 +1180,41 @@ internal fun AppSettingsCatalogs.pluginDetailPage(
     )
     return pluginPageTop(context, record, userKeys, catalogNames, grantSnapshot, runtimeNeed, catalogOffer, approveAction, groups)
 }
+
+private fun pluginStorageOverview() = CatalogScreen(
+    id = "plugin_storage_overview",
+    title = "Plugin storage",
+    groups = { context ->
+        withContext(Dispatchers.IO) {
+            val plugins = PluginStore.installed(context).map { record ->
+                ensureActive()
+                val manifest = record.manifest
+                val usage = try {
+                    PluginDataStore(PluginStore.dataPathFor(context, manifest.id)).storageUsage { ensureActive() }
+                } catch (_: java.io.IOException) {
+                    null
+                }
+                manifest to usage?.totalBytes
+            }.sortedBy { it.first.label.lowercase() }.sortedByDescending { it.second }
+            val rows: List<CatalogItem> = plugins.map { (manifest, bytes) ->
+                NestedScreenItem(
+                    id = "plugin_storage_overview_${manifest.id}",
+                    title = manifest.label,
+                    inline = pluginStorageScreen(manifest.id),
+                    valueLabel = { bytes?.let(dev.droidtop.library.format.ValueFormat::size) ?: "Couldn’t measure" },
+                )
+            }
+            listOf(
+                CatalogGroup(
+                    id = "plugin_storage_overview_installed",
+                    title = "Saved data and cache",
+                    items = rows.ifEmpty { listOf(ActionItem(id = "plugin_storage_overview_empty", title = "No installed plugins")) },
+                ),
+            )
+        }
+    },
+    indexGroups = { emptyList() },
+)
 
 private fun pluginStorageScreen(pluginId: String) = CatalogScreen(
     id = "plugin_storage_$pluginId",
