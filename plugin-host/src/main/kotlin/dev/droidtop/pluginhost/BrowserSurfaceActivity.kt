@@ -107,11 +107,11 @@ class BrowserSurfaceActivity : Activity() {
                     "loading" -> {
                         pageLoading = event.loading
                         if (pageLoading) location.text = pageLabel
-                        loading.visibility = if (pageLoading || !receivedSurface) View.VISIBLE else View.INVISIBLE
+                        refreshLoadingIndicator()
                     }
                     "error" -> {
                         pageLoading = false
-                        loading.visibility = View.INVISIBLE
+                        refreshLoadingIndicator()
                         back.isEnabled = canGoBack && !backInFlight
                         location.text = event.message?.takeIf { it.isNotBlank() }
                             ?: getString(R.string.browser_surface_page_failed)
@@ -185,7 +185,7 @@ class BrowserSurfaceActivity : Activity() {
                         surfaceView.setChildSurfacePackage(surface)
                         embeddedSurface = surface
                         receivedSurface = true
-                        if (!pageLoading) loading.visibility = View.INVISIBLE
+                        refreshLoadingIndicator()
                     }
                 } catch (_: Exception) { failed() }
                 finally { receivingSurface = false }
@@ -257,6 +257,10 @@ class BrowserSurfaceActivity : Activity() {
         if (!navigateBack()) end()
     }
 
+    private fun refreshLoadingIndicator() {
+        loading.visibility = if (pageLoading || backInFlight || !receivedSurface) View.VISIBLE else View.INVISIBLE
+    }
+
     private fun navigateBack(): Boolean {
         if (isFinishing || isDestroyed) return false
         if (backInFlight) return true
@@ -264,6 +268,7 @@ class BrowserSurfaceActivity : Activity() {
         val p = provider ?: return false
         val asked = session ?: return false
         backInFlight = true
+        refreshLoadingIndicator()
         back.isEnabled = false
         scope.launch {
             try { remote { p.back(asked.token) } }
@@ -272,7 +277,10 @@ class BrowserSurfaceActivity : Activity() {
             catch (_: Exception) { failed() }
             finally {
                 backInFlight = false
-                if (!isFinishing && !isDestroyed) back.isEnabled = canGoBack
+                if (!isFinishing && !isDestroyed) {
+                    back.isEnabled = canGoBack
+                    refreshLoadingIndicator()
+                }
             }
         }
         return true
