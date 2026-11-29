@@ -159,7 +159,7 @@ class PairComputerActivity : AppCompatActivity() {
 private sealed interface PairState {
     data object Starting : PairState
     /** [at] is this device's address and pairing port, which another handheld types: it has no broadcast to find it by. */
-    data class Showing(val code: String, val uri: String, val at: String?) : PairState
+    data class Showing(val code: String, val uri: String?, val at: String?) : PairState
     data class Paired(val computer: Computer) : PairState
     data class Failed(val reason: String) : PairState
 }
@@ -187,8 +187,13 @@ private fun PairScreen(
                 JSONObject().put("seed", seed).put("name", Computers.deviceName(context)).put("address", lan ?: ""),
             ) ?: return@pairingStep PairState.Failed("Pairing was cancelled.")
             AgentNative.failure(started)?.let { return@pairingStep PairState.Failed(it) }
+            val code = started.optString("code")
+            if (code.length != 6 || code.any { it !in '0'..'9' }) {
+                cancelPairing(owner)
+                return@pairingStep PairState.Failed(context.getString(R.string.pair_computer_code_failed))
+            }
             val port = started.optInt("port")
-            PairState.Showing(started.optString("code"), started.optString("uri"), lan?.takeIf { port > 0 }?.let { "$it:$port" })
+            PairState.Showing(code, started.optString("uri").takeIf { it.isNotBlank() }, lan?.takeIf { port > 0 }?.let { "$it:$port" })
         }
         if (state is PairState.Paired) {
             if (startedState is PairState.Showing) withContext(Dispatchers.IO) { cancelPairing(owner) }
@@ -274,7 +279,9 @@ private fun PairScreen(
                         }
                     }
                 }
-                if (wide) {
+                if (s.uri == null) {
+                    instructions(Modifier.fillMaxWidth())
+                } else if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                         instructions(Modifier.weight(1f))
                         QrCode(content = s.uri, size = 220.dp)
