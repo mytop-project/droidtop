@@ -85,7 +85,7 @@ internal object BrowserBodyOffers {
         }
         return try {
             val fd = withTimeoutOrNull(5_000) {
-                answer.await() ?: error("The browser no longer has this download")
+                answer.await() ?: error("The browser no longer has this download. Open the page and start it again.")
             } ?: error("The browser did not respond. Open the page and start the download again.")
             unclaimed.set(null)
             fd
@@ -98,14 +98,14 @@ internal object BrowserBodyOffers {
     suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit) {
         val id = headers[TOKEN] ?: error("This browser download cannot resume after a restart; open the page and start it again")
         val entry = offers[id] ?: error("This browser download expired; open the page and start it again")
-        check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used" }
+        check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used. Open the page and start it again." }
         main.removeCallbacks(entry.expiry)
         if (active.incrementAndGet() > 4) { active.decrementAndGet(); revoke(id); error("Four browser downloads are already transferring; try again after one finishes") }
         try {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
             val fd = descriptor(entry)
             entry.descriptor.set(fd)
-            check(offers[id] === entry) { "The browser disconnected" }
+            check(offers[id] === entry) { "The browser disconnected. Reopen the page and start the download again." }
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
@@ -126,7 +126,7 @@ internal object BrowserBodyOffers {
                                     do {
                                         coroutine.ensureActive()
                                         val now = SystemClock.elapsedRealtime()
-                                        check(now - lastRead < 60_000 && now - started < 3_600_000) { "The browser download stopped sending data" }
+                                        check(now - lastRead < 60_000 && now - started < 3_600_000) { "The browser stopped sending data. Reopen the page and start the download again." }
                                         if (now - lastPolicy >= 1_000) {
                                             check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
                                             lastPolicy = now
@@ -145,7 +145,7 @@ internal object BrowserBodyOffers {
                         }
                     }
                     coroutine.ensureActive()
-                    check(offers[id] === entry) { "The browser disconnected" }
+                    check(offers[id] === entry) { "The browser disconnected. Reopen the page and start the download again." }
                     check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
                     Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } finally {
