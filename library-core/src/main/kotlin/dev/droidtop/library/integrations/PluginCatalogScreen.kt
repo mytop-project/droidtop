@@ -109,15 +109,21 @@ object PluginCatalogScreen {
         if (query.isBlank()) return emptyList()
         val installed = PluginStore.installed(context).associateBy { it.manifest.id }
         val userKeys = UserOriginKeys.load(UserOriginKeys.storeFile(context))
-        val seen = mutableSetOf<String>()
-        return PluginCatalog.listings(context).flatMap { listing ->
-            listing.index.origins.flatMap { origin ->
+        val matches = linkedMapOf<String, Pair<Boolean, CatalogItem>>()
+        for (listing in PluginCatalog.listings(context)) {
+            for (origin in listing.index.origins) {
                 val state = PluginCatalog.originState(listing.source, origin, userKeys)
-                origin.plugins
-                    .filter { it.id !in installed && matchesQuery(it, origin.origin, query) && seen.add(it.id) }
-                    .map { rowFor(listing.source, origin, state, it, null, null) }
+                val offered = state == PluginCatalog.OriginState.Offered
+                for (plugin in origin.plugins) {
+                    if (plugin.id in installed || !matchesQuery(plugin, origin.origin, query)) continue
+                    val existing = matches[plugin.id]
+                    if (existing == null || (offered && !existing.first)) {
+                        matches[plugin.id] = offered to rowFor(listing.source, origin, state, plugin, null, null)
+                    }
+                }
             }
         }
+        return matches.values.map { it.second }
     }
 
     /** Whether the installed plugin [record] answers [query], the same way a catalog's plugins do. Pure. */
