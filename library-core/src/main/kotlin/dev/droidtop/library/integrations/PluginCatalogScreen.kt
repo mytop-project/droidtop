@@ -575,8 +575,8 @@ object PluginCatalogScreen {
                 add(
                     ActionItem(
                         id = "plugins_catalog_empty",
-                        title = if (load.published) "Nothing to show yet" else "No catalog is published yet",
-                        subtitle = if (load.published) "Couldn't refresh" else null,
+                        title = if (load.published) "Catalog unavailable" else "No catalog is published yet",
+                        subtitle = if (load.published) "Select Refresh catalog to try again." else null,
                     ),
                 )
             }

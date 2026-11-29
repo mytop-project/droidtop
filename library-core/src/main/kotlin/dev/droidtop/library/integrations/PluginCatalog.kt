@@ -129,6 +129,8 @@ object PluginCatalog {
             Load(fetchAndCache(context, source), null)
         } catch (failure: NotPublished) {
             Load(cached, null, published = cached != null)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             Load(
                 cached,
