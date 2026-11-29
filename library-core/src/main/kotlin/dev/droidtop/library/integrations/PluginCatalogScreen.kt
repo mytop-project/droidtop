@@ -84,6 +84,11 @@ object PluginCatalogScreen {
      */
     private val lastBulk = MutableStateFlow<Map<String, PluginCatalog.BulkResult>>(emptyMap())
     private val installing = MutableStateFlow<Set<String>>(emptySet())
+    private val installedRevision = MutableStateFlow(0L)
+
+    fun installedPluginsChanged() {
+        installedRevision.update { it + 1 }
+    }
 
     /**
      * Whether [plugin], listed under [origin], answers a search: every word of [query] is somewhere in its name, id,
@@ -390,7 +395,8 @@ object PluginCatalogScreen {
             DownloadJobs.updateJobs(entries).filter { (tag, job) -> tag.startsWith("plugin:") && !job.done }
         }.distinctUntilChanged()
             .combine(lastBulk.map { it[sourceId] }.distinctUntilChanged()) { _, _ -> Unit }
-            .combine(installing.map { sourceId in it }.distinctUntilChanged()) { _, _ -> Unit },
+            .combine(installing.map { sourceId in it }.distinctUntilChanged()) { _, _ -> Unit }
+            .combine(installedRevision) { _, _ -> Unit },
     )
 
     private fun removedCatalog() = listOf(

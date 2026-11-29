@@ -1884,6 +1884,7 @@ internal fun AppSettingsCatalogs.pluginMessagesScreen(pluginId: String, label: S
 
 /** After anything that changes which plugins run or what they may do: the status widget and background work follow. */
 internal fun AppSettingsCatalogs.pluginsChanged(context: Context) {
+    PluginCatalogScreen.installedPluginsChanged()
     PluginStatusWidgetProvider.requestUpdate(context)
     PluginBackground.changed(context)
     // A store a plugin provides comes and goes with it (docs/plugin-api.md 3 A13).
