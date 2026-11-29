@@ -1226,7 +1226,7 @@ internal fun GamepadShellBody(
                 actions = listOf(
                     LaunchFailureAction("Close it") {
                         scope.launch {
-                            val outcome = dev.droidtop.library.LaunchWatchdog.closeIt(context, alert)
+                            val outcome = dev.droidtop.library.LaunchWatchdog.closeIt(context, alert) ?: return@launch
                             if (outcome !is dev.droidtop.runtime.tasks.CloseOutcome.Closed) {
                                 dev.droidtop.library.LaunchWatchdog.dismiss()
                                 launchProblems.error = outcome.text

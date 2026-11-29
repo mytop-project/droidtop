@@ -390,8 +390,11 @@ object LaunchWatchdog {
     }
 
     /** The alert's "Close it": ends the app by the task manager's one close path, and clears the alert only when that really closed it. */
-    suspend fun closeIt(context: Context, alert: LaunchAlert): CloseOutcome {
+    suspend fun closeIt(context: Context, alert: LaunchAlert): CloseOutcome? {
+        if (alertFlow.value !== alert) return null
+        val session = LaunchDisplay.running.value
         val outcome = TaskManager.close(context.applicationContext, alert.packageName)
+        if (alertFlow.value !== alert || LaunchDisplay.running.value !== session) return null
         if (outcome.sessionOver) {
             LaunchDisplay.clearRunning()
             dismiss()
@@ -405,8 +408,11 @@ object LaunchWatchdog {
      * still needs setup. Returns the follow-up message when the alert has a core to check.
      */
     suspend fun getCore(context: Context, alert: LaunchAlert): String? {
+        if (alertFlow.value !== alert) return null
+        val session = LaunchDisplay.running.value
         val need = alert.retroArchCore ?: return null
         val closed = TaskManager.close(context.applicationContext, alert.packageName)
+        if (alertFlow.value !== alert || LaunchDisplay.running.value !== session) return null
         if (closed.sessionOver) LaunchDisplay.clearRunning()
         dismiss()
         return when (val outcome = RetroArchCores.ensure(context.applicationContext, need, asked = true)) {
