@@ -189,9 +189,16 @@ object UpdatesPage {
     ).joinToString(" · ")
 
     /** The strip's views: All with every update, then each kind that has any, each titled with its count. Pure. */
-    internal fun viewTitles(counts: Map<Kind, Int>): List<Pair<Kind?, String>> =
+    internal fun viewTitles(counts: Map<Kind, Int>, withStatus: Set<Kind> = emptySet()): List<Pair<Kind?, String>> =
         listOf<Pair<Kind?, String>>(null to "All · ${counts.values.sum()}") +
-            Kind.entries.filter { (counts[it] ?: 0) > 0 }.map { it to "${it.label} · ${counts[it]}" }
+            Kind.entries.mapNotNull { kind ->
+                val count = counts[kind] ?: 0
+                when {
+                    count > 0 -> kind to "${kind.label} · $count"
+                    kind in withStatus -> kind to kind.label
+                    else -> null
+                }
+            }
 
     /**
      * One update. [install] runs it (Update, Retry and Update all) and returns its line; null for a row that opens a page
@@ -361,7 +368,12 @@ object UpdatesPage {
         val failedReads = readFailedAt.keys.filter { it !in reading }
         val heldBack = heldBackRows(context, updates.map { it.id }.toSet())
         val counts = updates.groupingBy { it.kind }.eachCount()
-        val views = viewTitles(counts).map { (kind, title) ->
+        val withStatus = buildSet {
+            addAll(checkingRows.keys)
+            failedReads.forEach { add(it.kind) }
+            if (heldBack.isNotEmpty()) add(Kind.PLUGINS)
+        }
+        val views = viewTitles(counts, withStatus).map { (kind, title) ->
             val shown = updates.filter { kind == null || it.kind == kind }
             CatalogGroup(
                 id = "updates_view_${kind?.name?.lowercase() ?: "all"}",
