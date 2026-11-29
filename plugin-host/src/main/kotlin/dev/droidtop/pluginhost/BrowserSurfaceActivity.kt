@@ -191,12 +191,19 @@ class BrowserSurfaceActivity : Activity() {
                     val surface = remote { p.surface(token) } ?: error("The browser returned no view")
                     // setChildSurfacePackage takes ownership (Android SurfaceView API contract).
                     if (isFinishing || isDestroyed) surface.release() else {
-                        surfaceView.setChildSurfacePackage(surface)
+                        try {
+                            surfaceView.setChildSurfacePackage(surface)
+                        } catch (failure: Exception) {
+                            surface.release()
+                            throw failure
+                        }
                         embeddedSurface = surface
                         receivedSurface = true
                         refreshLoadingIndicator()
                     }
-                } catch (_: Exception) { failed() }
+                } catch (_: TimeoutCancellationException) { failed() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { failed() }
                 finally { receivingSurface = false }
             }
         }
