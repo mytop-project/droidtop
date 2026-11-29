@@ -3,4 +3,5 @@
     <string name="browser_surface_close">Close</string>
     <string name="browser_surface_back">Back</string>
     <string name="browser_surface_disconnected">The browser connection ended. Reopen the page to try again.</string>
+    <string name="browser_surface_page_failed">The page could not load.</string>
 </resources>

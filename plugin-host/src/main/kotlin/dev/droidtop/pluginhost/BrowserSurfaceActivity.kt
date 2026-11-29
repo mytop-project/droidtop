@@ -108,9 +108,9 @@ class BrowserSurfaceActivity : Activity() {
                     "error" -> {
                         pageLoading = false
                         loading.visibility = View.INVISIBLE
-                        canGoBack = false
-                        back.isEnabled = false
-                        location.text = event.message?.takeIf { it.isNotBlank() } ?: "The page could not load"
+                        back.isEnabled = canGoBack && !backInFlight
+                        location.text = event.message?.takeIf { it.isNotBlank() }
+                            ?: getString(R.string.browser_surface_page_failed)
                     }
                 }
             }
