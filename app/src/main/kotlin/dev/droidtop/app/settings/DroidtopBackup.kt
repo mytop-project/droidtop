@@ -104,13 +104,17 @@ object DroidtopBackup {
                     val key = PluginStore.backupDataKey(plugin) ?: continue
                     val root = PluginStore.dataPathFor(context, plugin.manifest.id).toPath()
                     if (!java.nio.file.Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue
+                    var remaining = PluginStore.storageLimits.max()
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     java.nio.file.Files.walk(root).use { paths ->
                         for (path in paths.iterator()) {
                             if (!java.nio.file.Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue
                             val name = "$PLUGIN_DATA/$key/" + root.relativize(path).toFile().invariantSeparatorsPath
                             if (pluginDataDestination(name) == null) continue
                             zip.putNextEntry(ZipEntry(name))
-                            java.nio.file.Files.newInputStream(path, java.nio.file.LinkOption.NOFOLLOW_LINKS).use { it.copyTo(zip) }
+                            java.nio.file.Files.newInputStream(path, java.nio.file.LinkOption.NOFOLLOW_LINKS).use {
+                                remaining = copyPluginFile(it, zip, remaining, buffer)
+                            }
                             zip.closeEntry()
                             pluginFiles++
                         }
@@ -184,6 +188,17 @@ object DroidtopBackup {
         return name.takeIf { parts.drop(2).all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it } }
     }
 
+    private fun copyPluginFile(input: InputStream, output: OutputStream, available: Long, buffer: ByteArray): Long {
+        var remaining = available
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return remaining
+            if (read > remaining) throw java.io.IOException("Plugin data exceeds the maximum storage quota")
+            output.write(buffer, 0, read)
+            remaining -= read
+        }
+    }
+
     private fun recoverPendingRestore(pending: File, previous: File) {
         if (!previous.exists()) return
         if (pending.exists()) {
@@ -198,6 +213,8 @@ object DroidtopBackup {
         var manifest: JSONObject? = null
         var plugins = emptyList<String>()
         var files = 0
+        val pluginSpace = mutableMapOf<String, Long>()
+        val pluginBuffer = ByteArray(DEFAULT_BUFFER_SIZE)
         input.let { raw ->
             ZipInputStream(raw).use { zip ->
                 while (true) {
@@ -210,8 +227,18 @@ object DroidtopBackup {
                             (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("label")?.takeIf { l -> l.isNotBlank() } }
                         }
                         else -> {
-                            val to = destinationOf(entry.name) ?: pluginDataDestination(entry.name) ?: continue
-                            File(pending, to).apply { parentFile?.mkdirs() }.outputStream().use { zip.copyTo(it) }
+                            val pluginDestination = pluginDataDestination(entry.name)
+                            val to = destinationOf(entry.name) ?: pluginDestination ?: continue
+                            val target = File(pending, to).apply { parentFile?.mkdirs() }
+                            if (pluginDestination == null) {
+                                target.outputStream().use { zip.copyTo(it) }
+                            } else {
+                                val key = pluginDestination.substringAfter('/').substringBefore('/')
+                                val remaining = pluginSpace[key] ?: PluginStore.storageLimits.max()
+                                java.nio.file.Files.newOutputStream(target.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW).use {
+                                    pluginSpace[key] = copyPluginFile(zip, it, remaining, pluginBuffer)
+                                }
+                            }
                             files++
                         }
                     }
