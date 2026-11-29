@@ -44,16 +44,13 @@ object EnginehostCapabilities {
      */
     fun holdsTask(context: Context): Boolean? = runCatching {
         val authority = Uri.parse("content://dev.enginehost.capabilities")
-        val client = context.contentResolver.acquireContentProviderClient(authority) ?: return@runCatching null
-        try {
+        val client = context.contentResolver.acquireUnstableContentProviderClient(authority) ?: return@runCatching null
+        client.use {
             val reply = client.call("state", null, null) ?: return@runCatching null
             stateAnswer(
                 game = if (reply.containsKey("game")) reply.getBoolean("game") else null,
                 tasks = if (reply.containsKey("tasks")) reply.getInt("tasks") else null,
             )
-        } finally {
-            @Suppress("DEPRECATION")
-            client.release()
         }
     }.getOrNull()
 
