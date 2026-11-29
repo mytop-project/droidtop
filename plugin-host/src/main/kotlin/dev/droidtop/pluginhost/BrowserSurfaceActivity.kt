@@ -340,7 +340,9 @@ class BrowserSurfaceActivity : Activity() {
             }
             provider?.let { p ->
                 death?.let { runCatching { p.asBinder().unlinkToDeath(it, 0) } }
-                runCatching { executor.execute { runCatching { p.close(asked.token) } } }
+                if (p.asBinder().isBinderAlive) {
+                    runCatching { closeExecutor.execute { runCatching { p.close(asked.token) } } }
+                }
             }
         }
         binding?.close()
@@ -360,6 +362,13 @@ class BrowserSurfaceActivity : Activity() {
         }
         private val sessions = ConcurrentHashMap<String, Session>()
         private val executor = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64), { task -> Thread(task, "browser-surface").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
+        // Closing a session must not wait behind its own stalled requests.
+        private val closeExecutor = ThreadPoolExecutor(
+            1, 1, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(64),
+            { task -> Thread(task, "browser-surface-close").apply { isDaemon = true } },
+            ThreadPoolExecutor.AbortPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
+
         // A timed-out Binder call cannot stall main or hold a coroutine waiting indefinitely.
         private suspend fun <T> remote(block: () -> T): T {
             val result = CompletableDeferred<T>()
