@@ -337,7 +337,14 @@ class WebSessionActivity : Activity() {
             val app = context.applicationContext
             val shownInApp = WebViewProviders.open(context, request, sites, onClosed) {
                 // The app never took the page: droidtop's own view shows it, and the caller is answered from there.
-                if (!openOwn(app, request, sites, onClosed)) onClosed(WebSessionResult(false, null, null))
+                if (!openOwn(app, request, sites, onClosed)) {
+                    dev.droidtop.library.settings.Notices.flash(
+                        "The browser page could not open. Try opening it again.",
+                        tone = dev.droidtop.library.settings.NoticeTone.Caution,
+                        context = app,
+                    )
+                    onClosed(WebSessionResult(false, null, null))
+                }
             }
             return shownInApp || openOwn(context, request, sites, onClosed)
         }
