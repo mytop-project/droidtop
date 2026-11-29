@@ -70,9 +70,13 @@ internal object BodyDownloadRelay {
                 }
                 withTimeout(5_000) { ready.await() }
             } catch (_: Exception) {
-                synchronized(this) { ready.complete(null) }
-                connections.remove(record.manifest.id, this)
+                synchronized(this) { failConnection() }
             }
+        }
+
+        private fun failConnection() {
+            connections.remove(record.manifest.id, this)
+            ready.complete(null)
         }
 
         private val host = object : IWebDownloadHost.Stub() {
@@ -81,7 +85,7 @@ internal object BodyDownloadRelay {
                 synchronized(this@Connection) {
                     if (ready.isCompleted) return
                     if (CAPABILITY !in capabilities) {
-                        ready.complete(null)
+                        failConnection()
                         return
                     }
                     val endpoint = DownloadBodyTransport(provider, runtime)
@@ -90,8 +94,7 @@ internal object BodyDownloadRelay {
                         transport = endpoint
                         ready.complete(endpoint)
                     } catch (_: Exception) {
-                        connections.remove(record.manifest.id, this@Connection)
-                        ready.complete(null)
+                        failConnection()
                     }
                 }
             }
