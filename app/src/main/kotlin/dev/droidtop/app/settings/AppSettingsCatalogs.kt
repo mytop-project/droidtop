@@ -693,9 +693,10 @@ object AppSettingsCatalogs {
         title = "Enginehost",
         groups = { context ->
             val installed = dev.droidtop.library.EngineHost.isInstalled(context)
-            val bundles = if (installed) {
-                dev.droidtop.library.EnginehostCapabilities.installedBundles(context)
-            } else emptyList()
+            val runtimeRead = if (installed) {
+                dev.droidtop.library.EnginehostCapabilities.readInstalledBundles(context)
+            } else null
+            val bundles = runtimeRead?.getOrNull().orEmpty()
             listOf(
                 CatalogGroup(
                     id = "enginehost_actions",
@@ -736,6 +737,14 @@ object AppSettingsCatalogs {
                     title = "Installed engine runtimes",
                     items = if (!installed) {
                         emptyList()
+                    } else if (runtimeRead?.isFailure == true) {
+                        listOf(
+                            ActionItem(
+                                id = "enginehost_bundles_unavailable",
+                                title = "Couldn’t read installed runtimes",
+                                subtitle = "Open Enginehost, then return here to try again",
+                            ),
+                        )
                     } else if (bundles.isEmpty()) {
                         listOf(
                             ActionItem(

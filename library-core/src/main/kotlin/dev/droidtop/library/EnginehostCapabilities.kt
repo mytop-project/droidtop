@@ -75,9 +75,13 @@ object EnginehostCapabilities {
         val needsApproval: Boolean = false,
     )
 
-    fun installedBundles(context: Context): List<InstalledBundle> = runCatching {
+    fun installedBundles(context: Context): List<InstalledBundle> =
+        readInstalledBundles(context).getOrDefault(emptyList())
+
+    fun readInstalledBundles(context: Context): Result<List<InstalledBundle>> = runCatching {
         val bundles = mutableListOf<InstalledBundle>()
-        context.contentResolver.query(PROVIDER_URI, null, null, null, null)?.use { cursor ->
+        val result = checkNotNull(context.contentResolver.query(PROVIDER_URI, null, null, null, null))
+        result.use { cursor ->
             val columns = cursor.columnNames.withIndex().associate { it.value to it.index }
             while (cursor.moveToNext()) {
                 fun str(name: String): String? =
@@ -105,7 +109,7 @@ object EnginehostCapabilities {
             }
         }
         bundles
-    }.getOrDefault(emptyList())
+    }
 
     /**
      * Every distinct way [engineFamily] could actually be run right now,
