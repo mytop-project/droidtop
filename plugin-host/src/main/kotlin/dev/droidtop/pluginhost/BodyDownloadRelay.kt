@@ -73,6 +73,8 @@ internal object BodyDownloadRelay {
                 call {
                     val manifest = java.io.File(PluginStore.payloadDirFor(app, record), "manifest.json").readText()
                     check(plugin.loadContained(record.manifest.id, manifest, emptyArray(), emptyArray(), PluginBrokers.binderFor(app, record.manifest.id)))
+                    // Loading can finish after the caller times out and a new connection starts.
+                    if (connections[record.manifest.id] !== this) return@call
                     plugin.attachRelay(record.manifest.id, CAPABILITY, host.asBinder())
                 }
                 withTimeout(5_000) { ready.await() }
