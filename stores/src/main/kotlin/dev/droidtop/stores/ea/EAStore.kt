@@ -95,13 +95,20 @@ class EAStore : StoreLibrary {
         runCatchingCancellable {
             val owner = EaAuth.libraryOwner(context) ?: error("Sign in to the EA app again")
             var token = EaAuth.accessToken(context) ?: error("Sign in to the EA app again")
-            fun queryLibrary(query: String, variables: JSONObject): String =
-                try {
-                    graphql(token, query, variables)
+            fun queryLibrary(query: String, variables: JSONObject): String {
+                fun queryForOwner(): String {
+                    check(EaAuth.libraryOwner(context) == owner) {
+                        "The EA account changed during refresh. Refresh the current account again."
+                    }
+                    return graphql(token, query, variables)
+                }
+                return try {
+                    queryForOwner()
                 } catch (_: SignedOut) {
                     token = EaAuth.refreshNow(context, token) ?: error("Sign in to the EA app again")
-                    graphql(token, query, variables)
+                    queryForOwner()
                 }
+            }
 
             val offers = ArrayList<String>()
             val seenCursors = HashSet<String>()
