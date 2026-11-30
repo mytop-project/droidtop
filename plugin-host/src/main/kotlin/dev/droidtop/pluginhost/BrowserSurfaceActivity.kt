@@ -305,10 +305,10 @@ class BrowserSurfaceActivity : Activity() {
                     if (offerPage == pageGeneration && !isFinishing && !isDestroyed &&
                         (!accepted || downloadStatus.visibility != View.VISIBLE)
                     ) {
+                        downloadStatus.visibility = View.VISIBLE
                         downloadStatus.setText(
                             if (accepted) R.string.browser_download_offer_accepted else R.string.browser_download_offer_rejected,
                         )
-                        downloadStatus.visibility = View.VISIBLE
                     }
                 }
                 catch (_: TimeoutCancellationException) { failed() }
