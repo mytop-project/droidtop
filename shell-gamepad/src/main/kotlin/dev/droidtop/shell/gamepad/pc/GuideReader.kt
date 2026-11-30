@@ -380,7 +380,8 @@ private fun PdfGuide(
             if (shown != null) {
                 Image(shown.asImageBitmap(), contentDescription = "Page ${page + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
             } else {
-                Text(stringResource(if (document.pageCount < 0) R.string.guide_unreadable else R.string.guide_opening_page), color = MenuTokens.OnSurfaceMuted)
+                val status = if (rendered?.first == page) R.string.guide_unreadable else R.string.guide_opening_page
+                Text(stringResource(status), color = MenuTokens.OnSurfaceMuted)
             }
         }
         HintRow(bindings = PDF_HINTS, background = Color.Transparent)

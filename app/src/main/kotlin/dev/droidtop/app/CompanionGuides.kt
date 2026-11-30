@@ -262,6 +262,7 @@ private fun CompanionPdfGuide(
             // The page drawn, with its number: the place is landed on only once the page asked for is laid out.
             val rendered by produceState<Pair<Int, android.graphics.Bitmap?>?>(null, page, width) {
                 val asked = page
+                value = null
                 value = asked to withContext(Dispatchers.IO) { document.render(asked, width) }
             }
             val bitmap = rendered?.takeIf { it.first == page }?.second
@@ -277,7 +278,8 @@ private fun CompanionPdfGuide(
                 if (shown != null) {
                     Image(shown.asImageBitmap(), contentDescription = "Page ${page + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
                 } else {
-                    CompanionNote(stringResource(if (document.pageCount < 0) GamepadR.string.guide_unreadable else GamepadR.string.guide_opening_page))
+                    val status = if (rendered?.first == page) GamepadR.string.guide_unreadable else GamepadR.string.guide_opening_page
+                    CompanionNote(stringResource(status))
                 }
             }
         }
