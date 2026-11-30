@@ -3,12 +3,10 @@ package dev.droidtop.pluginhost
 import android.content.Context
 import android.os.Binder
 import android.os.IBinder
-import android.os.ParcelFileDescriptor
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.*
 
 /** API 26+ body capability for a browser-owned Activity, independent of embedded SurfacePackage interfaces. */
@@ -126,23 +124,20 @@ internal object BodyDownloadRelay {
         }
     }
 
-    private suspend fun <T> call(block: () -> T): T {
-        val result = CompletableDeferred<T>()
-        val unclaimed = AtomicReference<ParcelFileDescriptor?>()
+    private suspend fun call(block: () -> Unit) {
+        val result = CompletableDeferred<Unit>()
         val request = Runnable {
             if (!result.isActive) return@Runnable
             try {
-                val value = block()
-                if (value is ParcelFileDescriptor) unclaimed.set(value)
-                if (!result.complete(value)) unclaimed.getAndSet(null)?.close()
+                block()
+                result.complete(Unit)
             } catch (error: Exception) { result.completeExceptionally(error) }
         }
         rpc.execute(request)
-        return try { withTimeout(5_000) { result.await() }.also { unclaimed.set(null) } }
+        try { withTimeout(5_000) { result.await() } }
         finally {
             result.cancel()
             rpc.remove(request)
-            unclaimed.getAndSet(null)?.close()
         }
     }
 }
