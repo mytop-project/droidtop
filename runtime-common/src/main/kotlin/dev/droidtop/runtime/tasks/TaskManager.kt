@@ -170,7 +170,10 @@ object TaskManager {
     /** Closes [targets] (from [clearAllTargets]) one after another, re-reads the list, and says what came of it. */
     suspend fun clearAll(context: Context, targets: List<RunningApp>): ClearAllSummary =
         withContext(Dispatchers.IO) {
-            val summary = closer(context).closeAll(targets.map { it.packageName })
+            val protected = protectedNow(context)
+            val packages = targets.map { it.packageName }
+            val eligible = packages.filterNot { it in protected }
+            val summary = closer(context).closeAll(eligible).copy(keptProtected = packages.size - eligible.size)
             refreshNow(context)
             summary
         }
