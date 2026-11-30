@@ -210,7 +210,7 @@ object WebViewProviders {
         val finish = when {
             host == null -> false
             // A link onto a file host droidtop serves closes there, before anything was taken (mytop-project/tracker#650).
-            request.mode == WebSessionRequest.Mode.OPEN && request.allowHostHandoff &&
+            request.mode == WebSessionRequest.Mode.OPEN && request.allowHostHandoff && asked.bodies.isEmpty() &&
                 NetScope.isHttps(url) && dev.droidtop.pluginhost.hosts.HostLinks.served(url) -> {
                 asked.handoff = url
                 Log.i(TAG, "$host: handed to droidtop's host resolvers")
