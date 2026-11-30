@@ -19532,7 +19532,7 @@ If saving fails, the page reports the failure and keeps the previous choice.
 "Runs with Native Android" beside Open, in the game summary, and in Details, using the same package launch-intent resolution as
 `NativeAppProvider`. Availability is read off the main thread; while it is unknown the action waits, and a missing
 launch activity is shown rather than marked ready. Unknown and unavailable targets disable Open; the missing-target
-message directs the person to refresh Apps. Switching entries or refreshing resets readiness before the new check. Package changes refresh the open page.
+message directs the person to refresh Apps. Switching entries or refreshing resets readiness before the new check. Package changes refresh the open page. Package details and update actions clear while the new package record is read.
 A launch re-resolves the intent and reports its absence instead
 of returning success and recording an opening. There is only one supported local route for an installed Android
 package, so no ineffective PC/engine override or one-item selector is added. The existing more-than-one-way rule
