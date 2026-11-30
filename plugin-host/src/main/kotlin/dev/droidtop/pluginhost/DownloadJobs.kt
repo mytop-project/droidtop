@@ -711,8 +711,8 @@ object DownloadJobs {
         }
         // Pausing cancels the transfer, which consumes a one-use browser offer.
         return startAndWatch(context, title, args, onStatus, onPercent, pausable = !hasBrowserBody(args)) {
-            secretHeaders.remove(name)
-            more.forEach { secretHeaders.remove(it.name) }
+            discardUnusedSecrets(name)
+            more.forEach { discardUnusedSecrets(it.name) }
         }
     }
 
@@ -759,7 +759,10 @@ object DownloadJobs {
         val finished = CompletableDeferred<PluginResult>()
         val jobId = PluginJobsCenter.startNative(
             context, KIND, title, args, onComplete = { finished.complete(it); onEnd() }, owner = OWNER, pausable = pausable,
-        ) ?: return PluginResult.failure("downloads are not available in this build")
+        ) ?: run {
+            onEnd()
+            return PluginResult.failure("downloads are not available in this build")
+        }
         return coroutineScope {
             val narrator = launch {
                 PluginJobsCenter.entries().collect { list ->
@@ -924,9 +927,13 @@ object DownloadJobs {
         } finally {
             if (ended) {
                 jobId?.let { resolvedHere.remove(it) }
-                partsOf(download).forEach { part -> part[ARG_NAME]?.let { secretHeaders.remove(it) } }
+                partsOf(download).forEach { part -> part[ARG_NAME]?.let(::discardUnusedSecrets) }
             }
         }
+    }
+
+    private fun discardUnusedSecrets(name: String) {
+        secretHeaders.remove(name)?.let(BrowserBodyOffers::discardUnused)
     }
 
     private fun cancelDownload(context: Context, args: Map<String, String>, checkpoint: String?) {
