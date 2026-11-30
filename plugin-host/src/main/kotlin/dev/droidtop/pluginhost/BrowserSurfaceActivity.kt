@@ -150,6 +150,7 @@ class BrowserSurfaceActivity : Activity() {
                 asked.uid = withContext(Dispatchers.IO) { packageManager.getApplicationInfo(pkg, 0).uid }
                 val lease = withTimeout(5_000) { AppInterfaceConnections.acquireLease(this@BrowserSurfaceActivity, record).also { binding = it } }
                     ?: error("The browser is unavailable")
+                if (isFinishing || isDestroyed) return@launch
                 val runtime = lease.runtime
                 remote {
                     val manifest = java.io.File(PluginStore.payloadDirFor(this@BrowserSurfaceActivity, record), "manifest.json").readText()
@@ -157,7 +158,9 @@ class BrowserSurfaceActivity : Activity() {
                     runtime.attachRelay(asked.pluginId, RELAY, host.asBinder())
                 }
                 delay(3_000)
-                if (provider == null) remote { runtime.attachRelay(asked.pluginId, LEGACY_RELAY, host.asBinder()) }
+                if (!isFinishing && !isDestroyed && provider == null) {
+                    remote { runtime.attachRelay(asked.pluginId, LEGACY_RELAY, host.asBinder()) }
+                }
                 delay(10_000)
                 if (!receivedSurface) {
                     failed()
@@ -279,6 +282,7 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     private fun openSurface() {
+        if (isFinishing || isDestroyed) return
         val asked = session ?: return
         val p = provider ?: return
         val hostToken = surfaceView.hostToken ?: return
