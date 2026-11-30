@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import dev.droidtop.library.PcRunnerOptions
 import androidx.compose.runtime.mutableStateOf
@@ -114,7 +115,7 @@ internal fun PcGamePage(
     var setupLine by remember(entry.id) { mutableStateOf<String?>(null) }
     var setupRunning by remember(entry.id) { mutableStateOf(false) }
     var reloadToken by remember(entry.id) { mutableIntStateOf(0) }
-    val (resolvedPlay, runner) = rememberPcPlayState(entry, reloadToken)
+    val (resolvedPlay, runner) = key(entry.id) { rememberPcPlayState(entry, reloadToken) }
     var alternateLaunchRunning by remember(entry.id) { mutableStateOf(false) }
     val play = resolvedPlay.withSetupLine(
         if (alternateLaunchRunning) "Waiting for the launch to start…" else setupLine,
@@ -132,8 +133,10 @@ internal fun PcGamePage(
     val scope = rememberCoroutineScope()
     // Every way it can run, for the dropdown beside Play (docs/SPEC.md "How it runs, beside Play", tracker#965): runner
     // checks, the store's files and the paired computers, read off the main thread with the runner itself.
-    val howItRuns by produceState<HowItRuns?>(null, entry.id, reloadToken) {
-        value = withContext(Dispatchers.IO) { runCatching { HowItRuns.load(context, entry) }.getOrNull() }
+    val howItRuns by key(entry.id, reloadToken) {
+        produceState<HowItRuns?>(null) {
+            value = withContext(Dispatchers.IO) { runCatching { HowItRuns.load(context, entry) }.getOrNull() }
+        }
     }
     var scrapeStatus by remember(entry.id) { mutableStateOf<String?>(null) }
     // What the action band's Edit metadata and Options open over the page.
