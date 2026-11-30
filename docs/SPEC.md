@@ -19892,7 +19892,7 @@ id, the newest per game while it runs, waits, is paused or failed (`byGame`, der
 nothing publishes it). `StoreDownloads`, a copy that kept only a percent and paused-or-not, is deleted: with it the game
 page read "Stopped at 40%" for a download held for Wi-Fi, "Downloading" for one waiting for its connection, and plain
 "Install" again after a failure. The words are the Downloads place's, one line (`PluginJobsScreen.oneLine`), so the
-game page cannot say less than Downloads: a running transfer that supports pause offers **Pause download** over the progress line (mytop-project/tracker#223). Other running transfers read "Downloading" over that line (mytop-project/tracker#643);
+game page cannot say less than Downloads: a running transfer that supports pause offers **Pause download** over the progress line (mytop-project/tracker#223). The game page and its options menu can show store actions before the runner lookup finishes. Other running transfers read "Downloading" over that line (mytop-project/tracker#643);
 waiting for its connection or its next try reads "Downloading" over that; held by the download rules reads **Download now** over the reason ("Waiting for Wi-Fi"), and pressing it is Download now (12a: first
 in line, still waiting for the connection); paused reads Resume; failed reads **Try again** over why, and runs the job
 again with its arguments (`PluginJobsCenter.retry`). The capsule badge says Waiting, Paused or Failed. The droidtop

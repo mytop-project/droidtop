@@ -983,8 +983,9 @@ private fun PcGameMenuSheet(
     var pageInfo: List<ActionSheetItem> = emptyList()
     val isReady = runner?.option?.state == RunnerState.READY
     val setupAction = runner?.option?.action
-    val playState = if (loaded) {
-        playStateOf(runner, entry, entry.downloadKey()?.let { downloads[it] }, runners.noRunnerLine)
+    val download = entry.downloadKey()?.let { downloads[it] }
+    val playState = if (loaded || storeStageOf(entry, download) != null || entry.pcInfo?.installer != null) {
+        playStateOf(runner, entry, download, runners.noRunnerLine)
     } else {
         PcPlayStateLoading
     }
@@ -1053,7 +1054,7 @@ private fun PcGameMenuSheet(
                 ActionRow(
                     title = playState.verb,
                     detail = playStatus ?: playState.detail,
-                    onSelect = if (loaded && playState.pressable) {
+                    onSelect = if (playState.pressable) {
                         {
                             val store = if (playState.chooseEngine) null else playState.store
                             when (store) {
@@ -1064,9 +1065,7 @@ private fun PcGameMenuSheet(
                                 StoreStage.INSTALL, StoreStage.UPDATE ->
                                     storeOffer = StoreInstallOffer(entry, checkNotNull(store))
                                 StoreStage.WISHLIST -> status = openOnStore(context, entry)
-                                // Downloading, Paused: the download is already
-                                // in flight; a paused one resumes, a running one
-                                // is in Downloads.
+                                // Store jobs use the same pause, resume and retry actions as the game page.
                                 null -> Unit
                                 else -> status = continueStoreDownload(context, entry, store) {
                                     onClose()
