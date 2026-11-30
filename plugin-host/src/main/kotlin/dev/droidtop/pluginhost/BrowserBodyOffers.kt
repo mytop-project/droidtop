@@ -169,7 +169,15 @@ internal object BrowserBodyOffers {
                     var lastRead = started
                     var lastPolicy = 0L
                     ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
-                        staged.toFile().outputStream().use { output ->
+                        val destinationStream = try {
+                            staged.toFile().outputStream()
+                        } catch (failure: IOException) {
+                            throw BrowserDownloadDestinationFailure(
+                                "Droidtop could not write to the download folder. Check the folder and start the download again.",
+                                failure,
+                            )
+                        }
+                        destinationStream.use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }
                             BrowserBodyCopy.receive(input, output, entry.metadata.size, cap,
                                 beforeRead = {
