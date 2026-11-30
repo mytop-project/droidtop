@@ -152,7 +152,8 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
             pressable = true, ready = false, store = stage,
         )
         StoreStage.DOWNLOADING -> PcPlayState(
-            "Downloading", said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look,
+            if (download?.canPauseFromGamePage() == true) "Pause download" else "Downloading",
+            said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look,
         )
         // Held by the download rules: Download now puts it first in line, and it still waits for a connection downloads
         // may use (docs/SPEC.md 12a).
@@ -400,7 +401,7 @@ internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry,
  * What a press on a store game's primary action does when the game already
  * has a job: a paused one resumes, a waiting one is Download now (first in
  * line, still waiting for the connection), a failed one runs again, and a
- * running one opens the Downloads place ([onOpenDownloads]). Returns the line
+ * running one pauses when supported or opens the Downloads place ([onOpenDownloads]). Returns the line
  * to show, or null.
  */
 internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, onOpenDownloads: () -> Unit): String? {
@@ -411,10 +412,13 @@ internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage:
         job == null -> Unit
         stage == StoreStage.PAUSED || stage == StoreStage.WAITING -> if (PluginJobsCenter.resume(job.jobId)) return null
         stage == StoreStage.FAILED -> return if (PluginJobsCenter.retry(context, job.jobId) != null) null else "This download can no longer be tried again"
+        stage == StoreStage.DOWNLOADING && job.canPauseFromGamePage() -> if (PluginJobsCenter.pause(job.jobId)) return null
     }
     onOpenDownloads()
     return null
 }
+
+private fun PluginJobsCenter.Entry.canPauseFromGamePage(): Boolean = state == JobState.RUNNING && pausable
 
 /** How far [this] job is, 0 to 1; null while it does not know. */
 internal fun PluginJobsCenter.Entry.fraction(): Float? = shownPercent.takeIf { it >= 0 }?.let { it / 100f }
