@@ -173,7 +173,8 @@ class BrowserSurfaceActivity : Activity() {
                     runtime.attachRelay(asked.pluginId, RELAY, host.asBinder())
                 }
                 delay(3_000)
-                if (!isFinishing && !isDestroyed && provider == null) {
+                val acceptsLegacyRelay = !asked.browse && !WebViewProviders.bodyIsRequired(asked.token)
+                if (acceptsLegacyRelay && !isFinishing && !isDestroyed && provider == null) {
                     remote { runtime.attachRelay(asked.pluginId, LEGACY_RELAY, host.asBinder()) }
                 }
                 delay(10_000)
