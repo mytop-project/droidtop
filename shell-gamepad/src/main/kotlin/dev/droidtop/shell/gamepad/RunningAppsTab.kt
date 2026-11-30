@@ -137,7 +137,7 @@ internal fun AppsTab(onDismiss: () -> Unit) {
         if (snapshot?.note != null && apps.isNotEmpty()) {
             Text(stringResource(R.string.limited_list), color = MenuTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
         }
-        // Scrolls, and MenuRow brings the selected row into view itself.
+        // The running-app list brings the selected control into view.
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -198,7 +198,19 @@ fun SharedRunningAppsList(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(MenuTokens.RowSpacing)) {
         // Nothing running: no button to close nothing.
-        if (apps.isNotEmpty()) SharedTaskAction(clearLabel, selectedIndex == 0, onClear)
+        if (apps.isNotEmpty()) {
+            val clearSelected = selectedIndex == 0
+            val bringClearIntoView = remember { BringIntoViewRequester() }
+            LaunchedEffect(clearSelected) {
+                if (clearSelected) bringClearIntoView.bringIntoView()
+            }
+            SharedTaskAction(
+                clearLabel,
+                clearSelected,
+                modifier = Modifier.bringIntoViewRequester(bringClearIntoView),
+                onClick = onClear,
+            )
+        }
         apps.forEachIndexed { i, app ->
             val selected = selectedIndex == i + 1
             // The pad's cursor is virtual (the Quick Menu's index), so the scrolling column is asked to show
@@ -234,8 +246,13 @@ fun SharedRunningAppsList(
 }
 
 @Composable
-private fun SharedTaskAction(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(modifier = Modifier.padding(horizontal = 4.dp).clip(Corners.Crisp)
+private fun SharedTaskAction(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(modifier = modifier.padding(horizontal = 4.dp).clip(Corners.Crisp)
         .background(if (selected) MenuTokens.Selected else MenuTokens.CardInset)
         .padRow(onClick = onClick).heightIn(min = 48.dp).widthIn(min = 64.dp).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center) {
