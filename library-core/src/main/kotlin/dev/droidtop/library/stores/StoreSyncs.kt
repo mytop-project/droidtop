@@ -1,8 +1,10 @@
 package dev.droidtop.library.stores
 
 import android.content.Context
+import dev.droidtop.runtime.util.runCatchingCancellable
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -29,12 +31,15 @@ object StoreSyncs {
     suspend fun run(context: Context, store: StoreLibrary): Result<SyncChange> = withContext(Dispatchers.IO) {
         syncLocks.getOrPut(store.id) { Mutex() }.withLock {
             val before = rowKeys(context, store)
+            ensureActive()
             store.sync(context).map { count ->
+                ensureActive()
                 record(context, store.id)
                 // The store's own groupings follow its library; a failure here never fails the read.
-                runCatching { StoreCollections.import(context, store) }
+                runCatchingCancellable { StoreCollections.import(context, store) }
                 // So is its hidden-games list, carried into droidtop's Hidden by its changes only.
-                runCatching { StoreHidden.mirror(context, store) }
+                runCatchingCancellable { StoreHidden.mirror(context, store) }
+                ensureActive()
                 // A freshly read library is the moment to look for updates of the games set to keep themselves current.
                 StoreAutoUpdates.request(context)
                 // ...and to get details for games it brought that have none (docs/SPEC.md 7h, mytop-project/tracker#568).
@@ -46,7 +51,7 @@ object StoreSyncs {
 
     /** The store's rows as droidtop's own copy has them, by game id; null when they cannot be read. No network. */
     private suspend fun rowKeys(context: Context, store: StoreLibrary): Set<String>? =
-        runCatching { store.games(context).mapTo(HashSet()) { it.gameId } }.getOrNull()
+        runCatchingCancellable { store.games(context).mapTo(HashSet()) { it.gameId } }.getOrNull()
 
     /** When [storeId]'s library was last read successfully through [run], or null if it never was. A preferences read. */
     fun lastSynced(context: Context, storeId: String): Long? =
