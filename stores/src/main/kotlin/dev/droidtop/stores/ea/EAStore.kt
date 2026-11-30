@@ -211,6 +211,7 @@ class EAStore : StoreLibrary {
             .distinctBy { it.key.lowercase() + "|" + it.value.lowercase() }
             .forEach { registry.put(JSONArray().put(it.key).put(it.value)) }
         val completed = row.copy(
+            offerId = game.offerId,
             complete = true, everInstalled = true, version = offer?.gameVersion?.ifBlank { null } ?: manifest?.version.orEmpty(),
             sizeBytes = installedBytes, executable = exe,
             arguments = EaPaths.splitArgs(listOfNotNull(offer?.executeParameters, launcherArgs).filter { it.isNotBlank() }.joinToString(" ")),
