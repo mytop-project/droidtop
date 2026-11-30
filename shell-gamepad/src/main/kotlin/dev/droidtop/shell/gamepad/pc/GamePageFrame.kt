@@ -243,7 +243,10 @@ internal fun GamePageFrame(
     // L1/R1, Left/Right on the strip, and a tap: one tab change.
     fun selectTab(next: Int) {
         val clamped = next.coerceIn(0, tabs.lastIndex)
-        if (clamped != tab) EsDeNavigationSounds.play(UiSound.TAB)
+        if (clamped != tab) {
+            typingRow = null
+            EsDeNavigationSounds.play(UiSound.TAB)
+        }
         tab = clamped
         row = 0
         if (zone == PageZone.CONTENT && rowsByTab[tabs[clamped]].isNullOrEmpty()) zone = PageZone.TABS
