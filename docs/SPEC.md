@@ -30392,3 +30392,5 @@ Home and PC Games keep their last cards through brief empty updates. If the libr
 The empty states on Home and PC Games in kids-only mode say that no games are marked for kids.
 
 An empty filtered PC Games grid offers Clear filters in the empty state. Controller confirmation clears the filters when focus is in the grid.
+
+Ubisoft library refresh requires a product ID for each returned entry so an incomplete response cannot replace the cached library or evade the repeated-page check.

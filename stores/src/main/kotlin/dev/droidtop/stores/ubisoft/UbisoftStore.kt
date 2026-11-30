@@ -341,17 +341,21 @@ class UbisoftStore : StoreLibrary {
                 ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
             val nodes = owned.optJSONArray("nodes")
                 ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
-            val products = (0 until nodes.length()).mapNotNull { nodes.optJSONObject(it) }
-            val games = products.mapNotNull { node ->
+            val products = (0 until nodes.length()).map { index ->
+                val node = nodes.optJSONObject(index)
+                    ?: error("Ubisoft returned an unreadable library entry. Try refreshing again.")
+                val productId = (node.opt("id") as? String)?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+                    ?: error("Ubisoft returned a library entry without a product ID. Try refreshing again.")
+                productId to node
+            }
+            val games = products.mapNotNull { (productId, node) ->
                 val title = node.optString("name", "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-                val id = node.optString("spaceId", "").takeIf { it.isNotBlank() && it != "null" } ?: node.optString("id", "").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val id = (node.opt("spaceId") as? String)?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: productId
                 Game(id, title, node.optString("coverUrl", "").takeIf { it.startsWith("https://") })
             }.distinctBy { it.id }
             val total = owned.optInt("totalCount", -1)
             check(total >= 0) { "Ubisoft did not return the owned games count. Try refreshing again." }
-            val productIds = products.mapNotNull { node ->
-                node.optString("id", "").takeIf { it.isNotBlank() && it != "null" }
-            }.sorted()
+            val productIds = products.map { it.first }.sorted()
             return LibraryPage(games, nodes.length(), total, productIds)
         }
 
