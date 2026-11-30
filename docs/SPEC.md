@@ -24607,7 +24607,8 @@ client." The plan and its slices are on #645.
       Enter) and **Control ...**, a full-screen touchpad (`KdeConnectTouchpadActivity`): one finger moves the pointer,
       a tap clicks, two fingers scroll, a two-finger tap right-clicks; with a controller the left stick moves, the
       right stick scrolls, A clicks, X right-clicks, Y middle-clicks, the D-pad sends the arrow keys, Start sends
-      Enter and B leaves. Moves are gathered and sent at most every 16 ms.
+      Enter and B leaves. Moves are gathered and sent at most every 16 ms. Leaving or covering the touchpad
+      clears stick positions and unsent movement so a held stick cannot keep moving the remote pointer.
     - Built to the recommendation, owner to confirm: paired devices may type into droidtop by default, as in the
       official apps; the switch is the library's `input` plugin.
   - **battery, find my device, notifications (slice 6, first part):** droidtop sends its battery (Android's battery
