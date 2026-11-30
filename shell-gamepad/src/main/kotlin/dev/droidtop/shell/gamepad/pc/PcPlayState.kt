@@ -124,13 +124,21 @@ internal fun LibraryEntry.downloadKey(): String? = pcInfo?.storeId
 internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: PluginJobsCenter.Entry?): PcPlayState {
     val store = entry.ownStore()
     val unavailable = store?.installUnavailableReason
-    if (stage != StoreStage.WISHLIST && unavailable != null) {
-        return PcPlayState("Install unavailable", unavailable, pressable = false, ready = false, store = stage)
-    }
-    // The job's own words, as the Downloads place says them ("Waiting for Wi-Fi", "About 3 min left"); the bar under the
-    // button shows how far (mytop-project/tracker#643).
+    // The job's own words, as the Downloads place says them ("Waiting for Wi-Fi", "About 3 min left").
     val said = download?.let { PluginJobsScreen.oneLine(it) }.orEmpty()
     val look = download?.let { PluginJobsScreen.lookOf(it) }
+    if (stage != StoreStage.WISHLIST && unavailable != null) {
+        val verb = when (stage) {
+            StoreStage.UPDATE -> "Update unavailable"
+            StoreStage.INSTALL -> "Install unavailable"
+            else -> "Download unavailable"
+        }
+        val detail = listOf(unavailable, said).filter(String::isNotBlank).joinToString("\n")
+        return PcPlayState(
+            verb, detail, pressable = false, ready = false, store = stage,
+            progress = download?.fraction(), look = look,
+        )
+    }
     val own = store != null
     return when (stage) {
         StoreStage.INSTALL -> {
