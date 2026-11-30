@@ -17,6 +17,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import java.net.URI
+import java.net.URISyntaxException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -105,7 +107,9 @@ class BrowserSurfaceActivity : Activity() {
                 when (event.kind) {
                     "navigation" -> {
                         val url = event.url?.takeIf { it.isNotBlank() }
-                        pageLabel = url ?: asked.label
+                        pageLabel = url?.let {
+                            if (asked.browse) it else displayOrigin(it)
+                        } ?: asked.label
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                         location.maxLines = 2
                         location.text = pageLabel
@@ -168,6 +172,19 @@ class BrowserSurfaceActivity : Activity() {
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
         }
+    }
+
+    /** Plugin flows can carry sign-in codes or download credentials in the address. */
+    private fun displayOrigin(url: String): String? {
+        val uri = try {
+            URI(url)
+        } catch (_: URISyntaxException) {
+            return null
+        }
+        val scheme = uri.scheme ?: return null
+        if (!scheme.equals("https", ignoreCase = true) && !scheme.equals("http", ignoreCase = true)) return null
+        val host = uri.host ?: return null
+        return if (uri.port == -1) "$scheme://$host" else "$scheme://$host:${uri.port}"
     }
 
     private fun caller(): Boolean = session?.uid?.let { it >= 0 && Binder.getCallingUid() == it } == true
