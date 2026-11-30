@@ -29,6 +29,7 @@ internal object EaInstaller {
         val outcome = AtomicReference<Outcome?>()
         val failure = AtomicReference<String?>()
         val measuredSize = AtomicLong()
+        val coroutine = currentCoroutineContext()
         val listener = object : EaNative.InstallListener {
             override fun onStatus(text: String) { progress.report(-1f, text) }
             override fun onCheck(doneBytes: Long, totalBytes: Long, files: Int, filesTotal: Int) {
@@ -43,7 +44,7 @@ internal object EaInstaller {
             }
             override fun onLog(line: String) = Unit // the engine's signed download URLs never enter the UI log
             override fun beforeReplace(): Boolean {
-                if (failure.get() != null) return false
+                if (!coroutine.isActive || failure.get() != null) return false
                 return try {
                     File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(row.id)
                     EaInstalls.put(context, row.copy(complete = false))
@@ -58,7 +59,6 @@ internal object EaInstaller {
                 done.countDown()
             }
         }
-        val coroutine = currentCoroutineContext()
         coroutine.ensureActive()
         val handle = EaNative.nativeInstall(request(url, folder).toString(), listener)
         if (handle == 0L) {
