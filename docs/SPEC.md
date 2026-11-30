@@ -30364,3 +30364,5 @@ Every push to a release branch builds its resulting tip, even if it only changes
 Settings search identifies each result by its screen and row ID. When more than one route opens the same result, search keeps the first route.
 
 A settings match opened from library search selects the matching row when its page loads, opening its Advanced group if needed.
+
+Settings search indexes other pages when a page fails to load or a nested page cannot be resolved. Cancellation still stops the index build.

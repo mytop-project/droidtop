@@ -1,6 +1,7 @@
 package dev.droidtop.library.settings
 
 import android.content.Context
+import dev.droidtop.runtime.util.guarded
 import kotlinx.coroutines.async
 
 /** One matchable row: what it says, and the screen it lives on. */
@@ -67,7 +68,9 @@ object SettingsSearchIndex {
         suspend fun indexScreen(screen: CatalogScreen, depth: Int, trail: List<Pair<String, CatalogScreen>>): List<SettingsSearchResult> {
             // Which screen holds the index up: any one that takes a quarter second is named in the log with its time.
             val opened = android.os.SystemClock.elapsedRealtime()
-            val groups = screen.indexGroups?.invoke(context) ?: screen.groups(context)
+            val groups = guarded(LOG_TAG, "Read settings page ${screen.id}", emptyList()) {
+                screen.indexGroups?.invoke(context) ?: screen.groups(context)
+            }
             val took = android.os.SystemClock.elapsedRealtime() - opened
             if (took >= SLOW_SCREEN_MS) android.util.Log.i(LOG_TAG, "${screen.id} (${screen.title}): $took ms")
             // Each row, and the page it opens when that page is indexed too, in order.
@@ -91,7 +94,9 @@ object SettingsSearchIndex {
                         trail = trail,
                         aliases = (item as? ActionItem)?.searchAliases.orEmpty(),
                     )
-                    val page = if ((depth <= 1 || screen.indexesItsPages) && item is NestedScreenItem) item.resolve() else null
+                    val page = if ((depth <= 1 || screen.indexesItsPages) && item is NestedScreenItem) {
+                        guarded(LOG_TAG, "Resolve settings page ${item.id}", null) { item.resolve() }
+                    } else null
                     rows += result to page
                 }
             }
