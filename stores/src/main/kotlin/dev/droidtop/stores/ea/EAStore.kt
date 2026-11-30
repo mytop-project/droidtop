@@ -111,10 +111,13 @@ class EAStore : StoreLibrary {
                 offers += page.first
                 next = page.second
             } while (next != null)
+            val installedOffers = EaInstalls.read(context).associate { it.id to it.offerId }
             val games = offers.distinct().chunked(100).flatMap { chunk ->
                 ensureActive()
                 productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk))))
-            }.distinctBy { it.id }
+            }.groupBy { it.id }.map { (gameId, candidates) ->
+                candidates.firstOrNull { it.offerId == installedOffers[gameId] } ?: candidates.first()
+            }
             val library = encode(games)
             EaAuth.saveLibrary(context, owner) {
                 ensureActive()

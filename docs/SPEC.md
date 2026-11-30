@@ -17409,7 +17409,8 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
   download progress into `StoreInstallJob`. Pause and cancellation ask the engine to stop, then wait for its terminal
   callback before releasing the handle; cleanup waits for that worker too. Files that already match resume in place.
   `ea/installs.json` records installed files independently of the signed-in library: sign-out keeps them, and a sync
-  that no longer owns them shows them as not owned. A new install gets its own directory and proof file; resumed
+  that no longer owns them shows them as not owned. When several owned offers share a content id, a sync keeps the
+  recorded install's offer if EA still lists it. A new install gets its own directory and proof file; resumed
   writes and removal require the recorded game id, proof and containment as a direct child of the recorded store
   root. Cancelling an update never discards the previously installed game. The completed record is saved after the
   engine succeeds and before the scan marker is removed. Installed-path lookup can clear a leftover marker for a
