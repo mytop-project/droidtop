@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -593,17 +594,19 @@ internal fun LibrarySearchDialog(
     val currentFilter by rememberUpdatedState(sourceFilter)
     // The settings index is built once, off the main thread, the first time the text is long enough to match one
     // (SettingsSearchIndex.search wants two letters); typing afterwards only filters it in memory.
-    val settingsIndex by produceState<List<dev.droidtop.library.settings.SettingsSearchResult>?>(null, settingsRoot, text.length >= 2) {
-        if (settingsRoot != null && text.length >= 2 && value == null) {
-            value = try {
-                withContext(Dispatchers.IO) { dev.droidtop.library.settings.SettingsSearchIndex.build(context, settingsRoot) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("droidtop.search", "settings index failed: ${e.message}")
-                emptyList()
+    val settingsIndex = key(context, settingsRoot) {
+        produceState<List<dev.droidtop.library.settings.SettingsSearchResult>?>(null, text.length >= 2) {
+            if (settingsRoot != null && text.length >= 2 && value == null) {
+                value = try {
+                    withContext(Dispatchers.IO) { dev.droidtop.library.settings.SettingsSearchIndex.build(context, settingsRoot) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("droidtop.search", "settings index failed: ${e.message}")
+                    emptyList()
+                }
             }
-        }
+        }.value
     }
 
     // Typing puts the cursor back in the field.

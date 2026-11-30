@@ -30372,3 +30372,5 @@ Settings search selects the first result when the query changes and keeps the co
 Settings search uses alternate names on switches as well as actions. Battery saver is searchable by Power saver and Low power mode in both forms.
 
 Settings search reuses its index while the settings catalog is unchanged. A catalog refresh invalidates the index so a later search sees settings added or removed since the prior search.
+
+Library search discards settings matches when its settings root changes and indexes the new catalog.
