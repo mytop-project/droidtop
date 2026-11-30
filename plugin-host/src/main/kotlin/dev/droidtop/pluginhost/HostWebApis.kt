@@ -147,10 +147,19 @@ internal object HostWebApis {
                 result.session?.takeIf { it.cookies.isNotEmpty() }?.let { keepAfterView(env, record, it) }
                 // The person followed the page to a host droidtop serves (a masked link, #650): its resolvers take it, and
                 // when none can, the view opens that host's page as it would have.
-                result.handoff?.let { link ->
-                    dev.droidtop.pluginhost.hosts.HostLinks.resolve(link)
-                        ?: show(env, record, WebSessionRequest(record.manifest.label, WebSessionRequest.Mode.OPEN, link, domains, inUse(env, record), null, maxDownloads = max)).downloads
-                } ?: result.downloads
+                val remaining = max - result.downloads.size
+                val link = result.handoff
+                if (link == null || remaining <= 0) {
+                    result.downloads
+                } else {
+                    val handedOff = dev.droidtop.pluginhost.hosts.HostLinks.resolve(link) ?: run {
+                        val next = show(env, record, WebSessionRequest(record.manifest.label, WebSessionRequest.Mode.OPEN, link, domains, inUse(env, record), null, maxDownloads = remaining))
+                        env.vault()?.let { SiteChecks.keep(it, record.manifest.id, next.session) }
+                        next.session?.takeIf { it.cookies.isNotEmpty() }?.let { keepAfterView(env, record, it) }
+                        next.downloads
+                    }
+                    result.downloads + handedOff
+                }
             }
             if (downloads.isEmpty()) return@HostOp JSONObject().put("captured", false)
             val described = downloads.take(max).map { download ->
