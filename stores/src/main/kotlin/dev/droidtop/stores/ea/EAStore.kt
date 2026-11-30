@@ -208,6 +208,8 @@ class EAStore : StoreLibrary {
         }
         val game = readLibrary(context).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
         check(game.offerId.isNotBlank()) { "Refresh the EA library once before installing this game" }
+        val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
+        existing?.let(EaInstalls::ownedFolder)
         var token = EaAuth.accessToken(context) ?: error("Sign in to EA before installing this game")
         fun <T> requestForInstall(request: (String) -> T): T =
             try {
@@ -231,11 +233,7 @@ class EAStore : StoreLibrary {
         val url = requestForInstall { EaApi.downloadUrl(it, game.offerId) }
         ensureActive()
         checkAccount()
-        val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
-        val row = if (existing != null) {
-            EaInstalls.ownedFolder(existing)
-            existing
-        } else {
+        val row = existing ?: run {
             val installRoot = root.canonicalFile
             check(installRoot.isDirectory || installRoot.mkdirs() || installRoot.isDirectory) {
                 "The EA games folder could not be created"

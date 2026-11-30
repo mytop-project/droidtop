@@ -30402,3 +30402,5 @@ EA can discard the receipt for a never-completed download whose folder has alrea
 EA resolves the launch executable while holding the game's install lock and checks that the completed receipt is current. Play asks the user to wait if an install or removal is changing the files.
 
 EA checks that its native download engine is available before making install requests or reserving a game folder.
+
+EA validates an existing install folder before requesting download information. The downloader checks the folder again before it writes.
