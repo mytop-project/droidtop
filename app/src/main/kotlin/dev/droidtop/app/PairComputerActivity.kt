@@ -217,12 +217,18 @@ private fun PairScreen(
     var typed by remember { mutableStateOf("") }
     var connecting by remember { mutableStateOf(false) }
     var connectionError by remember { mutableStateOf<String?>(null) }
+    val addressRequired = stringResource(R.string.pair_computer_address_required)
+    val codeLength = stringResource(R.string.pair_computer_code_length)
     val statusAnnouncement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     fun canSubmit(): Boolean =
         AgentNative.available && !connecting && address.isNotBlank() && typed.length == 6
 
     fun submit() {
-        if (!canSubmit() || state is PairState.Paired) return
+        if (!AgentNative.available || connecting || state is PairState.Paired) return
+        if (!canSubmit()) {
+            connectionError = if (address.isBlank()) addressRequired else codeLength
+            return
+        }
         val requestedAddress = address
         val requestedCode = typed
         connecting = true
@@ -358,7 +364,7 @@ private fun PairScreen(
                 label = { Text(stringResource(R.string.pair_computer_code)) },
                 isError = typed.length > 6,
                 supportingText = {
-                    if (typed.length > 6) Text(stringResource(R.string.pair_computer_code_length))
+                    if (typed.length > 6 && connectionError != codeLength) Text(codeLength)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),

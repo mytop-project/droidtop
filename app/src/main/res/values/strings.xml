@@ -71,6 +71,7 @@
     <string name="pair_computer_get_a_new_code">Get a new code</string>
     <string name="pair_computer_use_a_code_from_the">Use a code from the other %1$s</string>
     <string name="pair_computer_address">Address</string>
+    <string name="pair_computer_address_required">Enter the address shown on the other device.</string>
     <string name="pair_computer_address_example">192.168.1.20:47612</string>
     <string name="pair_computer_address_unavailable">No local address available. Connect both devices to the same network, then reopen this screen.</string>
     <string name="pair_computer_code">Code</string>
