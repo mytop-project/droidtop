@@ -114,7 +114,7 @@ class BrowserSurfaceActivity : Activity() {
                         location.maxLines = 2
                         location.text = pageLabel
                         canGoBack = event.back
-                        back.isEnabled = canGoBack && !backInFlight
+                        refreshBackButton()
                         url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
@@ -129,7 +129,7 @@ class BrowserSurfaceActivity : Activity() {
                     "error" -> {
                         pageLoading = false
                         refreshLoadingIndicator()
-                        back.isEnabled = canGoBack && !backInFlight
+                        refreshBackButton()
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                         location.maxLines = 4
                         val reason = event.message?.takeIf { it.isNotBlank() }
@@ -236,6 +236,7 @@ class BrowserSurfaceActivity : Activity() {
                         }
                         embeddedSurface = surface
                         receivedSurface = true
+                        refreshBackButton()
                         refreshLoadingIndicator()
                     }
                 } catch (_: TimeoutCancellationException) { failed() }
@@ -314,14 +315,18 @@ class BrowserSurfaceActivity : Activity() {
         loading.visibility = if (pageLoading || backInFlight || !receivedSurface) View.VISIBLE else View.INVISIBLE
     }
 
+    private fun refreshBackButton() {
+        back.isEnabled = receivedSurface && canGoBack && !backInFlight
+    }
+
     private fun navigateBack(): Boolean {
         if (isFinishing || isDestroyed) return false
         if (backInFlight) return true
-        if (!canGoBack) return false
+        if (!receivedSurface || !canGoBack) return false
         val p = provider ?: return false
         val asked = session ?: return false
         backInFlight = true
-        back.isEnabled = false
+        refreshBackButton()
         refreshLoadingIndicator()
         scope.launch {
             try { remote { p.back(asked.token) } }
@@ -331,7 +336,7 @@ class BrowserSurfaceActivity : Activity() {
             finally {
                 backInFlight = false
                 if (!isFinishing && !isDestroyed) {
-                    back.isEnabled = canGoBack
+                    refreshBackButton()
                     refreshLoadingIndicator()
                 }
             }
