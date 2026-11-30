@@ -7328,7 +7328,7 @@ anywhere scrolls the page when it is mostly up or down, even when a rail or a wi
    twelve rows with Reply (droidtop's own keyboard and draft, so the game keeps its focus), Open and Dismiss. "Show
    message text": When unlocked (default), Always or Never.
 6. **Running jobs** in the activity spot, and Downloads and updates on Home with their bars and the count of games with
-   an update; while a job runs the companion stays awake (#526). droidtop's events that wait on the person (approvals,
+   an update. While a job runs, the companion stays awake on Home and Downloads (#526). droidtop's events that wait on the person (approvals,
    updates, a sync conflict, a crash note) show there too, each opening its page. **After an update**, a card opens
    droidtop > What's new.
 7. **Library rails**: Continue playing and Recently added (ten capsules each, launching through the one launch path, from
