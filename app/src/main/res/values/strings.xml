@@ -73,7 +73,7 @@
     <string name="pair_computer_address">Address</string>
     <string name="pair_computer_address_required">Enter the address shown on the other device.</string>
     <string name="pair_computer_address_example">192.168.1.20:47612</string>
-    <string name="pair_computer_address_unavailable">No local address available. Connect both devices to the same network, then reopen this screen.</string>
+    <string name="pair_computer_address_unavailable">This handheld has no local pairing address. If the other handheld shows an address and code, enter them below. Otherwise, connect both devices to the same network and reopen this screen.</string>
     <string name="pair_computer_code">Code</string>
     <string name="pair_computer_code_length">Enter exactly six digits.</string>
     <string name="pair_computer_connecting">Pairing…</string>

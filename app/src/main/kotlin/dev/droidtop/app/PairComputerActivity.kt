@@ -296,12 +296,18 @@ private fun PairScreen(
                 val qrSize = minOf(maxWidth, 220.dp)
                 val instructions: @Composable (Modifier) -> Unit = { modifier ->
                     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (handheld) {
+                        if (handheld && s.at == null) {
+                            Text(
+                                stringResource(R.string.pair_computer_address_unavailable),
+                                modifier = statusAnnouncement,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        } else if (handheld) {
                             Text(
                                 stringResource(R.string.pair_computer_show_handheld_instructions),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
-                            Text(s.at ?: stringResource(R.string.pair_computer_address_unavailable), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                            Text(s.at.orEmpty(), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
                             Text(s.code.chunked(3).joinToString(" "), fontSize = 40.sp, fontFamily = FontFamily.Monospace)
                             Text(stringResource(R.string.pair_computer_keep_this_screen_open_until), style = MaterialTheme.typography.bodyMedium)
                         } else {
@@ -316,7 +322,7 @@ private fun PairScreen(
                         }
                     }
                 }
-                if (s.uri == null) {
+                if (s.uri == null || (handheld && s.at == null)) {
                     instructions(Modifier.fillMaxWidth())
                 } else if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
