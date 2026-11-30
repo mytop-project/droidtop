@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
@@ -223,6 +224,7 @@ private fun PairScreen(
         state = waited
     }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     var address by rememberSaveable(handheld) { mutableStateOf("") }
     var showQr by rememberSaveable(handheld) { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
@@ -244,6 +246,7 @@ private fun PairScreen(
         val requestedCode = typed
         connecting = true
         connectionError = null
+        focusManager.clearFocus()
         scope.launch {
             // The computer paired with, or why not.
             val (paired, failure) = try {
