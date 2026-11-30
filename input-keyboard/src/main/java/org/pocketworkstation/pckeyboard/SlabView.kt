@@ -266,7 +266,7 @@ class SlabView(
 
     /** The key held under a finger on a whole keyboard, and what it sent down. */
     private var holding: Slab.Output.Hold? = null
-    private var holdingPointerId: Int? = null
+    private var touchPointerId: Int? = null
     private var suppressFinalTap = false
 
     private val repeat = HandlerKeyTimer()
@@ -281,13 +281,14 @@ class SlabView(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                suppressFinalTap = false
+                val hit = hitAt(event.x, event.y)
+                suppressFinalTap = hit == null
+                touchPointerId = if (hit == null) null else event.getPointerId(event.actionIndex)
                 if (!state.extras) return true
-                val (r, c, key) = hitAt(event.x, event.y) ?: return true
+                val (r, c, key) = hit ?: return true
                 val held = Slab.held(state, key.action) ?: return true
                 state = state.copy(row = r, col = c)
                 holding = held
-                holdingPointerId = event.getPointerId(event.actionIndex)
                 flash(key)
                 onOutput(Slab.Output.Down(held))
                 if (repeatHeld() && Slab.repeats(key.action)) {
@@ -295,13 +296,14 @@ class SlabView(
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
-                val held = holding
-                if (held != null && event.getPointerId(event.actionIndex) == holdingPointerId) {
+                if (event.getPointerId(event.actionIndex) == touchPointerId) {
                     suppressFinalTap = true
-                    letGo(held)
+                    touchPointerId = null
+                    holding?.let(::letGo)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                touchPointerId = null
                 if (suppressFinalTap) {
                     suppressFinalTap = false
                     return true
@@ -324,7 +326,7 @@ class SlabView(
     private fun letGo(held: Slab.Output.Hold) {
         repeat.cancel()
         holding = null
-        holdingPointerId = null
+        touchPointerId = null
         onOutput(Slab.Output.Up(held))
         state = Slab.released(state)
         invalidate()
@@ -332,9 +334,10 @@ class SlabView(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (!hasWindowFocus) holding?.let {
+        if (!hasWindowFocus && touchPointerId != null) {
             suppressFinalTap = true
-            letGo(it)
+            touchPointerId = null
+            holding?.let(::letGo)
         }
     }
 
