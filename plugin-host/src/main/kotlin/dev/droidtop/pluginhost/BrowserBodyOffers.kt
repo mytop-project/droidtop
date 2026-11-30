@@ -90,8 +90,6 @@ internal object BrowserBodyOffers {
 
     private const val BROWSER_DISCONNECTED = "The browser disconnected. Reopen the page and start the download again."
 
-    private class DestinationFailure(message: String, cause: IOException) : IOException(message, cause)
-
     private suspend fun descriptor(entry: Offer): ParcelFileDescriptor {
         val answer = CompletableDeferred<ParcelFileDescriptor?>()
         val unclaimed = AtomicReference<ParcelFileDescriptor?>()
@@ -152,7 +150,7 @@ internal object BrowserBodyOffers {
                 val staged = try {
                     Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
                 } catch (failure: IOException) {
-                    throw DestinationFailure("Droidtop could not write to the download folder. Check the folder and start the download again.", failure)
+                    throw BrowserDownloadDestinationFailure("Droidtop could not write to the download folder. Check the folder and start the download again.", failure)
                 }
                 val coroutine = currentCoroutineContext()
                 try {
@@ -187,7 +185,13 @@ internal object BrowserBodyOffers {
                                 },
                             )
                             fd.checkError()
-                            output.fd.sync()
+                            try {
+                                output.fd.sync()
+                            } catch (failure: IOException) {
+                                throw BrowserDownloadDestinationFailure(
+                                    "Droidtop could not save the finished download. Check the destination and start the download again.", failure,
+                                )
+                            }
                         }
                     }
                     coroutine.ensureActive()
@@ -196,7 +200,7 @@ internal object BrowserBodyOffers {
                     try {
                         Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                     } catch (failure: IOException) {
-                        throw DestinationFailure("Droidtop could not save the finished download. Check the destination and start the download again.", failure)
+                        throw BrowserDownloadDestinationFailure("Droidtop could not save the finished download. Check the destination and start the download again.", failure)
                     }
                 } finally {
                     runCatching { Files.deleteIfExists(staged) }
@@ -204,7 +208,7 @@ internal object BrowserBodyOffers {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (failure: DestinationFailure) {
+        } catch (failure: BrowserDownloadDestinationFailure) {
             throw failure
         } catch (failure: Exception) {
             // Closing the pipe on binder death can surface an I/O error before the next offer check.

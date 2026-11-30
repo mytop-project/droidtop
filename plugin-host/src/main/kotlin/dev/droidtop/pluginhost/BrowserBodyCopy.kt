@@ -1,7 +1,10 @@
 package dev.droidtop.pluginhost
 
 import java.io.InputStream
+import java.io.IOException
 import java.io.OutputStream
+
+internal class BrowserDownloadDestinationFailure(message: String, cause: IOException) : IOException(message, cause)
 
 /** Copy the already-owned response, with no retry or network request when a body is incomplete. */
 internal object BrowserBodyCopy {
@@ -19,7 +22,13 @@ internal object BrowserBodyCopy {
                 "The browser sent more bytes than it declared. Open the page and start the download again."
             }
             beforeWrite(count)
-            output.write(bytes, 0, count)
+            try {
+                output.write(bytes, 0, count)
+            } catch (failure: IOException) {
+                throw BrowserDownloadDestinationFailure(
+                    "Droidtop could not write the download. Check available space and start the download again.", failure,
+                )
+            }
             done += count
             progress(done)
         }
