@@ -261,7 +261,11 @@ private fun PairScreen(
     ) {
         Text(stringResource(R.string.pair_computer_pair_a, other), style = MaterialTheme.typography.headlineSmall)
         when (val s = state) {
-            PairState.Starting -> Text(stringResource(R.string.pair_computer_getting_a_code), style = MaterialTheme.typography.bodyLarge)
+            PairState.Starting -> Text(
+                stringResource(R.string.pair_computer_getting_a_code),
+                modifier = statusAnnouncement,
+                style = MaterialTheme.typography.bodyLarge,
+            )
             is PairState.Showing -> BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wide = maxWidth >= 640.dp
                 val qrSize = minOf(maxWidth, 220.dp)
