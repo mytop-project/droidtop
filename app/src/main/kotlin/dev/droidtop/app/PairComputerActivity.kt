@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -263,8 +264,13 @@ private fun PairScreen(
             if (paired != null) state = PairState.Paired(paired)
         }
     }
+    val scroll = rememberScrollState()
+    val paired = state is PairState.Paired
+    LaunchedEffect(paired) {
+        if (paired) scroll.scrollTo(0)
+    }
     Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.pair_computer_pair_a, other), style = MaterialTheme.typography.headlineSmall)
@@ -333,7 +339,7 @@ private fun PairScreen(
         }
         // The other way round, for a computer that cannot reach this device (an emulator, a guest network):
         // `droidtop-agent pair` on the computer shows its address and a code, and this device connects.
-        if (state !is PairState.Paired) {
+        if (!paired) {
             Text(stringResource(R.string.pair_computer_use_a_code_from_the, other), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (handheld) {
@@ -427,7 +433,14 @@ private fun keep(context: Context, reply: JSONObject): Computer {
 @Composable
 private fun PairedHandheld(device: Computer, onDone: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.pair_computer_paired_with, device.name), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.pair_computer_paired_with, device.name),
+            modifier = Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
         Text(
             "Plugins that work with your devices, such as Syncthing, can now find it, once you allow them to see your paired devices.",
             style = MaterialTheme.typography.bodyLarge,
@@ -464,7 +477,14 @@ private fun PairedChoices(computer: Computer, onDone: () -> Unit) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.pair_computer_paired_with_2, computer.name), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.pair_computer_paired_with_2, computer.name),
+            modifier = Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
         Text(stringResource(R.string.pair_computer_saves_sync_with_it_when), style = MaterialTheme.typography.bodyLarge)
         Row(
             Modifier.fillMaxWidth().toggleable(games, enabled = !saving, role = Role.Switch) { save(showGames = it) },
