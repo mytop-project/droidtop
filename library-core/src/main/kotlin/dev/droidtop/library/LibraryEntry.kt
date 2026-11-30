@@ -2389,6 +2389,13 @@ class Library(
         romProvider.withMetadata(entry)
     }
 
+    internal suspend fun setEmulatorChoice(entry: LibraryEntry, choice: String?): Boolean = withContext(Dispatchers.IO) {
+        val provider = providers.filterIsInstance<dev.droidtop.library.consoles.ConsoleRomProvider>()
+            .firstOrNull { entry.kind in it.kinds } ?: return@withContext false
+        provider.setEmulatorChoice(entry.id, choice)
+        true
+    }
+
     // Real, library-wide collections -- unlike favorite/metadata, not
     // scoped to one entry's own kind (a collection can list any mix of
     // real console ROMs, engine games, etc.), so these grab the one real

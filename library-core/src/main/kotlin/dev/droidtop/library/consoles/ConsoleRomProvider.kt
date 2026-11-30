@@ -1027,6 +1027,8 @@ class ConsoleRomProvider(
     suspend fun getMetadataForEditing(entryId: String): GameMetadataEntity =
         dao.getGameMetadataSingle(entryId) ?: GameMetadataEntity(id = entryId)
 
+    suspend fun setEmulatorChoice(entryId: String, choice: String?) = dao.setEmulatorChoice(entryId, choice)
+
     /**
      * Real save path for [dev.droidtop.shell.gamepad] `GameMetadataEditor`
      * -- a plain full upsert (unlike [toggleFavorite]'s single-column
