@@ -44,6 +44,8 @@ import dev.droidtop.library.settings.ChoiceItem
 import dev.droidtop.library.settings.NestedScreenItem
 import dev.droidtop.library.settings.NoticeItem
 import dev.droidtop.library.settings.NoticeTone
+import dev.droidtop.library.settings.Notices
+import dev.droidtop.runtime.FailureText
 import dev.droidtop.library.settings.SliderItem
 import dev.droidtop.library.settings.DocumentPickItem
 import dev.droidtop.library.settings.FolderPickItem
@@ -54,6 +56,7 @@ import dev.droidtop.library.settings.ToggleItem
 import dev.droidtop.library.settings.confirmText
 import dev.droidtop.shell.gamepad.QuickSection
 import dev.droidtop.shell.gamepad.QuickTiles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -483,15 +486,30 @@ private fun CatalogToggleRow(item: ToggleItem, onChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember(item) { mutableStateOf(item.current) }
+    var saving by remember(item.id) { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(8.dp))
-            .toggleable(value = on, role = Role.Switch) { next ->
-                on = next
-                scope.launch { item.onToggle(context, next); onChanged() }
+            .toggleable(value = on, enabled = !saving, role = Role.Switch) { next ->
+                if (!saving) {
+                    saving = true
+                    scope.launch {
+                        try {
+                            item.onToggle(context, next)
+                            on = next
+                            onChanged()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            Notices.flash(FailureText.of("Settings", error), tone = NoticeTone.Caution, context = context)
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
@@ -499,7 +517,7 @@ private fun CatalogToggleRow(item: ToggleItem, onChanged: () -> Unit) {
             Text(item.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             if (!item.subtitle.isNullOrBlank()) RowSubtitle(item.subtitle!!)
         }
-        Switch(checked = on, onCheckedChange = null)
+        Switch(checked = on, onCheckedChange = null, enabled = !saving)
     }
 }
 
