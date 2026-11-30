@@ -343,7 +343,8 @@ object ComputerLibrary {
     /** The other applications [computer] has installed (the agent's `app:` entries). Reads a file: never on the main thread. */
     fun appsOn(context: Context, computer: Computer): List<RemoteGame> = installedOn(context, computer).filter { it.platform == APP_PLATFORM }
 
-    private fun installedOn(context: Context, computer: Computer): List<RemoteGame> {
+    /** Games and apps from one read of the paired computer's cached library. Call off the main thread. */
+    fun installedOn(context: Context, computer: Computer): List<RemoteGame> {
         val games = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games") }.getOrNull() ?: return emptyList()
         val out = mutableListOf<RemoteGame>()
         games.keys().forEach { key ->

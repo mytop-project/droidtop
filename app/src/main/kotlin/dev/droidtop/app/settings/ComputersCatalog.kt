@@ -338,8 +338,7 @@ object ComputersCatalog {
     private suspend fun computerGroups(context: Context, id: String): List<CatalogGroup> = withContext(Dispatchers.IO) {
         val computer = Computers.list(context).firstOrNull { it.id == id }
             ?: return@withContext listOf(CatalogGroup(id = "computer_gone", title = null, items = listOf(ActionItem(id = "computer_gone_row", title = "This computer is no longer paired", subtitle = "Go back to see the computers paired with this device"))))
-        val games = ComputerLibrary.gamesOn(context, computer)
-        val apps = ComputerLibrary.appsOn(context, computer)
+        val (apps, games) = ComputerLibrary.installedOn(context, computer).partition { it.platform == ComputerLibrary.APP_PLATFORM }
         val last = if (computer.lastSyncMs > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(computer.lastSyncMs)) else null
         listOf(
             CatalogGroup(
