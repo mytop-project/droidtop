@@ -19514,6 +19514,7 @@ by Enginehost, including for runtimes awaiting approval.
 A console game's page (`EntryDetailScreen`, the same frame) has the same arrow for its emulator: Follow the system,
 then each installed emulator (`GameEmulatorChoice.options`, the model the Quick Menu, the metadata editor and the
 companion already draw), the one Play uses marked; pressing one saves it as the game's own choice.
+If saving fails, the page reports the failure and keeps the previous choice.
 
 **Native Android pages (2026-11-27 follow-up, #965).** Mobile, Desktop and Gaming use the same app page. It states
 "Runs with Native Android" beside Open and in Details, using the same package launch-intent resolution as

@@ -341,7 +341,11 @@ internal fun EntryDetailScreen(
                         close()
                         if (!option.current) {
                             scope.launch {
-                                if (GameEmulatorChoice.save(library, entry, option.id)) onEntryChanged(entry.copy(altEmulator = option.id))
+                                if (GameEmulatorChoice.save(library, entry, option.id)) {
+                                    onEntryChanged(entry.copy(altEmulator = option.id))
+                                } else {
+                                    Notices.flash("Couldn’t save the emulator choice. Try again.", tone = NoticeTone.Caution, context = context)
+                                }
                             }
                         }
                     }
