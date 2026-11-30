@@ -108,7 +108,7 @@ class BrowserSurfaceActivity : Activity() {
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                         location.text = pageLabel
                         canGoBack = event.back
-                        back.isEnabled = canGoBack
+                        back.isEnabled = canGoBack && !backInFlight
                         url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
@@ -122,7 +122,7 @@ class BrowserSurfaceActivity : Activity() {
                     "error" -> {
                         pageLoading = false
                         refreshLoadingIndicator()
-                        back.isEnabled = canGoBack
+                        back.isEnabled = canGoBack && !backInFlight
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                         location.text = event.message?.takeIf { it.isNotBlank() }
                             ?: getString(R.string.browser_surface_page_failed)
@@ -296,6 +296,7 @@ class BrowserSurfaceActivity : Activity() {
         val p = provider ?: return false
         val asked = session ?: return false
         backInFlight = true
+        back.isEnabled = false
         refreshLoadingIndicator()
         scope.launch {
             try { remote { p.back(asked.token) } }
