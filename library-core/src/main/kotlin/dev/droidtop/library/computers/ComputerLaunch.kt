@@ -231,6 +231,8 @@ object ComputerLaunch {
     fun windowcastAddress(computer: Computer, answered: String?): String? {
         answered?.takeIf { isHostPort(it) }?.let { return it }
         return computer.addresses.firstNotNullOfOrNull { address ->
+            val agentPort = address.substringAfterLast(':', "").toIntOrNull()
+            if (agentPort == null || agentPort !in 1..65535) return@firstNotNullOfOrNull null
             val host = address.substringBeforeLast(':', "")
             val formatted = if (host.startsWith("[") || ':' !in host) host else "[$host]"
             "$formatted:$WINDOWCAST_DEFAULT_PORT".takeIf(::isHostPort)
