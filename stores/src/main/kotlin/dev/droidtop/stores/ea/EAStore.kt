@@ -186,13 +186,17 @@ class EAStore : StoreLibrary {
                 "This EA install changed. Refresh the library and try again."
             }
             val folder = EaInstalls.ownedFolder(row)
-            val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
-            check(!marker.exists() || (marker.readText() == row.id && marker.delete())) {
-                "Could not clear the EA install progress marker. Check that the games folder is writable."
-            }
+            clearProgressMarker(folder, row.id)
             return use(folder)
         } finally {
             lock.unlock()
+        }
+    }
+
+    private fun clearProgressMarker(folder: File, gameId: String) {
+        val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
+        check(!marker.exists() || (marker.isFile && marker.readText() == gameId && marker.delete())) {
+            "Could not clear the EA install progress marker. Check that the games folder is writable."
         }
     }
 
@@ -286,9 +290,7 @@ class EAStore : StoreLibrary {
         )
         EaInstalls.put(context, completed)
         // Keep the scanner out until the completed install record is durable.
-        check(File(folder, StoreInstallJob.IN_PROGRESS_MARKER).let { !it.exists() || it.delete() }) {
-            "The download finished but its progress marker could not be cleared"
-        }
+        clearProgressMarker(folder, gameId)
         progress.report(1f, "Installed ${game.title}")
         "Installed ${game.title}"
         }
