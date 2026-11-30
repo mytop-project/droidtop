@@ -109,6 +109,8 @@ class UbisoftStore : StoreLibrary {
                 if (session != current) write(context, session)
             }
             val games = LinkedHashMap<String, Game>()
+            val seenPages = HashSet<List<String>>()
+            var expectedTotal: Int? = null
             var offset = 0
             for (pageIndex in 0 until MAX_LIBRARY_PAGES) {
                 ensureActive()
@@ -125,11 +127,14 @@ class UbisoftStore : StoreLibrary {
                     response.body?.string().orEmpty()
                 }
                 val page = pageOf(answer)
-                val previousSize = games.size
-                page.games.forEach { games.putIfAbsent(it.id, it) }
-                check(offset == 0 || page.games.isEmpty() || games.size > previousSize) {
+                check(expectedTotal == null || page.total == expectedTotal) {
+                    "The Ubisoft library changed during refresh. Try refreshing again."
+                }
+                expectedTotal = page.total
+                check(page.productIds.isEmpty() || seenPages.add(page.productIds)) {
                     "Ubisoft repeated a library page. Try refreshing again."
                 }
+                page.games.forEach { games.putIfAbsent(it.id, it) }
                 offset += page.nodeCount
                 if (offset >= page.total) break
                 check(page.nodeCount > 0 && pageIndex + 1 < MAX_LIBRARY_PAGES) {
@@ -312,7 +317,7 @@ class UbisoftStore : StoreLibrary {
         /** The owned games of an `AllGames` answer, each once, by space id (else id). A GraphQL error fails the sync. Pure. */
         fun gamesOf(json: String): List<Game> = pageOf(json).games
 
-        private data class LibraryPage(val games: List<Game>, val nodeCount: Int, val total: Int)
+        private data class LibraryPage(val games: List<Game>, val nodeCount: Int, val total: Int, val productIds: List<String>)
 
         private fun pageOf(json: String): LibraryPage {
             val root = JSONObject(json)
@@ -323,15 +328,18 @@ class UbisoftStore : StoreLibrary {
                 ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
             val nodes = owned.optJSONArray("nodes")
                 ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
-            val games = (0 until nodes.length()).mapNotNull { i ->
-                val node = nodes.optJSONObject(i) ?: return@mapNotNull null
+            val products = (0 until nodes.length()).mapNotNull { nodes.optJSONObject(it) }
+            val games = products.mapNotNull { node ->
                 val title = node.optString("name", "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 val id = node.optString("spaceId", "").takeIf { it.isNotBlank() && it != "null" } ?: node.optString("id", "").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 Game(id, title, node.optString("coverUrl", "").takeIf { it.startsWith("https://") })
             }.distinctBy { it.id }
             val total = owned.optInt("totalCount", -1)
             check(total >= 0) { "Ubisoft did not return the owned games count. Try refreshing again." }
-            return LibraryPage(games, nodes.length(), total)
+            val productIds = products.mapNotNull { node ->
+                node.optString("id", "").takeIf { it.isNotBlank() && it != "null" }
+            }.sorted()
+            return LibraryPage(games, nodes.length(), total, productIds)
         }
 
         fun encode(games: List<Game>): String =
