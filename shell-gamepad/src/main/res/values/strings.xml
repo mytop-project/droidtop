@@ -179,4 +179,5 @@
     <string name="gamepad_kept_copy_archive_x">Saved during sync with %1$s</string>
     <string name="gamepad_app_update_key_differs">From %1$s, different key: Android refuses it</string>
     <string name="launch_alert_applying_fix">Working…</string>
+    <string name="record_control_working">Working…</string>
 </resources>

@@ -318,6 +318,7 @@ internal fun SourceRecordPage(
     var tab by remember(source.key, externalId) { mutableStateOf(startTab) }
     var focusIndex by remember(source.key, externalId, tab) { mutableIntStateOf(0) }
     var armed by remember(source.key, externalId, tab) { mutableStateOf<Int?>(null) }
+    var runningControls by remember(source.key, externalId) { mutableStateOf(emptySet<String>()) }
     // A build's host list, open over the page (mytop-project/tracker#859): Try in order first, focused, then each host.
     var hostsOf by remember(source.key, externalId, tab) { mutableStateOf<RecordAction.Group?>(null) }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
@@ -373,6 +374,7 @@ internal fun SourceRecordPage(
             }
             is RecordAction.Control -> {
                 val control = action.control
+                if (control.id in runningControls) return
                 // A button the source marked to confirm asks twice, as a download does.
                 if (control.confirm && armed != index) {
                     armed = index
@@ -380,10 +382,16 @@ internal fun SourceRecordPage(
                 }
                 armed = null
                 val current = record ?: return
+                runningControls = runningControls + control.id
                 scope.launch {
-                    library.runSourceControl(source.key, current.externalId, control, pressedState(control)).takeIf { it.isNotBlank() }?.let(say)
-                    // Asked again, so a switch shows what the source now says.
-                    asked++
+                    try {
+                        library.runSourceControl(source.key, current.externalId, control, pressedState(control))
+                            .takeIf { it.isNotBlank() }?.let(say)
+                        // Asked again, so a switch shows what the source now says.
+                        asked++
+                    } finally {
+                        runningControls = runningControls - control.id
+                    }
                 }
             }
             RecordAction.GetBest -> {
@@ -569,11 +577,16 @@ internal fun SourceRecordPage(
                             MenuSectionLabel(listOfNotNull(row.title, row.subtitle).joinToString(" \u00b7 "))
                             return@forEachIndexed
                         }
+                        val control = (row.action as? RecordAction.Control)?.control
                         MenuRow(
                             title = row.title,
                             value = row.value,
                             switchOn = row.on,
-                            subtitle = if (armed == index) armedWords(row.action) ?: row.subtitle else row.subtitle,
+                            subtitle = when {
+                                control != null && control.id in runningControls -> context.getString(R.string.record_control_working)
+                                armed == index -> armedWords(row.action) ?: row.subtitle
+                                else -> row.subtitle
+                            },
                             selected = index == focusIndex,
                             chevron = row.action != null,
                             onClick = {
