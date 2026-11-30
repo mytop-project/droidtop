@@ -264,6 +264,25 @@ object ComputersCatalog {
         icon = CatalogIcon.CONTROLLER,
     )
 
+    private fun forgetDevice(context: Context, id: String) {
+        val app = context.applicationContext
+        dev.droidtop.runtime.util.AppScopes.io.launch {
+            try {
+                Computers.remove(app, id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(
+                        app, dev.droidtop.app.R.string.pair_computer_forget_failed, android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                }
+                return@launch
+            }
+            runCatching { PairedDevices.changed(app) }
+        }
+    }
+
     /** A paired handheld: when it was paired, the key it was pinned by, and Forget. */
     private fun handheldScreen(id: String) = CatalogScreen(
         id = "handheld_$id",
@@ -299,12 +318,7 @@ object ComputersCatalog {
                                 title = "Forget this handheld",
                                 subtitle = "Pair again to use it",
                                 confirmTitle = "Forget ${device.name}?",
-                                run = { ctx ->
-                                    dev.droidtop.runtime.util.AppScopes.io.launch {
-                                        Computers.remove(ctx.applicationContext, device.id)
-                                        runCatching { PairedDevices.changed(ctx.applicationContext) }
-                                    }
-                                },
+                                run = { ctx -> forgetDevice(ctx, device.id) },
                                 leaves = true,
                             ),
                         ),
@@ -398,12 +412,7 @@ object ComputersCatalog {
                         title = "Forget this computer",
                         subtitle = "Pair again to sync",
                         confirmTitle = "Forget ${computer.name}?",
-                        run = { ctx ->
-                            dev.droidtop.runtime.util.AppScopes.io.launch {
-                                Computers.remove(ctx.applicationContext, computer.id)
-                                runCatching { PairedDevices.changed(ctx.applicationContext) }
-                            }
-                        },
+                        run = { ctx -> forgetDevice(ctx, computer.id) },
                         // Its page has nothing left to show: back to the list (mytop-project/tracker#531).
                         leaves = true,
                     ),
