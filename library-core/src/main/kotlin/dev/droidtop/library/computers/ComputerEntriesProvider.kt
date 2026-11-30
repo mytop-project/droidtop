@@ -13,6 +13,7 @@ import dev.droidtop.net.peer.Computers
 import dev.droidtop.net.peer.DeviceIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * What the person's paired computers have that this device does not, in this
@@ -82,11 +83,15 @@ class ComputerEntriesProvider(private val context: Context) : LibraryProvider {
      */
     override suspend fun launch(entry: LibraryEntry) {
         // Its stream is open behind the shell (Back from the Quick Menu): opening it again returns to it.
-        if (OwnGameScreens.isRunning(entry.id)) {
-            context.startActivity(ComputerLaunch.resumeIntent(context))
-            return
-        }
-        val text = withContext(Dispatchers.IO) { answerFor(entry) }
+        val text = if (OwnGameScreens.isRunning(entry.id)) {
+            try {
+                context.startActivity(ComputerLaunch.resumeIntent(context))
+                return
+            } catch (error: RuntimeException) {
+                Timber.w(error, "Could not resume the Windowcast stream")
+                "Droidtop couldn’t reopen the stream screen. Try opening the stream again."
+            }
+        } else withContext(Dispatchers.IO) { answerFor(entry) }
         Handler(Looper.getMainLooper()).post { dev.droidtop.library.settings.Notices.flash(text, context = context) }
     }
 
