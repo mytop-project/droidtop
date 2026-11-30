@@ -148,15 +148,15 @@ internal object BrowserBodyOffers {
                 }
                 check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
                 val staged = Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
-                val started = SystemClock.elapsedRealtime()
-                var lastRead = started
-                var lastPolicy = 0L
                 val coroutine = currentCoroutineContext()
                 try {
                     check(offers[id] === entry) { BROWSER_DISCONNECTED }
                     val fd = descriptor(entry)
                     entry.descriptor.set(fd)
                     check(offers[id] === entry) { BROWSER_DISCONNECTED }
+                    val started = SystemClock.elapsedRealtime()
+                    var lastRead = started
+                    var lastPolicy = 0L
                     ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                         staged.toFile().outputStream().use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }

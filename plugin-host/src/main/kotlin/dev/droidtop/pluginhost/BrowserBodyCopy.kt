@@ -15,13 +15,17 @@ internal object BrowserBodyCopy {
             if (count < 0) break
             if (count == 0) continue
             check(done <= limit - count) { "The browser download exceeds its size limit" }
-            check(declared < 0 || done <= declared - count) { "The browser sent more bytes than it declared" }
+            check(declared < 0 || done <= declared - count) {
+                "The browser sent more bytes than it declared. Open the page and start the download again."
+            }
             beforeWrite(count)
             output.write(bytes, 0, count)
             done += count
             progress(done)
         }
-        check(declared < 0 || done == declared) { "The browser download ended before all bytes arrived" }
+        check(declared < 0 || done == declared) {
+            "The browser download ended before all bytes arrived. Open the page and start the download again."
+        }
         return done
     }
 }
