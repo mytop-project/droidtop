@@ -351,8 +351,9 @@ class UbisoftStore : StoreLibrary {
                     ?: error("Ubisoft returned a library entry without a product ID. Try refreshing again.")
                 productId to node
             }
-            val games = products.mapNotNull { (productId, node) ->
-                val title = node.optString("name", "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val games = products.map { (productId, node) ->
+                val title = (node.opt("name") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: error("Ubisoft returned a library entry without a game name. Try refreshing again.")
                 val id = (node.opt("spaceId") as? String)?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: productId
                 Game(id, title, node.optString("coverUrl", "").takeIf { it.startsWith("https://") })
             }.distinctBy { it.id }
