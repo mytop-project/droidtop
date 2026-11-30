@@ -313,7 +313,7 @@ private fun PdfGuide(
     val context = LocalContext.current
     val document = remember(guide.id) { GuidePdf(guide.path) }
     DisposableEffect(document) { onDispose { document.close() } }
-    var page by remember(guide.id) { mutableIntStateOf(start.page) }
+    var page by remember(document) { mutableIntStateOf(document.availablePage(start.page)) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val width = context.resources.displayMetrics.widthPixels
@@ -324,7 +324,7 @@ private fun PdfGuide(
     }
     val bitmap = rendered?.takeIf { it.first == page }?.second
     // Where on the page to land once it is drawn: the kept place, then a mark gone to.
-    var landAt by remember(guide.id) { mutableStateOf<Float?>(start.fraction) }
+    var landAt by remember(document) { mutableStateOf<Float?>(if (page == start.page) start.fraction else 0f) }
     LaunchedEffect(bitmap, landAt) {
         val fraction = landAt ?: return@LaunchedEffect
         if (bitmap == null) return@LaunchedEffect
@@ -336,7 +336,7 @@ private fun PdfGuide(
     fun turn(to: Int) {
         val pages = document.pageCount
         if (pages <= 0) return
-        val next = to.coerceIn(0, pages - 1)
+        val next = document.availablePage(to)
         if (next == page) return
         page = next
         landAt = 0f
@@ -359,8 +359,8 @@ private fun PdfGuide(
                         say("Marked page ${page + 1}")
                     }
                     GamepadAction.X -> nextMark(bookmarks, position())?.let {
-                        page = it.position.page
-                        landAt = it.position.fraction
+                        page = document.availablePage(it.position.page)
+                        landAt = if (page == it.position.page) it.position.fraction else 0f
                         say(it.label)
                     } ?: say("No marks further on")
                     GamepadAction.B -> onClose(position())

@@ -228,20 +228,20 @@ private fun CompanionPdfGuide(
 ) {
     val document = remember(guide.id) { GuidePdf(guide.path) }
     DisposableEffect(document) { onDispose { document.close() } }
-    var page by remember(guide.id) { mutableIntStateOf(start.page) }
+    var page by remember(document) { mutableIntStateOf(document.availablePage(start.page)) }
     // Where on the page to land once it is drawn: the kept place, then a mark gone to.
-    var landAt by remember(guide.id) { mutableStateOf<Float?>(start.fraction) }
+    var landAt by remember(document) { mutableStateOf<Float?>(if (page == start.page) start.fraction else 0f) }
     val scroll = rememberScrollState()
     where.read = { GuidePosition(page, if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f) }
     LaunchedEffect(goTo) {
         val target = goTo ?: return@LaunchedEffect
-        page = target.page
-        landAt = target.fraction
+        page = document.availablePage(target.page)
+        landAt = if (page == target.page) target.fraction else 0f
         onWent()
     }
     fun turn(to: Int) {
         if (document.pageCount <= 0) return
-        val next = to.coerceIn(0, document.pageCount - 1)
+        val next = document.availablePage(to)
         if (next == page) return
         page = next
         landAt = 0f
