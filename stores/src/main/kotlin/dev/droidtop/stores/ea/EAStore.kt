@@ -202,8 +202,10 @@ class EAStore : StoreLibrary {
         val folder = EaInstalls.ownedFolder(row)
         val manifest = EaManifest.read(folder)
         val launcher = manifest?.launcher()
-        val exe = listOfNotNull(launcher?.path, offer?.executePathOverride)
-            .firstNotNullOfOrNull { EaPaths.relative(it).takeIf(String::isNotBlank)?.let { path -> EaPaths.relativeOnDisk(folder, path) } }.orEmpty()
+        val manifestExe = launcher?.path?.let { EaPaths.relativeOnDisk(folder, EaPaths.relative(it)) }
+        val exe = manifestExe
+            ?: offer?.executePathOverride?.let { EaPaths.relativeOnDisk(folder, EaPaths.relative(it)) }.orEmpty()
+        val launcherArgs = launcher?.parameters?.takeIf { manifestExe != null || exe.isBlank() }
         val registry = JSONArray()
         listOfNotNull(offer?.installCheckOverride, offer?.executePathOverride, launcher?.path).mapNotNull(EaPaths::registered)
             .distinctBy { it.key.lowercase() + "|" + it.value.lowercase() }
@@ -211,7 +213,7 @@ class EAStore : StoreLibrary {
         val completed = row.copy(
             complete = true, everInstalled = true, version = offer?.gameVersion?.ifBlank { null } ?: manifest?.version.orEmpty(),
             sizeBytes = outcome.optLong("totalBytes"), executable = exe,
-            arguments = EaPaths.splitArgs(listOfNotNull(offer?.executeParameters, launcher?.parameters).filter { it.isNotBlank() }.joinToString(" ")),
+            arguments = EaPaths.splitArgs(listOfNotNull(offer?.executeParameters, launcherArgs).filter { it.isNotBlank() }.joinToString(" ")),
             extra = mapOf("contentId" to gameId, "multiplayerId" to offer?.multiplayerId.orEmpty(),
                 "masterTitleId" to offer?.masterTitleId.orEmpty(), "touchup" to manifest?.touchupPath.orEmpty(),
                 "touchupArgs" to manifest?.touchupParameters.orEmpty(), "contentIds" to manifest?.contentIds.orEmpty().joinToString(","),
