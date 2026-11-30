@@ -17411,6 +17411,8 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
 - **No external client where there is a way without one.** EA and Ubisoft games install and start without the EA app
   or Ubisoft Connect; Epic and GOG keep droidtop's own direct installs rather than Epic's launcher or Galaxy.
 - **One mechanism per job.** Each store moved onto the engines deletes the GameNative code it replaces.
+- **Library refresh order.** `StoreSyncs` finishes the library and its before-and-after count before starting
+  another refresh of the same store. Different stores can refresh independently.
 - **EA direct installs.** The stable library key remains the content id; the saved offer id asks `EaApi.downloadUrl`
   for the account's signed build URL. `EaInstaller` calls the unchanged native EA engine, reporting its checking and
   download progress into `StoreInstallJob`. Pause and cancellation ask the engine to stop, then wait for its terminal
