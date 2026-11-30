@@ -323,7 +323,10 @@ private fun PdfGuide(
     val scope = rememberCoroutineScope()
     // Where on the page to land once it is drawn: the kept place, then a mark gone to.
     var landAt by remember(document) { mutableStateOf<Float?>(if (page == start.page) start.fraction else 0f) }
-    fun position() = GuidePosition(page, if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f)
+    fun position() = GuidePosition(
+        page,
+        landAt ?: if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f,
+    )
     fun turn(to: Int) {
         val pages = document.pageCount
         if (pages <= 0) return

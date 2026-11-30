@@ -237,7 +237,9 @@ private fun CompanionPdfGuide(
     // Where on the page to land once it is drawn: the kept place, then a mark gone to.
     var landAt by remember(document) { mutableStateOf<Float?>(if (page == start.page) start.fraction else 0f) }
     val scroll = rememberScrollState()
-    where.read = { GuidePosition(page, if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f) }
+    where.read = {
+        GuidePosition(page, landAt ?: if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f)
+    }
     LaunchedEffect(goTo) {
         val target = goTo ?: return@LaunchedEffect
         page = document.availablePage(target.page)
