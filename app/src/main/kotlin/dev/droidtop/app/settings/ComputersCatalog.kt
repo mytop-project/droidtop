@@ -280,8 +280,13 @@ object ComputersCatalog {
                             ActionItem(
                                 id = "handheld_about",
                                 title = "Paired " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(device.pairedAtMs)),
-                                subtitle = "Plugins you allow to see your paired devices can keep things in step with it. Its key " +
-                                    (device.fingerprint?.take(16)?.chunked(4)?.joinToString(" ") ?: "was pinned before fingerprints were shown"),
+                                subtitle = "Plugins can use this handheld if you grant access to paired devices.",
+                            ),
+                            ActionItem(
+                                id = "handheld_key",
+                                title = "Pairing key fingerprint",
+                                subtitle = device.fingerprint?.take(16)?.chunked(4)?.joinToString(" ")
+                                    ?: "This device paired before fingerprints were shown.",
                             ),
                         ),
                     ),
