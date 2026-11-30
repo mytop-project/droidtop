@@ -253,13 +253,20 @@ object ComputerLibrary {
         val state = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games") }.getOrNull() ?: return
         val source = versionSource(computer)
         games.groupBy(::keyOf).forEach { (key, entries) ->
-            val theirs = state.optJSONObject(key)?.optJSONObject("installs")?.optJSONObject(computer.id)?.optJSONObject("install")
+            val remote = entries.asSequence().flatMap { keysOf(it).asSequence() }.distinct().firstNotNullOfOrNull { candidate ->
+                state.optJSONObject(candidate)?.optJSONObject("installs")?.optJSONObject(computer.id)?.optJSONObject("install")
+                    ?.let { candidate to it }
+            }
+            val theirs = remote?.second
                 ?.takeIf { it.optBoolean("installed") }?.optString("version")?.takeIf { it.isNotBlank() }
             val mine = entries.mapNotNull { dev.droidtop.library.SetVersions.shown(it, dev.droidtop.library.SetVersions.get(context, it.id))?.first }
             val newer = theirs?.takeIf { v -> mine.isNotEmpty() && mine.all { newerThan(v, it) } }
             val ids = entries.map { it.id }
-            val linked = library.gameLinks(ids)?.link(source)?.answer?.version
-            if (newer != linked) library.noteVersionElsewhere(ids, source, key, newer)
+            val linked = library.gameLinks(ids)?.link(source)
+            val externalId = remote?.first ?: key
+            if (newer != linked?.answer?.version || (newer != null && externalId != linked?.externalId)) {
+                library.noteVersionElsewhere(ids, source, externalId, newer)
+            }
         }
     }
 
@@ -284,8 +291,18 @@ object ComputerLibrary {
      */
     fun versionsElsewhere(context: Context, keys: List<String>, me: String?): List<VersionElsewhere> {
         val games = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games") }.getOrNull() ?: return emptyList()
+        val devicesWithInstallRecords = mutableSetOf<String>()
         return keys.flatMap { key ->
-            games.optJSONObject(key)?.let { versionsIn(it, key, me) }.orEmpty()
+            val game = games.optJSONObject(key) ?: return@flatMap emptyList()
+            val versions = versionsIn(game, key, me).map {
+                if (it.current && it.deviceId in devicesWithInstallRecords) it.copy(current = false) else it
+            }
+            game.optJSONObject("installs")?.let { installs ->
+                installs.keys().forEach { device ->
+                    if (installs.optJSONObject(device)?.optJSONObject("install") != null) devicesWithInstallRecords += device
+                }
+            }
+            versions
         }.sortedByDescending { it.atMs }
     }
 
