@@ -262,7 +262,7 @@ fun CatalogNavigator(
     // reads null as "still indexing", not "no matches" -- the first search
     // straight after opening "Search settings" raced the build and answered
     // "No settings match" over an empty index.
-    var searchIndex by remember { mutableStateOf<List<SettingsSearchResult>?>(null) }
+    var searchIndex by remember(root, version, refreshKey) { mutableStateOf<List<SettingsSearchResult>?>(null) }
     // A search result's row id (docs/SPEC.md 7k, "picking a search result
     // scrolls its screen ... and gives it initial focus"): set on pick,
     // and consumed once the CURRENT screen's rows actually contain it --
@@ -284,7 +284,7 @@ fun CatalogNavigator(
     val scope = rememberCoroutineScope()
 
     val depth = stack.lastIndex
-    LaunchedEffect(searchOpen) {
+    LaunchedEffect(searchOpen, root, version, refreshKey) {
         if (searchOpen && searchIndex == null) {
             searchIndex = withContext(Dispatchers.IO) { SettingsSearchIndex.build(context, root) }
         }

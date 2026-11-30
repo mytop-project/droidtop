@@ -30370,3 +30370,5 @@ Settings search indexes other pages when a page fails to load or a nested page c
 Settings search selects the first result when the query changes and keeps the controller selection visible as it moves.
 
 Settings search uses alternate names on switches as well as actions. Battery saver is searchable by Power saver and Low power mode in both forms.
+
+Settings search reuses its index while the settings catalog is unchanged. A catalog refresh invalidates the index so a later search sees settings added or removed since the prior search.
