@@ -5600,7 +5600,8 @@ a close path of its own. Every call works off the main thread.
     open on this screen, which Clear all leaves alone. Close it from its row." and the same for protected apps.
     "Nothing to close" only when nothing is listed.
   - **A confirm only when it matters:** more than `CONFIRM_CLEAR_ALL_ABOVE` (3) targets, the count in the
-    question. The Quick Menu's Running apps section uses the shell's arm-then-press-again step; the
+    question. The Quick Menu's Running apps section uses the shell's arm-then-press-again step and
+    asks again if the fresh list includes packages outside the confirmed set. The
     companion asks inline with Close them and Cancel; Mobile shows a dialog.
   - **Quick Menu:** the first row of the Running apps section (no second tile on the System section:
     one mechanism per job, 2026-10-02). **Companion:** a "Clear all apps" pill above the running-apps row; touch only, no

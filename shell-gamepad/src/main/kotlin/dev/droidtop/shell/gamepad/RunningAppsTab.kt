@@ -43,6 +43,7 @@ import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
 import dev.droidtop.shell.gamepad.input.menuStep
 import dev.droidtop.shell.gamepad.input.onPad
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -65,8 +66,8 @@ internal fun AppsTab(onDismiss: () -> Unit) {
     val apps = snapshot?.apps.orEmpty()
     var selectedApp by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    // Clear all, waiting for its second press: set when it found more than a few apps to close.
-    var clearAllArmed by remember { mutableStateOf(false) }
+    var pendingClearPackages by remember { mutableStateOf<Set<String>?>(null) }
+    var clearAllJob by remember { mutableStateOf<Job?>(null) }
     val focusRequester = remember { FocusRequester() }
     // The other screen, when there is one: a display manager call, read once rather than per recomposition.
     val displays = remember { TaskManager.displayIds(context) }
@@ -84,26 +85,32 @@ internal fun AppsTab(onDismiss: () -> Unit) {
             GamepadAction.UP, GamepadAction.DOWN -> {
                 val next = menuStep(index, apps.size + 1, if (action == GamepadAction.UP) -1 else 1)
                 selectedApp = apps.getOrNull(next - 1)?.let(::appKey)
-                clearAllArmed = false
+                pendingClearPackages = null
                 message = null
             }
             GamepadAction.B -> onDismiss()
             // With nothing running there is no Clear all row (SharedRunningAppsList), so nothing at row 0.
             GamepadAction.A -> if (apps.isEmpty()) Unit else if (app == null && selectedApp == null) {
-                scope.launch {
+                if (clearAllJob?.isActive == true) return
+                clearAllJob = scope.launch {
                     val targets = TaskManager.clearAllTargets(context)
                     if (selectedApp != null) return@launch
+                    val packages = targets.map { it.packageName }.toSet()
+                    val pending = pendingClearPackages
                     if (targets.isEmpty()) {
                         // Every listed app is protected: say so, not "Nothing to close" (mytop-project/tracker#252).
-                        clearAllArmed = false
+                        pendingClearPackages = null
                         message = TaskManager.clearAllKeptLine(context)
-                    } else if (TaskPolicy.needsClearAllConfirm(targets.size) && !clearAllArmed) {
-                        clearAllArmed = true
+                    } else if (pending?.containsAll(packages) == false ||
+                        (pending == null && TaskPolicy.needsClearAllConfirm(targets.size))
+                    ) {
+                        pendingClearPackages = packages
                         message = "${PressWords.againSentence}: close ${targets.size}"
                     } else {
-                        clearAllArmed = false
+                        pendingClearPackages = null
                         message = "Closing…"
-                        message = TaskManager.clearAll(context, targets).message
+                        val result = TaskManager.clearAll(context, targets)
+                        if (selectedApp == null) message = result.message
                     }
                 }
             } else if (app != null) {
@@ -135,7 +142,7 @@ internal fun AppsTab(onDismiss: () -> Unit) {
         val key = app?.let(::appKey)
         if (selectedApp != key) {
             selectedApp = key
-            clearAllArmed = false
+            pendingClearPackages = null
             message = null
         }
         perform(action, app)
