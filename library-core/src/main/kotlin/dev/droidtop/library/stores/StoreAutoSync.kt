@@ -1,6 +1,7 @@
 package dev.droidtop.library.stores
 
 import android.content.Context
+import android.os.SystemClock
 
 /**
  * Reads the signed-in stores' libraries again when the Gaming shell opens, if the last good read
@@ -56,8 +57,16 @@ object StoreAutoSync {
             val now = System.currentTimeMillis()
             if (!runCatching { store.signedIn(app) }.getOrDefault(false)) continue
             if (!due(interval, StoreSyncs.lastSynced(app, store.id), now)) continue
-            if (now - (lastAsked[store.id] ?: 0L) < RETRY_MS) continue
-            lastAsked[store.id] = now
+            val elapsed = SystemClock.elapsedRealtime()
+            var claimed = false
+            lastAsked.compute(store.id) { _, previous ->
+                if (previous != null && elapsed - previous < RETRY_MS) previous
+                else {
+                    claimed = true
+                    elapsed
+                }
+            }
+            if (!claimed) continue
             if (StoreSyncs.run(app, store).isSuccess) changed = true
         }
         if (changed) StoreChanges.announce(app)
