@@ -30,6 +30,9 @@ if [ "$have" != "$pin" ]; then
     git -C "$DD" sparse-checkout set --cone "$CRATE_PATH"
     git -C "$DD" fetch -q --depth 1 --filter=blob:none origin "$pin"
     git -C "$DD" checkout -q --detach FETCH_HEAD
+elif [ ! -f "$CRATE/Cargo.toml" ]; then
+    # The pin can already be checked out with a different sparse selection.
+    git -C "$DD" sparse-checkout add "$CRATE_PATH"
 fi
 [ -f "$CRATE/Cargo.toml" ] || { echo "no crate at $CRATE" >&2; exit 1; }
 
