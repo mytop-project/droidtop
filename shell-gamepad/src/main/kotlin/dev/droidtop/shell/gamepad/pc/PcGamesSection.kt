@@ -928,7 +928,14 @@ internal fun PcGamesSection(
     // Sort By (docs/SPEC.md 7j), L2 the focused thing's menu and Select the
     // list's options: only what dispatches, re-read as the cursor moves.
     val verb = focusedPlay?.first?.verb
-    val hints = remember(verb, playsNow, state.stripFocused, focusedEntry?.id, state.view, onDest, onFreeRow, focusedTile, state.headingFocused, onHomeStrip, homeTab?.cards?.size) {
+    val canClearEmptyView = state.view == PcView.GRID && grid.isEmpty() && !hasFreeRow && state.query != state.query.cleared
+    val onClearEmptyView = canClearEmptyView && !state.stripFocused
+    val clearFiltersLabel = stringResource(R.string.pc_clear_view_filters)
+    fun clearViewFilters() {
+        state.query = state.query.cleared
+        state.itemIndex = 0
+    }
+    val hints = remember(verb, playsNow, state.stripFocused, focusedEntry?.id, state.view, onDest, onFreeRow, focusedTile, state.headingFocused, onHomeStrip, homeTab?.cards?.size, onClearEmptyView, clearFiltersLabel) {
         // Steam's order: the list's own actions, then A and B. Start (Menu)
         // is the shell's, drawn at the row's left; L1/R1 are the glyphs at
         // the strip's ends, not hints.
@@ -939,7 +946,7 @@ internal fun PcGamesSection(
                 HintBinding(GamepadAction.Y, "Search"),
                 HintBinding(GamepadAction.L2, "Options") { focusedEntry != null },
                 HintBinding(GamepadAction.X, "Play now") { playsNow && !onDest && !onHomeStrip },
-                HintBinding(GamepadAction.A, if (onDest || onHomeStrip || focusedEntry != null) "Open" else verb ?: "Play") {
+                HintBinding(GamepadAction.A, if (onClearEmptyView) clearFiltersLabel else if (onDest || onHomeStrip || focusedEntry != null) "Open" else verb ?: "Play") {
                     onDest || focusedEntry != null || (onHomeStrip && homeTab?.cards?.isNotEmpty() == true)
                 },
             )
@@ -951,8 +958,8 @@ internal fun PcGamesSection(
                     (state.stripFocused && (tabs.getOrNull(state.stripIndex) as? PcTab.Grid)?.builtIn == false)
             },
             HintBinding(GamepadAction.SELECT, "List options"),
-            HintBinding(GamepadAction.A, if (onDest || focusedTile != null || (state.onShelves && state.headingFocused) || focusedEntry != null) "Open" else if (state.stripFocused || onFreeRow) "Select" else verb ?: "Play") {
-                onDest || state.stripFocused || onFreeRow || focusedTile != null || focusedEntry != null
+            HintBinding(GamepadAction.A, if (onClearEmptyView) clearFiltersLabel else if (onDest || focusedTile != null || (state.onShelves && state.headingFocused) || focusedEntry != null) "Open" else if (state.stripFocused || onFreeRow) "Select" else verb ?: "Play") {
+                onClearEmptyView || onDest || state.stripFocused || onFreeRow || focusedTile != null || focusedEntry != null
             },
             HintBinding(GamepadAction.B, "Back") { state.view != PcView.HOME },
         )
@@ -1162,6 +1169,7 @@ internal fun PcGamesSection(
                             else if (onDest) openDestination(state.destIndex)
                             else if (state.stripFocused) activateChip(state.stripIndex)
                             else if (onFreeRow) toggleFree()
+                            else if (onClearEmptyView) clearViewFilters()
                             else if (focusedTile != null) state.showGrid(focusedTile.query)
                             else focusedEntry?.let(activate)
                         }
@@ -1218,10 +1226,7 @@ internal fun PcGamesSection(
                         tabMenu = pinned.view
                     }
                 },
-                onClearPill = {
-                    state.query = state.query.cleared
-                    state.itemIndex = 0
-                },
+                onClearPill = ::clearViewFilters,
                 state = stripState,
             )
             when {
@@ -1299,7 +1304,12 @@ internal fun PcGamesSection(
                 else -> {
                     if (grid.isEmpty() && !hasFreeRow) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.no_games_match_view), color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Md)) {
+                                Text(stringResource(R.string.no_games_match_view), color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
+                                if (canClearEmptyView) {
+                                    dev.droidtop.shell.gamepad.ShellChip(clearFiltersLabel, onClick = ::clearViewFilters)
+                                }
+                            }
                         }
                     } else {
                         // Whole capsules at the tier width, 12dp apart, the

@@ -30390,3 +30390,5 @@ The kids-only library uses saved copy preferences for the games it shows. It lea
 Home and PC Games keep their last cards through brief empty updates. If the library stays empty, they clear the old cards after half a second.
 
 The empty states on Home and PC Games in kids-only mode say that no games are marked for kids.
+
+An empty filtered PC Games grid offers Clear filters in the empty state. Controller confirmation clears the filters when focus is in the grid.
