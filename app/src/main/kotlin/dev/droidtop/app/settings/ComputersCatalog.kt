@@ -279,7 +279,13 @@ object ComputersCatalog {
                 }
                 return@launch
             }
-            if (!device.handheld) withContext(Dispatchers.Main) { refreshLibrary(app) }
+            withContext(Dispatchers.Main) {
+                if (!device.handheld) refreshLibrary(app)
+                android.widget.Toast.makeText(
+                    app, app.getString(dev.droidtop.app.R.string.pair_computer_forgotten, device.name),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
             runCatching { PairedDevices.changed(app) }
         }
     }
