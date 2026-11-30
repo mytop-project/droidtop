@@ -85,7 +85,6 @@ class BrowserSurfaceActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         downloadStatus = TextView(this).apply {
-            setText(R.string.browser_download_offer_rejected)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = View.GONE
@@ -303,7 +302,12 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 try {
                     remote { p.offerResult(token, offerId, accepted) }
-                    if (!accepted && offerPage == pageGeneration && !isFinishing && !isDestroyed) {
+                    if (offerPage == pageGeneration && !isFinishing && !isDestroyed &&
+                        (!accepted || downloadStatus.visibility != View.VISIBLE)
+                    ) {
+                        downloadStatus.setText(
+                            if (accepted) R.string.browser_download_offer_accepted else R.string.browser_download_offer_rejected,
+                        )
                         downloadStatus.visibility = View.VISIBLE
                     }
                 }
