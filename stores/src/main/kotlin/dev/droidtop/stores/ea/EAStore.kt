@@ -241,9 +241,24 @@ class EAStore : StoreLibrary {
             val folder = StoreFiles.reserveFolder(installRoot, game.title, "ea-${StoreFiles.idPart(gameId)}").canonicalFile
             check(folder.parentFile == installRoot) { "The EA install folder is outside its store folder" }
             val made = EaInstall(gameId, game.offerId, game.title, game.artUrl, installRoot.path, folder.path)
-            File(folder, EaInstalls.PROOF).writeText(gameId)
-            File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(gameId)
-            EaInstalls.put(context, made)
+            val proof = File(folder, EaInstalls.PROOF)
+            val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
+            try {
+                AtomicWrite.text(proof, gameId)
+                AtomicWrite.text(marker, gameId)
+                EaInstalls.put(context, made)
+            } catch (failure: Exception) {
+                // Setup has not started the download. Leave unrelated files alone if the folder changed.
+                runCatching {
+                    if (folder.canonicalFile == folder) {
+                        for (file in listOf(marker, proof)) {
+                            if (file.isFile && file.readText() == gameId) file.delete()
+                        }
+                        folder.delete()
+                    }
+                }
+                throw failure
+            }
             made
         }
         val installedBytes = EaInstaller.download(context, row, url, progress)

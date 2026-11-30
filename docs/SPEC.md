@@ -30404,3 +30404,5 @@ EA resolves the launch executable while holding the game's install lock and chec
 EA checks that its native download engine is available before making install requests or reserving a game folder.
 
 EA validates an existing install folder before requesting download information. The downloader checks the folder again before it writes.
+
+If EA cannot record a new installation before downloading, it removes its verified markers and attempts to remove the empty reservation. Other files are left alone.
