@@ -308,9 +308,14 @@ internal fun SourceRecordPage(
     // Asked again after a sign-in, which gives the source's download links.
     var asked by remember(source.key, externalId) { mutableIntStateOf(0) }
     var answer by remember(source.key, externalId) { mutableStateOf<UpdateSources.RecordAnswer?>(null) }
+    var retrying by remember(source.key, externalId) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(library, source.key, externalId, asked) {
-        if (answer == null) answer = library.savedSourceRecord(source.key, externalId)
-        answer = library.sourceRecord(source.key, externalId)
+        try {
+            if (answer == null) answer = library.savedSourceRecord(source.key, externalId)
+            answer = library.sourceRecord(source.key, externalId)
+        } finally {
+            retrying = false
+        }
     }
     var signedOut by remember(source.key) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(library, source.key, asked) {
@@ -334,13 +339,20 @@ internal fun SourceRecordPage(
     val prefs = remember { context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE) }
     var picked by remember(source.key, externalId) { mutableStateOf(prefs.getString(SYSTEM_KEY_PREFIX + source.key, null)) }
     // With no page to show, the one thing to do is Change link: the page never relinks by itself (mytop-project/tracker#619).
-    val rows = remember(record, tab, picked, answer, signedOut, needsCheck) {
+    val rows = remember(record, tab, picked, answer, signedOut, needsCheck, retrying) {
         val check = listOfNotNull(checkRow(source.label).takeIf { needsCheck })
+        val retry = listOfNotNull(
+            RecordRow(
+                words(R.string.gamepad_try_again),
+                subtitle = words(R.string.record_control_working).takeIf { retrying },
+                action = RecordAction.Retry,
+            ).takeIf { answer?.failure != null && answer?.unsupported != true },
+        )
         record?.let { r ->
             val signIn = signInRow(source.label, r, signedOut).takeIf { tab == RecordTab.DOWNLOADS && !needsCheck }
-            check + listOfNotNull(signIn) + recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest)) { ms -> dateFormat.format(Date(ms)) }
+            check + retry + listOfNotNull(signIn) + recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest)) { ms -> dateFormat.format(Date(ms)) }
         }
-            ?: if (answer != null) check + changeLinkRow() else emptyList()
+            ?: if (answer != null) check + retry + changeLinkRow() else emptyList()
     }
     // Focus never rests on a heading: the first row that is not one, whenever the rows change.
     androidx.compose.runtime.LaunchedEffect(rows) {
@@ -371,6 +383,10 @@ internal fun SourceRecordPage(
                 scope.launch { say(library.openUpdateThread(source.key, current.externalId, current.version, gameName, newest, say)) }
             }
             RecordAction.Relink -> onRelink()
+            RecordAction.Retry -> if (!retrying) {
+                retrying = true
+                asked++
+            }
             RecordAction.PickSystem -> pickSystem(1)
             RecordAction.SignIn -> scope.launch {
                 if (library.signInToSource(source.key)) asked++

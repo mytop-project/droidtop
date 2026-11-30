@@ -272,7 +272,7 @@ object SourceRecordScreen {
                     run = { _, _ -> library.runSourceControl(facet.source.key, record.externalId, action.control, null).ifBlank { "Done" } },
                 )
             }
-            RecordAction.Relink, RecordAction.PickSystem -> null
+            RecordAction.Relink, RecordAction.PickSystem, RecordAction.Retry -> null
             null -> ActionItem(id = id, title = row.title, subtitle = row.subtitle, value = row.value)
         }
 }

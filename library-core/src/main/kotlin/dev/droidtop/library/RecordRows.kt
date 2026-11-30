@@ -29,6 +29,7 @@ sealed interface RecordAction {
      */
     data object OpenThread : RecordAction
     data object Relink : RecordAction
+    data object Retry : RecordAction
 
     /** The Downloads tab's system row: A, Left and Right move to the next or the previous system. */
     data object PickSystem : RecordAction
