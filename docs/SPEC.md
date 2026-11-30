@@ -19529,7 +19529,7 @@ companion already draw), the one Play uses marked; pressing one saves it as the 
 If saving fails, the page reports the failure and keeps the previous choice.
 
 **Native Android pages (2026-11-27 follow-up, #965).** Mobile, Desktop and Gaming use the same app page. It states
-"Runs with Native Android" beside Open and in Details, using the same package launch-intent resolution as
+"Runs with Native Android" beside Open, in the game summary, and in Details, using the same package launch-intent resolution as
 `NativeAppProvider`. Availability is read off the main thread; while it is unknown the action waits, and a missing
 launch activity is shown rather than marked ready. Unknown and unavailable targets disable Open; the missing-target
 message directs the person to refresh Apps. Switching entries or refreshing resets readiness before the new check.

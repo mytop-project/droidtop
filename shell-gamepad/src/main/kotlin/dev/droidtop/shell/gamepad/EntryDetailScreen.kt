@@ -252,7 +252,14 @@ internal fun EntryDetailScreen(
             update = if (isApp) app?.availableUpdate else entry.availableUpdate,
         )
     }
-    val strip = remember(entry, emulator, app) { factsStrip(entry, folderSizeBytes = null, installedVersion = app?.version, runsWith = emulator?.name) }
+    val strip = remember(entry, isApp, emulator, app) {
+        factsStrip(
+            entry,
+            folderSizeBytes = null,
+            installedVersion = app?.version,
+            runsWith = if (isApp) NativeAppLaunch.RUNNER else emulator?.name,
+        )
+    }
 
     // The console scrape, for this one game (docs/SPEC.md 7h): its line is the Scrape row's while it runs, and what
     // it said is a flash.
