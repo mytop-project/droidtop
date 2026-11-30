@@ -225,6 +225,7 @@ private fun PairScreen(
     }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val addressFocus = remember { FocusRequester() }
     var address by rememberSaveable(handheld) { mutableStateOf("") }
     var showQr by rememberSaveable(handheld) { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
@@ -240,6 +241,7 @@ private fun PairScreen(
         if (!AgentNative.available || connecting || state is PairState.Paired) return
         if (!canSubmit()) {
             connectionError = if (address.isBlank()) addressRequired else codeLength
+            if (address.isBlank()) addressFocus.requestFocus()
             return
         }
         val requestedAddress = address.trim()
@@ -377,9 +379,10 @@ private fun PairScreen(
                 enabled = !connecting,
                 label = { Text(stringResource(R.string.pair_computer_address)) },
                 placeholder = { Text(stringResource(R.string.pair_computer_address_example)) },
+                isError = connectionError == addressRequired,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(addressFocus),
             )
             OutlinedTextField(
                 value = typed,
@@ -389,7 +392,7 @@ private fun PairScreen(
                 },
                 enabled = !connecting,
                 label = { Text(stringResource(R.string.pair_computer_code)) },
-                isError = typed.length > 6,
+                isError = typed.length > 6 || connectionError == codeLength,
                 supportingText = {
                     if (typed.length > 6 && connectionError != codeLength) Text(codeLength)
                 },
