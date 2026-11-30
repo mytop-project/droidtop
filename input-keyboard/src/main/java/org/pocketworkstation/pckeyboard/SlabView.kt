@@ -266,6 +266,7 @@ class SlabView(
 
     /** The key held under a finger on a whole keyboard, and what it sent down. */
     private var holding: Slab.Output.Hold? = null
+    private var touchReleasedOnFocusLoss = false
 
     private val repeat = HandlerKeyTimer()
 
@@ -279,6 +280,7 @@ class SlabView(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                touchReleasedOnFocusLoss = false
                 if (!state.extras) return true
                 val (r, c, key) = hitAt(event.x, event.y) ?: return true
                 val held = Slab.held(state, key.action) ?: return true
@@ -291,6 +293,10 @@ class SlabView(
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (touchReleasedOnFocusLoss) {
+                    touchReleasedOnFocusLoss = false
+                    return true
+                }
                 val held = holding
                 if (held != null) {
                     letGo(held)
@@ -312,6 +318,14 @@ class SlabView(
         onOutput(Slab.Output.Up(held))
         state = Slab.released(state)
         invalidate()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) holding?.let {
+            touchReleasedOnFocusLoss = true
+            letGo(it)
+        }
     }
 
     override fun onDetachedFromWindow() {
