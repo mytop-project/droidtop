@@ -87,7 +87,9 @@ fun rememberPcLaunch(onLaunch: (LibraryEntry) -> Unit, onOpenDownloads: () -> Un
                     }
                     StoreStage.WISHLIST -> say(context, openOnStore(context, entry))
                     null -> currentLaunch(entry)
-                    else -> say(context, continueStoreDownload(context, entry, stage, download?.jobId) { currentOpenDownloads() })
+                    else -> scope.launch {
+                        say(context, continueStoreDownload(context, entry, stage, download?.jobId) { currentOpenDownloads() })
+                    }
                 }
             },
             // The install offer was taken: the game's store starts its job here.

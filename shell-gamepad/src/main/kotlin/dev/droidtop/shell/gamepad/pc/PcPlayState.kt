@@ -415,7 +415,7 @@ internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry,
  * running one pauses when supported or opens the Downloads place ([onOpenDownloads]). Returns the line
  * to show, or null.
  */
-internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, expectedJobId: String?, onOpenDownloads: () -> Unit): String? {
+internal suspend fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, expectedJobId: String?, onOpenDownloads: () -> Unit): String? {
     val store = entry.ownStore() ?: return NO_STORE_LINE
     store.installUnavailableReason?.let { return it }
     val shownJob = StoreInstallJob.live.value[entry.downloadKey() ?: entry.id]
@@ -425,7 +425,10 @@ internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage:
     if (storeStageOf(entry, job) != stage) return "The download status changed. Try the action shown now."
     when {
         stage == StoreStage.PAUSED || stage == StoreStage.WAITING -> if (PluginJobsCenter.resume(job.jobId)) return null
-        stage == StoreStage.FAILED -> return if (PluginJobsCenter.retry(context, job.jobId) != null) null else "This download can no longer be tried again"
+        stage == StoreStage.FAILED -> {
+            val started = withContext(Dispatchers.IO) { PluginJobsCenter.retry(context, job.jobId) }
+            return if (started != null) null else "This download can no longer be tried again"
+        }
         stage == StoreStage.DOWNLOADING && job.canPauseFromGamePage() -> if (PluginJobsCenter.pause(job.jobId)) return null
     }
     onOpenDownloads()

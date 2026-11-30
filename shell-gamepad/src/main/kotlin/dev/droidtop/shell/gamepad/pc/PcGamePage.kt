@@ -584,9 +584,17 @@ internal fun PcGamePage(
         } else if (play.pressable) {
             when (val storeStage = play.store) {
                 StoreStage.DOWNLOADING, StoreStage.PAUSED, StoreStage.WAITING, StoreStage.FAILED -> {
-                    setupLine = continueStoreDownload(context, entry, checkNotNull(storeStage), play.downloadJobId) {
-                        onClose()
-                        onOpenDownloads()
+                    setupRunning = true
+                    setupLine = "Working…"
+                    scope.launch {
+                        try {
+                            setupLine = continueStoreDownload(context, entry, checkNotNull(storeStage), play.downloadJobId) {
+                                onClose()
+                                onOpenDownloads()
+                            }
+                        } finally {
+                            setupRunning = false
+                        }
                     }
                     return
                 }
