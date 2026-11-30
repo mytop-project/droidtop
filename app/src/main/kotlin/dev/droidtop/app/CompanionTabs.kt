@@ -388,7 +388,7 @@ internal fun CompanionTabs(mode: SecondaryDisplayContent.Mode, home: @Composable
     }
     val jobs by dev.droidtop.pluginhost.PluginJobsCenter.entries().collectAsState()
     val idleExempt = shownForIdle == CompanionTab.SOCIAL.id || requested != null || runningKind in STREAM_KINDS ||
-        jobShownOnTab(shownForIdle, jobs.any { !it.done && !it.paused })
+        jobShownOnTab(shownForIdle, jobs.any { it.state == dev.droidtop.pluginhost.JobState.RUNNING })
     CompanionIdleLayer(exempt = idleExempt, input = shownForIdle == CompanionTab.INPUT.id && requested == null, wakeRequest = showTabsNow) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val portrait = maxHeight >= maxWidth
