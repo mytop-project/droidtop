@@ -19524,6 +19524,8 @@ which stays until changed (Steam remembers a launch choice too); the others star
 keeps its rows, and reads the same computers (`HowItRuns.streamSources`).
 On the Android app game page, Play opens the local app and the dropdown lists paired computers
 with a matching library entry (mytop-project/tracker#965).
+The Games grid in Mobile and Desktop opens the same picker through the shared Game page option
+(`LauncherGamesScreen` → `GamePageStandalone`).
 When choosing an Enginehost runtime with a gamepad, initial focus goes to the first option that does not require
 approval. When every runtime needs approval, focus starts at the first option.
 The installed runtime Details page lists the supported exact game versions, series and inclusive ranges supplied

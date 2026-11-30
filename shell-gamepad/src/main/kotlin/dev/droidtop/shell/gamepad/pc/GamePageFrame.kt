@@ -681,7 +681,7 @@ internal fun pageButtons(hasEditMetadata: Boolean, hasRunWith: Boolean = false):
     }
 
 /** The dropdown beside Play, and its menu's title. */
-internal const val RUN_WITH = "Runs with"
+internal const val RUN_WITH = "How it runs"
 
 /** The two buttons beside the primary action, and the panels they open (mytop-project/tracker#845). */
 internal const val EDIT_METADATA = "Edit metadata"
