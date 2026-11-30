@@ -49,7 +49,7 @@ class UbisoftStore : StoreLibrary {
     private fun authFile(context: Context) = File(dir(context), "session.json")
     private fun libraryFile(context: Context) = File(dir(context), "library.json")
 
-    override fun signedIn(context: Context): Boolean = authFile(context).isFile
+    override fun signedIn(context: Context): Boolean = readSession(context) != null
 
     override fun accountName(context: Context): String? = readSession(context)?.name
 
@@ -120,7 +120,9 @@ class UbisoftStore : StoreLibrary {
     class SignedOut : IllegalStateException("Sign in to Ubisoft Connect again")
 
     private fun readSession(context: Context): Session? =
-        authFile(context).takeIf { it.isFile }?.let { runCatching { decodeSession(it.readText()) }.getOrNull() }
+        authFile(context).takeIf { it.isFile }
+            ?.let { runCatching { decodeSession(it.readText()) }.getOrNull() }
+            ?.takeIf { it.ticket.isNotBlank() && it.sessionId.isNotBlank() }
 
     private fun write(context: Context, session: Session) {
         AtomicWrite.text(authFile(context), encodeSession(session))
@@ -246,8 +248,11 @@ class UbisoftStore : StoreLibrary {
         /** The owned games of an `AllGames` answer, each once, by space id (else id). A GraphQL error fails the sync. Pure. */
         fun gamesOf(json: String): List<Game> {
             val root = JSONObject(json)
-            root.optJSONArray("errors")?.let { errors -> error("Ubisoft: ${errors.optJSONObject(0)?.optString("message") ?: "an error"}") }
-            val nodes = root.optJSONObject("data")?.optJSONObject("viewer")?.optJSONObject("ownedGames")?.optJSONArray("nodes") ?: return emptyList()
+            root.optJSONArray("errors")?.takeIf { it.length() > 0 }?.let { errors ->
+                error("Ubisoft: ${errors.optJSONObject(0)?.optString("message") ?: "an error"}")
+            }
+            val nodes = root.optJSONObject("data")?.optJSONObject("viewer")?.optJSONObject("ownedGames")?.optJSONArray("nodes")
+                ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
             return (0 until nodes.length()).mapNotNull { i ->
                 val node = nodes.optJSONObject(i) ?: return@mapNotNull null
                 val title = node.optString("name", "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null

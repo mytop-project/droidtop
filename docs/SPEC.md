@@ -16915,7 +16915,8 @@ follows:
   ticket, else `POST` with the remember-me ticket), the lifetime taken from the
   server's own `expiration` less `serverTime`. The owned games come from
   Ubisoft's GraphQL service (`AllGames`, `games(filterBy: {isOwned: true})`:
-  space id, name, cover). Ubisoft serves games only through Ubisoft Connect, so
+  space id, name, cover). A missing owned-games list fails the refresh and keeps
+  the previous library. An explicit empty list clears it. Ubisoft serves games only through Ubisoft Connect, so
   this store lists them and its Install says so; running Ubisoft Connect in a
   Wine prefix (`uplay://launch/<id>`) is the next Ubisoft step on
   mytop-project/tracker#335.
