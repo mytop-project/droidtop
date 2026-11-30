@@ -1143,6 +1143,7 @@ object AppSettingsCatalogs {
         id = id,
         title = "Network",
         groups = { context -> networkGroups(context) },
+        live = ComputersCatalog.pairingChanges,
     )
 
     private suspend fun networkGroups(context: Context): List<CatalogGroup> = withContext(Dispatchers.IO) {

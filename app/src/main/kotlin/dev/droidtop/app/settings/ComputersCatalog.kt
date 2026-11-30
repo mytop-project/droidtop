@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,7 +36,7 @@ import java.util.Date
 import kotlinx.coroutines.launch
 
 /**
- * Settings > Accounts and sources > Computers and handhelds (docs/SPEC.md 7o): the person's
+ * Settings > Network > Computers and handhelds (docs/SPEC.md 7o): the person's
  * computers running droidtop-agent. Pair one, see what the last sync with it
  * did, sync the library now, see the games and apps it has, prefer its saves,
  * or forget it. Saves sync by
@@ -49,6 +50,7 @@ object ComputersCatalog {
     /** How long "Sync now" waits for the library's first scan before it gives up. */
     private const val WAIT_FOR_LIBRARY_MS = 60_000L
     private val pairingRevision = MutableStateFlow(0L)
+    internal val pairingChanges = pairingRevision.asStateFlow()
 
     internal fun pairingsChanged() {
         pairingRevision.update { it + 1 }
@@ -58,7 +60,7 @@ object ComputersCatalog {
         id = SCREEN_ID,
         title = TITLE,
         groups = { context -> groups(context) },
-        live = pairingRevision,
+        live = pairingChanges,
     )
 
     /** The row that opens this screen, with the total number of paired devices. */
