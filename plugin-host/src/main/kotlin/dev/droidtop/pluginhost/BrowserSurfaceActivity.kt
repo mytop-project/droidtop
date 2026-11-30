@@ -71,6 +71,7 @@ class BrowserSurfaceActivity : Activity() {
         loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
             contentDescription = getString(R.string.browser_surface_loading)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
         val close = Button(this).apply { setText(R.string.browser_surface_close); setOnClickListener { end() } }
