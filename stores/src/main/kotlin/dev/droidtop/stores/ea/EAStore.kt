@@ -295,7 +295,8 @@ class EAStore : StoreLibrary {
     }
 
     override suspend fun launch(context: Context, gameId: String): StoreLaunch? = withContext(Dispatchers.IO) {
-        val row = EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete } ?: return@withContext null
+        val row = EaInstalls.read(context).firstOrNull { it.id == gameId } ?: return@withContext null
+        check(row.complete) { "This EA install is incomplete. Finish installing the game before playing." }
         val folder = recoverCompletedFolder(context, row)
         if (row.executable.isBlank()) return@withContext null // the runtime's existing executable picker handles this
         val executable = EaPaths.find(folder, row.executable)?.takeIf { it.isFile }
