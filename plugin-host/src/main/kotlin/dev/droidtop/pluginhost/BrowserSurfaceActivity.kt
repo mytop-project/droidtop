@@ -107,6 +107,7 @@ class BrowserSurfaceActivity : Activity() {
                         val url = event.url?.takeIf { it.isNotBlank() }
                         pageLabel = url ?: asked.label
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+                        location.maxLines = 2
                         location.text = pageLabel
                         canGoBack = event.back
                         back.isEnabled = canGoBack && !backInFlight
@@ -116,6 +117,7 @@ class BrowserSurfaceActivity : Activity() {
                         pageLoading = event.loading
                         if (pageLoading) {
                             location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+                            location.maxLines = 2
                             location.text = pageLabel
                         }
                         refreshLoadingIndicator()
@@ -125,6 +127,7 @@ class BrowserSurfaceActivity : Activity() {
                         refreshLoadingIndicator()
                         back.isEnabled = canGoBack && !backInFlight
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                        location.maxLines = 4
                         val reason = event.message?.takeIf { it.isNotBlank() }
                         location.text = if (reason == null) {
                             getString(R.string.browser_page_load_failed)
