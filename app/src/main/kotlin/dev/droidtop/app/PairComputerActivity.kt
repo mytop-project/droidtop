@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -464,13 +466,19 @@ private fun PairedChoices(computer: Computer, onDone: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.pair_computer_paired_with_2, computer.name), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.pair_computer_saves_sync_with_it_when), style = MaterialTheme.typography.bodyLarge)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(games, enabled = !saving, role = Role.Switch) { save(showGames = it) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.pair_computer_show_its_games_in_my), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = games, enabled = !saving, onCheckedChange = { save(showGames = it) })
+            Switch(checked = games, enabled = !saving, onCheckedChange = null)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(apps, enabled = !saving, role = Role.Switch) { save(showApps = it) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.pair_computer_show_its_programs_in_apps), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = apps, enabled = !saving, onCheckedChange = { save(showApps = it) })
+            Switch(checked = apps, enabled = !saving, onCheckedChange = null)
         }
         Text(stringResource(R.string.pair_computer_you_can_change_both_later, computer.name), style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pair_computer_done)) }
