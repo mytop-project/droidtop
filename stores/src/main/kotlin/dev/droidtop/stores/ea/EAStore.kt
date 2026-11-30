@@ -182,13 +182,18 @@ class EAStore : StoreLibrary {
         val game = readLibrary(context).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
         check(game.offerId.isNotBlank()) { "Refresh the EA library once before installing this game" }
         var token = EaAuth.accessToken(context) ?: error("Sign in to EA before installing this game")
+        fun <T> requestForInstall(request: (String) -> T): T =
+            try {
+                request(token)
+            } catch (e: EaApiException) {
+                if (e.status != 401) throw e
+                token = EaAuth.refreshNow(context, token) ?: error("Sign in to EA again")
+                request(token)
+            }
+
         progress.report(-1f, "Asking EA for the game files")
-        val url = try { EaApi.downloadUrl(token, game.offerId) } catch (e: EaApiException) {
-            if (e.status != 401) throw e
-            token = EaAuth.refreshNow(context, token) ?: error("Sign in to EA again")
-            EaApi.downloadUrl(token, game.offerId)
-        }
-        val offer = EaApi.offers(token, listOf(game.offerId)).firstOrNull()
+        val offer = requestForInstall { EaApi.offers(it, listOf(game.offerId)).firstOrNull() }
+        val url = requestForInstall { EaApi.downloadUrl(it, game.offerId) }
         val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
         val row = if (existing != null) {
             EaInstalls.ownedFolder(existing)
