@@ -122,16 +122,18 @@ internal fun LibraryEntry.downloadKey(): String? = pcInfo?.storeId
  * shows its download in the Downloads place; Steam still opens its own screen.
  */
 internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: PluginJobsCenter.Entry?): PcPlayState {
+    val store = entry.ownStore()
+    val unavailable = store?.installUnavailableReason
+    if (stage != StoreStage.WISHLIST && unavailable != null) {
+        return PcPlayState("Install unavailable", unavailable, pressable = false, ready = false, store = stage)
+    }
     // The job's own words, as the Downloads place says them ("Waiting for Wi-Fi", "About 3 min left"); the bar under the
     // button shows how far (mytop-project/tracker#643).
     val said = download?.let { PluginJobsScreen.oneLine(it) }.orEmpty()
     val look = download?.let { PluginJobsScreen.lookOf(it) }
-    val own = entry.ownStore() != null
+    val own = store != null
     return when (stage) {
         StoreStage.INSTALL -> {
-            entry.ownStore()?.installUnavailableReason?.let {
-                return PcPlayState("Install unavailable", it, pressable = false, ready = false, store = stage)
-            }
             val size = (entry.pcInfo?.sizeBytes ?: 0L).takeIf { it > 0 }?.let { "Downloads ${dev.droidtop.library.format.ValueFormat.size(it)}" }
             PcPlayState(
                 "Install",
@@ -402,7 +404,8 @@ internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry,
  * to show, or null.
  */
 internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, onOpenDownloads: () -> Unit): String? {
-    if (entry.ownStore() == null) return NO_STORE_LINE
+    val store = entry.ownStore() ?: return NO_STORE_LINE
+    store.installUnavailableReason?.let { return it }
     val job = (entry.pcInfo?.storeId ?: entry.id).let { StoreInstallJob.live.value[it] }
     when {
         job == null -> Unit

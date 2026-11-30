@@ -137,6 +137,8 @@ object StoreInstallJob {
         val entry = PluginJobsCenter.entries().value.firstOrNull { it.jobId == jobId && it.nativeKind == KIND } ?: return false
         val args = PluginJobsCenter.argsOf(jobId) ?: return false
         val key = args[ARG_KEY] ?: return false
+        val store = StoreLibraries.forKey(key) ?: return false
+        if (store.installUnavailableReason != null) return false
         val root = args[ARG_ROOT]?.let(::File) ?: return false
         val app = context.applicationContext
         PluginJobsCenter.cancel(jobId)
@@ -164,6 +166,7 @@ object StoreInstallJob {
         val key = args[ARG_KEY] ?: error("This download names no game")
         val root = args[ARG_ROOT]?.let(::File) ?: error("This download names no folder")
         val store = StoreLibraries.forKey(key) ?: error("No store in this build owns $key")
+        store.installUnavailableReason?.let { error(it) }
         // The key goes in as the checkpoint at once, so the game's own
         // capsule says Downloading from the first moment, not the first byte.
         report(0, "Starting", key)
