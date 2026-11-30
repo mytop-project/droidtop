@@ -281,7 +281,7 @@ class EAStore : StoreLibrary {
     override suspend fun discardPartial(context: Context, gameId: String) = withContext(Dispatchers.IO) {
         installLock(gameId).withLock {
         val row = EaInstalls.read(context).firstOrNull { it.id == gameId } ?: return@withContext
-        if (!row.everInstalled) { EaInstalls.delete(row); EaInstalls.remove(context, gameId) }
+        if (!row.everInstalled) { EaInstalls.discardPartial(row); EaInstalls.remove(context, gameId) }
         }
     }
 

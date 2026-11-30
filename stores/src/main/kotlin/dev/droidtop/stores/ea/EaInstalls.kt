@@ -58,6 +58,16 @@ internal object EaInstalls {
         check(SafeDelete.deleteWithin(File(row.root), folder)) { "Could not remove ${row.title}'s install" }
     }
 
+    /** Forget a partial install whose directory was already removed, only while its recorded root is reachable. */
+    fun discardPartial(row: EaInstall) {
+        val root = File(row.root).canonicalFile
+        val folder = File(row.path).absoluteFile
+        if (root.isDirectory && folder.parentFile == root &&
+            java.nio.file.Files.notExists(folder.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        ) return
+        delete(row)
+    }
+
     fun encode(rows: List<EaInstall>): String = JSONArray(rows.map { row ->
         JSONObject().put("id", row.id).put("offer", row.offerId).put("title", row.title).put("art", row.art ?: "")
             .put("root", row.root).put("path", row.path).put("complete", row.complete).put("everInstalled", row.everInstalled)
