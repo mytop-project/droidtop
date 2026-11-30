@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -308,7 +309,7 @@ internal fun SourceRecordPage(
     startTab: RecordTab = RecordTab.OVERVIEW,
     installedVersion: String? = null,
 ) {
-    val pageScope = rememberCoroutineScope()
+    val pageScope = key(library, source.key, externalId) { rememberCoroutineScope() }
     // droidtop's saved copy first, so the page shows at once, then the source's answer (mytop-project/tracker#599).
     // Asked again after a sign-in, which gives the source's download links.
     var asked by remember(source.key, externalId) { mutableIntStateOf(0) }
