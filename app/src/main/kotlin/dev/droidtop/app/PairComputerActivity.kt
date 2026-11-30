@@ -39,7 +39,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -432,6 +436,11 @@ private fun keep(context: Context, reply: JSONObject): Computer {
 /** A handheld paired: nothing to choose (handhelds share no library yet), only what pairing it does. */
 @Composable
 private fun PairedHandheld(device: Computer, onDone: () -> Unit) {
+    val doneFocus = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current
+    LaunchedEffect(device.id) {
+        if (inputMode.inputMode == InputMode.Keyboard) doneFocus.requestFocus()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.pair_computer_paired_with, device.name),
@@ -445,7 +454,9 @@ private fun PairedHandheld(device: Computer, onDone: () -> Unit) {
             "Plugins that work with your devices, such as Syncthing, can now find it, once you allow them to see your paired devices.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pair_computer_done)) }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().focusRequester(doneFocus)) {
+            Text(stringResource(R.string.pair_computer_done))
+        }
     }
 }
 
