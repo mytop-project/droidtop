@@ -37,6 +37,7 @@ class BrowserSurfaceActivity : Activity() {
     private var opened = false
     private var bodyCapable = false
     private var receivedSurface = false
+    private val surfaceAttached = CompletableDeferred<Unit>()
     private var receivingSurface = false
     private var pageLoading = false
     private var canGoBack = false
@@ -188,15 +189,14 @@ class BrowserSurfaceActivity : Activity() {
                 if (acceptsLegacyRelay && !isFinishing && !isDestroyed && provider == null) {
                     remote { runtime.attachRelay(asked.pluginId, LEGACY_RELAY, host.asBinder()) }
                 }
-                delay(10_000)
-                if (!receivedSurface) {
+                if (withTimeoutOrNull(10_000) { surfaceAttached.await() } == null) {
                     failed()
                     return@launch
                 }
                 while (isActive && !isFinishing) {
-                    delay(5_000)
                     val valid = withContext(Dispatchers.IO) { WebViewProviders.provider(this@BrowserSurfaceActivity)?.manifest?.id == asked.pluginId }
                     if (!valid) { failed(); break }
+                    delay(5_000)
                 }
             } catch (_: TimeoutCancellationException) { failed() }
             catch (cancelled: CancellationException) { throw cancelled }
@@ -266,6 +266,7 @@ class BrowserSurfaceActivity : Activity() {
                         }
                         embeddedSurface = surface
                         receivedSurface = true
+                        surfaceAttached.complete(Unit)
                         refreshBackButton()
                         refreshLoadingIndicator()
                     }
