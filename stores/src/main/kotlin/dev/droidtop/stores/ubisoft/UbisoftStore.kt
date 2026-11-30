@@ -231,7 +231,20 @@ class UbisoftStore : StoreLibrary {
                 else -> builder.post((body ?: "{}").toRequestBody("application/json".toMediaType()))
             }.build()
             return StoreHttp.http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else runCatching { JSONObject(response.body?.string().orEmpty()) }.getOrNull()
+                when (response.code) {
+                    401 -> null
+                    else -> {
+                        check(response.isSuccessful) {
+                            "Ubisoft could not renew the session (HTTP ${response.code}). Try refreshing again."
+                        }
+                        val answer = response.body?.string().orEmpty()
+                        val renewedSession = runCatching { JSONObject(answer) }.getOrNull()
+                        check(renewedSession != null && renewedSession.optString("ticket").isNotBlank()) {
+                            "Ubisoft returned an incomplete session. Try refreshing again."
+                        }
+                        renewedSession
+                    }
+                }
             }
         }
         val answer = call("Ubi_v1 t=${session.ticket}", "PUT", null)

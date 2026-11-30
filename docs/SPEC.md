@@ -17413,6 +17413,7 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
 - **One mechanism per job.** Each store moved onto the engines deletes the GameNative code it replaces.
 - **Library refresh order.** `StoreSyncs` finishes the library and its before-and-after count before starting
   another refresh of the same store. Different stores can refresh independently.
+- **Ubisoft session renewal.** An HTTP 401 can fall back to the remember-me ticket. Temporary service errors and invalid renewal responses keep the saved session and library so the person can retry.
 - **Ubisoft account changes.** A refresh publishes its renewed session and library only while its original
   account is current. Signing in to another account clears the prior library snapshot.
   Refresh uses DroidDeck's limit and offset pagination with the existing owned-games filter. It replaces the
