@@ -46,6 +46,7 @@ class BrowserSurfaceActivity : Activity() {
     private val eventOverflow = java.util.concurrent.atomic.AtomicBoolean()
     private lateinit var surfaceView: SurfaceView
     private lateinit var location: TextView
+    private lateinit var downloadStatus: TextView
     private lateinit var loading: ProgressBar
     private lateinit var back: Button
     /** SurfaceView owns this package; this reference only forwards API 33+ configuration. */
@@ -75,6 +76,12 @@ class BrowserSurfaceActivity : Activity() {
             contentDescription = getString(R.string.browser_surface_loading)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
+        downloadStatus = TextView(this).apply {
+            setText(R.string.browser_download_offer_rejected)
+            setPadding(16, 12, 16, 12)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
         val close = Button(this).apply { setText(R.string.browser_surface_close); setOnClickListener { end() } }
         back = Button(this).apply {
@@ -86,6 +93,7 @@ class BrowserSurfaceActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(location)
             addView(loading, LinearLayout.LayoutParams(-1, -2))
+            addView(downloadStatus)
             addView(surfaceView, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(LinearLayout(this@BrowserSurfaceActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -106,6 +114,7 @@ class BrowserSurfaceActivity : Activity() {
             for (event in events) {
                 when (event.kind) {
                     "navigation" -> {
+                        downloadStatus.visibility = View.GONE
                         val url = event.url?.takeIf { it.isNotBlank() }
                         pageLabel = url?.let {
                             if (asked.browse) it else displayOrigin(it)
@@ -275,8 +284,8 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 try {
                     remote { p.offerResult(token, offerId, accepted) }
-                    if (!accepted && !isFinishing && !isDestroyed) {
-                        Toast.makeText(applicationContext, R.string.browser_download_offer_rejected, Toast.LENGTH_LONG).show()
+                    if (!isFinishing && !isDestroyed) {
+                        downloadStatus.visibility = if (accepted) View.GONE else View.VISIBLE
                     }
                 }
                 catch (_: TimeoutCancellationException) { failed() }
