@@ -19522,6 +19522,8 @@ count as ways alongside a separate store or paired-computer action, even when th
 Pressing a runner makes it the game's runner, which Play then uses and
 which stays until changed (Steam remembers a launch choice too); the others start at once. The game menu's How it runs
 keeps its rows, and reads the same computers (`HowItRuns.streamSources`).
+On the Android app game page, Play opens the local app and the dropdown lists paired computers
+with a matching library entry (mytop-project/tracker#965).
 When choosing an Enginehost runtime with a gamepad, initial focus goes to the first option that does not require
 approval. When every runtime needs approval, focus starts at the first option.
 The installed runtime Details page lists the supported exact game versions, series and inclusive ranges supplied

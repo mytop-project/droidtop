@@ -114,20 +114,26 @@ internal fun howItRunsRows(
             }),
         )
     }
-    how.streams.forEach { (pc, key) ->
-        add(
-            ActionRow(
-                dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc),
-                "Starts it on ${pc.name} and shows it here, with its sound and your controls",
-                onSelect = {
-                    close()
-                    launch {
-                        dev.droidtop.library.computers.ComputerLaunch.stream(
-                            context, pc, key, GameNaming.displayName(entry.title), entry.id,
-                        )
-                    }
-                },
-            ),
-        )
-    }
+    addAll(streamLaunchRows(context, entry, how.streams, launch, close))
+}
+
+internal fun streamLaunchRows(
+    context: Context,
+    entry: LibraryEntry,
+    streams: List<Pair<dev.droidtop.net.peer.Computer, String>>,
+    launch: (suspend () -> String) -> Unit,
+    close: () -> Unit,
+): List<ActionRow> = streams.map { (pc, key) ->
+    ActionRow(
+        dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc),
+        "Starts it on ${pc.name} and shows it here, with its sound and your controls",
+        onSelect = {
+            close()
+            launch {
+                dev.droidtop.library.computers.ComputerLaunch.stream(
+                    context, pc, key, GameNaming.displayName(entry.title), entry.id,
+                )
+            }
+        },
+    )
 }

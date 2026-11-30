@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -361,6 +362,15 @@ internal fun EntryDetailScreen(
     val emulatorChoices = emulators?.takeIf { isRomEntry && GameEmulatorChoice.offered(it) }
         ?.let { GameEmulatorChoice.options(it, entry.altEmulator) }
         ?.takeIf { it.size > 1 }
+    val peerRevision by dev.droidtop.library.computers.ComputerLibrary.changes.collectAsState()
+    val appStreams by key(entry.id, peerRevision) {
+        produceState(emptyList<Pair<dev.droidtop.net.peer.Computer, String>>(), entry) {
+            if (isApp) value = withContext(Dispatchers.IO) {
+                dev.droidtop.shell.gamepad.pc.HowItRuns.streamSources(context, entry)
+            }
+        }
+    }
+    var streamingApp by remember(entry.id) { mutableStateOf(false) }
 
     GamePageFrame(
         entry = shown,
@@ -389,7 +399,27 @@ internal fun EntryDetailScreen(
                     }
                 }
             }
-        },
+        } ?: if (appStreams.isNotEmpty()) {
+            { close ->
+                dev.droidtop.shell.gamepad.pc.streamLaunchRows(context, entry, appStreams, launch = { run ->
+                    if (!streamingApp) {
+                        streamingApp = true
+                        scope.launch {
+                            try {
+                                val result = withContext(Dispatchers.IO) { run() }
+                                Notices.flash(result, context = context)
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                Notices.flash(userFacingErrorMessage(failure), tone = NoticeTone.Caution, context = context)
+                            } finally {
+                                streamingApp = false
+                            }
+                        }
+                    }
+                }, close = close)
+            }
+        } else null,
         statuses = statuses,
         strip = strip,
         rowsByTab = rowsByTab,
