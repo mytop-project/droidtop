@@ -242,7 +242,7 @@ private fun PairScreen(
             connectionError = if (address.isBlank()) addressRequired else codeLength
             return
         }
-        val requestedAddress = address
+        val requestedAddress = address.trim()
         val requestedCode = typed
         connecting = true
         connectionError = null
@@ -362,7 +362,7 @@ private fun PairScreen(
             OutlinedTextField(
                 value = address,
                 onValueChange = {
-                    address = it.trim()
+                    address = it
                     connectionError = null
                 },
                 enabled = !connecting,
