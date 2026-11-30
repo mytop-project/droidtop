@@ -78,7 +78,8 @@ fun rememberPcLaunch(onLaunch: (LibraryEntry) -> Unit, onOpenDownloads: () -> Un
         PcLaunch(
             offer = offer,
             launch = { entry ->
-                when (val stage = storeStageOf(entry, entry.downloadKey()?.let { downloads[it] })) {
+                val download = entry.downloadKey()?.let { downloads[it] }
+                when (val stage = storeStageOf(entry, download)) {
                     StoreStage.INSTALL, StoreStage.UPDATE -> {
                         val unavailable = entry.ownStore()?.installUnavailableReason
                         if (unavailable != null) say(context, unavailable)
@@ -86,7 +87,7 @@ fun rememberPcLaunch(onLaunch: (LibraryEntry) -> Unit, onOpenDownloads: () -> Un
                     }
                     StoreStage.WISHLIST -> say(context, openOnStore(context, entry))
                     null -> currentLaunch(entry)
-                    else -> say(context, continueStoreDownload(context, entry, stage) { currentOpenDownloads() })
+                    else -> say(context, continueStoreDownload(context, entry, stage, download?.jobId) { currentOpenDownloads() })
                 }
             },
             // The install offer was taken: the game's store starts its job here.

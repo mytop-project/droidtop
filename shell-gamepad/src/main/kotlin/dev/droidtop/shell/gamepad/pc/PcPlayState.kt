@@ -67,6 +67,7 @@ internal data class PcPlayState(
     val look: dev.droidtop.library.settings.JobLook? = null,
     /** Set when no runner offers the game: the button opens the Engine picker, the one place to say what it is. */
     val chooseEngine: Boolean = false,
+    val downloadJobId: String? = null,
 )
 
 /** Where a store game is in its life on this device, when that is the thing to do next. */
@@ -136,7 +137,7 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
         val detail = listOf(unavailable, said).filter(String::isNotBlank).joinToString("\n")
         return PcPlayState(
             verb, detail, pressable = false, ready = false, store = stage,
-            progress = download?.fraction(), look = look,
+            progress = download?.fraction(), look = look, downloadJobId = download?.jobId,
         )
     }
     val own = store != null
@@ -161,18 +162,18 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
         )
         StoreStage.DOWNLOADING -> PcPlayState(
             if (download?.canPauseFromGamePage() == true) "Pause download" else "Downloading",
-            said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look,
+            said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look, downloadJobId = download?.jobId,
         )
         // Held by the download rules: Download now puts it first in line, and it still waits for a connection downloads
         // may use (docs/SPEC.md 12a).
         StoreStage.WAITING -> PcPlayState(
-            "Download now", said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look,
+            "Download now", said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look, downloadJobId = download?.jobId,
         )
         StoreStage.PAUSED -> PcPlayState(
-            "Resume", said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look,
+            "Resume", said, pressable = true, ready = false, store = stage, progress = download?.fraction(), look = look, downloadJobId = download?.jobId,
         )
         StoreStage.FAILED -> PcPlayState(
-            "Try again", said, pressable = true, ready = false, store = stage, look = look,
+            "Try again", said, pressable = true, ready = false, store = stage, look = look, downloadJobId = download?.jobId,
         )
         StoreStage.WISHLIST -> PcPlayState(
             "Find on ${entry.storeLabel() ?: "the store"}",
@@ -414,11 +415,12 @@ internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry,
  * running one pauses when supported or opens the Downloads place ([onOpenDownloads]). Returns the line
  * to show, or null.
  */
-internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, onOpenDownloads: () -> Unit): String? {
+internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, expectedJobId: String?, onOpenDownloads: () -> Unit): String? {
     val store = entry.ownStore() ?: return NO_STORE_LINE
     store.installUnavailableReason?.let { return it }
     val shownJob = StoreInstallJob.live.value[entry.downloadKey() ?: entry.id]
         ?: return "This download is no longer available."
+    if (shownJob.jobId != expectedJobId) return "This download was replaced. Try the action shown now."
     val job = PluginJobsCenter.find(shownJob.jobId) ?: return "This download is no longer available."
     if (storeStageOf(entry, job) != stage) return "The download status changed. Try the action shown now."
     when {
