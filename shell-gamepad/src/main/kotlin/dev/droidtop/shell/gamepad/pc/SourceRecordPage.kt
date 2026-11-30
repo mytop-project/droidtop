@@ -332,7 +332,6 @@ internal fun SourceRecordPage(
     }
     var tab by remember(source.key, externalId) { mutableStateOf(startTab) }
     var focusIndex by remember(source.key, externalId, tab) { mutableIntStateOf(0) }
-    var armed by remember(source.key, externalId, tab) { mutableStateOf<Int?>(null) }
     var runningControls by remember(source.key, externalId) { mutableStateOf(emptySet<String>()) }
     fun progressSemantics(action: RecordAction?): Modifier {
         val working = when (action) {
@@ -347,6 +346,9 @@ internal fun SourceRecordPage(
     var hostsOf by remember(source.key, externalId, tab) { mutableStateOf<RecordAction.Group?>(null) }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val record = answer?.record
+    var armed by remember(source.key, externalId, tab, record) {
+        mutableStateOf<Pair<Int, RecordAction>?>(null)
+    }
     // The system last picked on this source's pages is picked again (mytop-project/tracker#617).
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE) }
@@ -376,6 +378,9 @@ internal fun SourceRecordPage(
     }
     // Focus never rests on a heading: the first row that is not one, whenever the rows change.
     androidx.compose.runtime.LaunchedEffect(rows) {
+        armed?.let { (index, action) ->
+            if (rows.getOrNull(index)?.action != action) armed = null
+        }
         if (rows.getOrNull(focusIndex)?.heading != false) focusIndex = firstFocusable(rows)
     }
 
@@ -425,8 +430,8 @@ internal fun SourceRecordPage(
                 val control = action.control
                 if (control.id in runningControls) return
                 // A button the source marked to confirm asks twice, as a download does.
-                if (control.confirm && armed != index) {
-                    armed = index
+                if (control.confirm && armed != (index to action)) {
+                    armed = index to action
                     return
                 }
                 armed = null
@@ -444,8 +449,8 @@ internal fun SourceRecordPage(
                 }
             }
             RecordAction.GetBest -> {
-                if (armed != index) {
-                    armed = index
+                if (armed != (index to action)) {
+                    armed = index to action
                     return
                 }
                 armed = null
@@ -462,10 +467,11 @@ internal fun SourceRecordPage(
             }
             is RecordAction.Download -> {
                 // Two presses: the first says what the second does (the design language's two-step confirm).
-                if (armed != index) {
-                    armed = index
+                if (armed != (index to action)) {
+                    armed = index to action
                     return
                 }
+                armed = null
                 val version = record?.version
                 onClose()
                 say("Getting ${version?.let { "v" + it.removePrefix("v") } ?: "the new version"} from ${action.download.host}...")
@@ -635,7 +641,7 @@ internal fun SourceRecordPage(
                             modifier = progressSemantics(row.action),
                             subtitle = when {
                                 control != null && control.id in runningControls -> context.getString(R.string.record_control_working)
-                                armed == index -> armedWords(row.action) ?: row.subtitle
+                                armed == (index to row.action) -> armedWords(row.action) ?: row.subtitle
                                 else -> row.subtitle
                             },
                             selected = index == focusIndex,
