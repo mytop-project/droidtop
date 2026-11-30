@@ -30388,3 +30388,5 @@ Search within a console system matches local games using the same kids-only filt
 The kids-only library uses saved copy preferences for the games it shows. It leaves cleanup of missing copies to unfiltered library views.
 
 Home and PC Games keep their last cards through brief empty updates. If the library stays empty, they clear the old cards after half a second.
+
+The empty states on Home and PC Games in kids-only mode say that no games are marked for kids.

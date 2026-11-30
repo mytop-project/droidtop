@@ -20,6 +20,10 @@
     <string name="page_not_in_build">This page is not available in this build.</string>
     <string name="windows_setup_title">Windows games need a one-time download</string>
     <string name="no_games_match_view">No games match this view</string>
+    <string name="no_kids_games">No games marked for kids</string>
+    <string name="no_kids_pc_games">No PC games marked for kids</string>
+    <string name="home_no_games_yet">No games yet</string>
+    <string name="pc_no_games_yet">No PC games yet</string>
     <string name="run_with_wine_instead">Run with Wine instead</string>
     <string name="run_with_wine_instead_detail">Play it as a Windows game</string>
     <string name="shelves_empty">Nothing on the shelves yet</string>

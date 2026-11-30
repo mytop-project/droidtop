@@ -883,7 +883,12 @@ internal fun PcGamesSection(
         // An empty library is its own place's empty state, with Game sources as its button (mytop-project/tracker#533); it
         // opens the Game sources place itself, the "PC setup" screen of links being gone (mytop-project/tracker#571 row 4).
         dev.droidtop.shell.gamepad.EmptyLibrary(
-            line = if (state.home) "No games yet" else "No PC games yet",
+            line = stringResource(when {
+                kidGamesOnly && state.home -> R.string.no_kids_games
+                kidGamesOnly -> R.string.no_kids_pc_games
+                state.home -> R.string.home_no_games_yet
+                else -> R.string.pc_no_games_yet
+            }),
             actionLabel = "Game sources",
             onAction = { onOpenSection(GamingSection.STORES) },
             pc = !state.home,
