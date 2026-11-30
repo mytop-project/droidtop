@@ -252,14 +252,13 @@ object EaAuth {
         return a.userId.isNotEmpty() && !((a.rejected || a.refreshToken.isEmpty()) && a.expiresAt <= System.currentTimeMillis())
     }
 
-    fun accessToken(context: Context): String? {
+    internal fun accessToken(context: Context, owner: LibraryOwner? = null): String? = synchronized(refreshLock) {
         val current = load(context) ?: return null
-        if (fresh(current)) return current.accessToken
-        synchronized(refreshLock) {
-            val again = load(context) ?: return null
-            if (fresh(again)) return again.accessToken
-            return refreshLocked(context, again) ?: again.accessToken.takeIf { again.expiresAt > System.currentTimeMillis() }
+        check(owner == null || (current.userId == owner.userId && generation.get() == owner.generation)) {
+            "The EA account changed. Refresh the current library and try again."
         }
+        if (fresh(current)) return current.accessToken
+        refreshLocked(context, current) ?: current.accessToken.takeIf { current.expiresAt > System.currentTimeMillis() }
     }
 
     internal fun refreshNow(context: Context, stale: String, owner: LibraryOwner): String? = synchronized(refreshLock) {

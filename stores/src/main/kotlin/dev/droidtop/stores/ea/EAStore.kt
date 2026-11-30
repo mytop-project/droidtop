@@ -95,7 +95,7 @@ class EAStore : StoreLibrary {
     override suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
             val owner = EaAuth.libraryOwner(context) ?: error("Sign in to the EA app again")
-            var token = EaAuth.accessToken(context) ?: error("Sign in to the EA app again")
+            var token = EaAuth.accessToken(context, owner) ?: error("Sign in to the EA app again")
             fun queryLibrary(query: String, variables: JSONObject): String {
                 fun queryForOwner(): String {
                     check(EaAuth.libraryOwner(context) == owner) {
@@ -206,7 +206,7 @@ class EAStore : StoreLibrary {
         check(game.offerId.isNotBlank()) { "Refresh the EA library once before installing this game" }
         val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
         existing?.let(EaInstalls::ownedFolder)
-        var token = EaAuth.accessToken(context) ?: error("Sign in to EA before installing this game")
+        var token = EaAuth.accessToken(context, owner) ?: error("Sign in to EA before installing this game")
         fun <T> requestForInstall(request: (String) -> T): T =
             try {
                 checkAccount()
