@@ -139,9 +139,6 @@ internal object BrowserBodyOffers {
         }
         try {
             check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
-            val fd = descriptor(entry)
-            entry.descriptor.set(fd)
-            check(offers[id] === entry) { BROWSER_DISCONNECTED }
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
@@ -156,6 +153,10 @@ internal object BrowserBodyOffers {
                 var lastPolicy = 0L
                 val coroutine = currentCoroutineContext()
                 try {
+                    check(offers[id] === entry) { BROWSER_DISCONNECTED }
+                    val fd = descriptor(entry)
+                    entry.descriptor.set(fd)
+                    check(offers[id] === entry) { BROWSER_DISCONNECTED }
                     ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                         staged.toFile().outputStream().use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }
