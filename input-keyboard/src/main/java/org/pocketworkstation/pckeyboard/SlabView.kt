@@ -256,7 +256,11 @@ class SlabView(
     private fun move(direction: Slab.Move, event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return true
         val next = Slab.move(state, direction)
-        if (next == null) onLeaveTop() else apply(next to null, null)
+        if (next != null) {
+            apply(next to null, null)
+        } else if (event.repeatCount == 0) {
+            onLeaveTop()
+        }
         return true
     }
 
