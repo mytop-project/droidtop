@@ -264,11 +264,11 @@ object ComputersCatalog {
         icon = CatalogIcon.CONTROLLER,
     )
 
-    private fun forgetDevice(context: Context, id: String) {
+    private fun forgetDevice(context: Context, device: Computer) {
         val app = context.applicationContext
         dev.droidtop.runtime.util.AppScopes.io.launch {
             try {
-                Computers.remove(app, id)
+                Computers.remove(app, device.id)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -279,6 +279,7 @@ object ComputersCatalog {
                 }
                 return@launch
             }
+            if (!device.handheld) withContext(Dispatchers.Main) { refreshLibrary(app) }
             runCatching { PairedDevices.changed(app) }
         }
     }
@@ -318,7 +319,7 @@ object ComputersCatalog {
                                 title = "Forget this handheld",
                                 subtitle = "Pair again to use it",
                                 confirmTitle = "Forget ${device.name}?",
-                                run = { ctx -> forgetDevice(ctx, device.id) },
+                                run = { ctx -> forgetDevice(ctx, device) },
                                 leaves = true,
                             ),
                         ),
@@ -416,7 +417,7 @@ object ComputersCatalog {
                         title = "Forget this computer",
                         subtitle = "Pair again to sync",
                         confirmTitle = "Forget ${computer.name}?",
-                        run = { ctx -> forgetDevice(ctx, computer.id) },
+                        run = { ctx -> forgetDevice(ctx, computer) },
                         // Its page has nothing left to show: back to the list (mytop-project/tracker#531).
                         leaves = true,
                     ),
