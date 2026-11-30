@@ -135,8 +135,8 @@ internal fun PcGamePage(
     // checks, the store's files and the paired computers, read off the main thread with the runner itself.
     val remoteLibrary = dev.droidtop.library.computers.ComputerLibrary
     val remoteRevision by remoteLibrary.changes.collectAsState()
-    val howItRuns by key(entry.id, reloadToken) {
-        produceState<HowItRuns?>(null, entry, runnerRevision, remoteRevision) {
+    val howItRuns by key(entry.id, reloadToken, runnerRevision, remoteRevision) {
+        produceState<HowItRuns?>(null, entry) {
             value = withContext(Dispatchers.IO) { runCatching { HowItRuns.load(context, entry) }.getOrNull() }
         }
     }
