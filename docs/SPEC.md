@@ -5341,7 +5341,9 @@ Nothing else is installed. Android 11 and later; earlier, the row is not drawn.
   the three steps and a code field. It takes no focus while the person moves through Settings, so the pad drives
   Settings; once Settings shows a code (the pairing service is advertised only then,
   `WirelessDebuggingOps.pairingCodeShowing`) it takes the focus with its field, and gives it back when the dialog
-  closes. Pair calls the same `pair` the notification does: one pairing, two ways to type the code. B or Close
+  closes, clearing any digits left in the field. The code field is disabled during submission, and the guide
+  announces status changes to accessibility services. Pair calls the same `pair` the notification does: one
+  pairing, two ways to type the code. B or Close
   ends it; "Paired" stays a moment, and the notification then says it is done. Its colours are the app theme's.
 - **Each use** (`WirelessDebuggingOps`, plugin-host). droidtop finds `_adb-tls-connect._tcp` the same way,
   connects with its key and runs the command. adb's shell stream has no exit status, so the command prints its own

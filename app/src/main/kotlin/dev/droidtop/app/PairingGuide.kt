@@ -76,6 +76,7 @@ object PairingGuide {
         val muted = roles.getColor(2, ink)
         roles.recycle()
         val status = TextView(themed).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setTextColor(muted)
             textSize = 14f
             text = "Waiting for Settings to show a pairing code"
@@ -153,6 +154,7 @@ object PairingGuide {
                 code.requestFocus()
                 app.getSystemService(InputMethodManager::class.java)?.showSoftInput(code, 0)
             } else {
+                code.text.clear()
                 status.text = "Waiting for Settings to show a pairing code"
             }
         }
@@ -166,6 +168,7 @@ object PairingGuide {
             }
             status.text = "Pairing…"
             pairing = true
+            code.isEnabled = false
             pair.isEnabled = false
             dev.droidtop.runtime.util.AppScopes.io.launch {
                 val outcome = runCatching { ElevatedAccessHost.wireless(app).pair(digits) }
@@ -179,8 +182,10 @@ object PairingGuide {
                         main.postDelayed({ if (root === panel) hide() }, DONE_SHOWN_MS)
                     } else {
                         status.text = outcome.exceptionOrNull()?.message ?: "That code didn't pair. Check it and try again"
-                        pair.isEnabled = true
                         code.text.clear()
+                        code.isEnabled = true
+                        pair.isEnabled = true
+                        code.requestFocus()
                     }
                 }
             }
