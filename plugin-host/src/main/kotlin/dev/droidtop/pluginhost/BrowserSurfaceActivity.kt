@@ -365,7 +365,11 @@ class BrowserSurfaceActivity : Activity() {
             try {
                 remote { p.back(asked.token) }
                 // The Binder reply can arrive before Gecko commits the history change.
-                withTimeoutOrNull(BACK_NAVIGATION_WAIT_MS) { navigation.await() }
+                val navigated = withTimeoutOrNull(BACK_NAVIGATION_WAIT_MS) { navigation.await() }
+                if (navigated == null && !isFinishing && !isDestroyed) {
+                    location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                    location.setText(R.string.browser_surface_back_pending)
+                }
             }
             catch (_: TimeoutCancellationException) { failed() }
             catch (cancelled: CancellationException) { throw cancelled }

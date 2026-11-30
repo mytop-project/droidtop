@@ -30408,3 +30408,5 @@ EA validates an existing install folder before requesting download information. 
 If EA cannot record a new installation before downloading, it removes its verified markers and attempts to remove the empty reservation. Other files are left alone.
 
 Embedded browser download refusal feedback belongs to the page that initiated the handoff. Later successful handoffs on that page leave the refusal visible. Navigation clears it.
+
+The embedded browser keeps the page open if Back is acknowledged without a prompt navigation event. It shows that the previous page has not opened yet and restores the Back control.
