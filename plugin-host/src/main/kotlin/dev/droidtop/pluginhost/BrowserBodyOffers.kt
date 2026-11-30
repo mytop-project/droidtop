@@ -185,7 +185,12 @@ internal object BrowserBodyOffers {
                                         coroutine.ensureActive()
                                         check(offers[id] === entry) { BROWSER_DISCONNECTED }
                                         val now = SystemClock.elapsedRealtime()
-                                        check(now - lastRead < 60_000 && now - started < 3_600_000) { "The browser stopped sending data. Reopen the page and start the download again." }
+                                        check(now - lastRead < 60_000) {
+                                            "The browser stopped sending data. Reopen the page and start the download again."
+                                        }
+                                        check(now - started < 3_600_000) {
+                                            "The browser download reached its one-hour time limit. Reopen the page and start the download again."
+                                        }
                                         if (now - lastPolicy >= 1_000) {
                                             check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
                                             lastPolicy = now
