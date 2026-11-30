@@ -195,7 +195,10 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 while (isActive && !isFinishing) {
                     val valid = withContext(Dispatchers.IO) { WebViewProviders.provider(this@BrowserSurfaceActivity)?.manifest?.id == asked.pluginId }
-                    if (!valid) { failed(); break }
+                    if (!valid) {
+                        failed(R.string.browser_surface_access_changed)
+                        break
+                    }
                     delay(5_000)
                 }
             } catch (_: TimeoutCancellationException) { failed() }
@@ -445,7 +448,7 @@ class BrowserSurfaceActivity : Activity() {
         session?.let { WebViewProviders.cancel(it.token) }
         finish()
     }
-    private fun failed() {
+    private fun failed(messageOverride: Int? = null) {
         if (isFinishing || isDestroyed) return
         val asked = session ?: return finish()
         if (WebViewProviders.withdrawUntaken(asked.token)) {
@@ -453,7 +456,11 @@ class BrowserSurfaceActivity : Activity() {
             asked.fallback()
             return
         } else if (WebViewProviders.cancel(asked.token)) {
-            val message = if (receivedSurface) R.string.browser_surface_disconnected else R.string.browser_surface_start_failed
+            val message = messageOverride ?: if (receivedSurface) {
+                R.string.browser_surface_disconnected
+            } else {
+                R.string.browser_surface_start_failed
+            }
             Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
         }
         finish()

@@ -6,6 +6,7 @@
     <string name="browser_surface_back">Back</string>
     <string name="browser_surface_back_pending">The previous page hasn\'t opened yet.</string>
     <string name="browser_surface_disconnected">The browser connection ended. Reopen the page to try again.</string>
+    <string name="browser_surface_access_changed">Droidtop no longer has access to this browser. Check your browser settings and reopen the page.</string>
     <string name="browser_surface_page_failed">The page could not load.</string>
     <string name="browser_surface_error_recovery">Reopen the page to try again. %1$s</string>
     <string name="browser_page_load_failed">Page could not load. Reopen it to try again.</string>
