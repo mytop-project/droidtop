@@ -86,6 +86,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import dev.droidtop.library.settings.ActionItem
@@ -1721,6 +1723,7 @@ private fun CatalogMenuRow(
 ) {
     MenuRow(
         title = if (confirmArmed) "${item.title}: ${PressWords.again} to confirm" else item.title,
+        modifier = if (status != null && !locked) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         value = if (locked) "Read it first" else status ?: value ?: if (placeholder) "Type here" else null,
         chip = item.chip?.label,
         chipTone = item.chip?.tone,

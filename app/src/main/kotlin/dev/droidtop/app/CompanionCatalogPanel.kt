@@ -30,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -381,6 +383,7 @@ private fun CatalogRow(
     statusMark: dev.droidtop.library.settings.StatusMark? = null,
     // An on/off state (ActionItem.state), drawn as the switch a toggle row draws, not said (mytop-project/tracker#738).
     switchOn: Boolean? = null,
+    announceValue: Boolean = false,
     onClick: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -432,7 +435,14 @@ private fun CatalogRow(
                 )
             } else {
                 // One value colour with the shell's rows (tracker#515): muted, not the accent, which is for what acts.
-                Text(value, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
+                Text(
+                    value,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp).then(
+                        if (announceValue) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    ),
+                )
             }
         }
         if (switchOn != null) Switch(checked = switchOn, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
@@ -584,6 +594,7 @@ private fun CatalogActionRow(item: CatalogItem, onChanged: () -> Unit, asksFirst
     CatalogRow(
         item.title, item.subtitle, value,
         progress = item.progress, look = item.progressLook, statusMark = item.statusMark, switchOn = state,
+        announceValue = status != null,
         onClick = if (running) null else { { if (asksFirst) asking = true else run() } },
     )
     if (asking) {
