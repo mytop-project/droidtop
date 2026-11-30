@@ -235,7 +235,8 @@ class WebSessionActivity : Activity() {
                             location?.setText(R.string.browser_page_load_failed)
                         }
                     }
-                    Log.w(LOG_TAG, "${if (request.isForMainFrame) "page" else "request"} ${NetScope.hostOf(request.url.toString())} failed (${error.errorCode})")
+                    val kind = if (request.isForMainFrame) "page" else "request"
+                    Log.w(LOG_TAG, "$kind ${request.method} ${NetScope.hostOf(request.url.toString())} failed (${error.errorCode})")
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
