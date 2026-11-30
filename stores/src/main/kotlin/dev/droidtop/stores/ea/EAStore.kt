@@ -198,7 +198,7 @@ class EAStore : StoreLibrary {
             EaInstalls.put(context, made)
             made
         }
-        val outcome = EaInstaller.download(context, row, url, progress)
+        val installedBytes = EaInstaller.download(context, row, url, progress)
         val folder = EaInstalls.ownedFolder(row)
         val manifest = EaManifest.read(folder)
         val launcher = manifest?.launcher()
@@ -212,7 +212,7 @@ class EAStore : StoreLibrary {
             .forEach { registry.put(JSONArray().put(it.key).put(it.value)) }
         val completed = row.copy(
             complete = true, everInstalled = true, version = offer?.gameVersion?.ifBlank { null } ?: manifest?.version.orEmpty(),
-            sizeBytes = outcome.optLong("totalBytes"), executable = exe,
+            sizeBytes = installedBytes, executable = exe,
             arguments = EaPaths.splitArgs(listOfNotNull(offer?.executeParameters, launcherArgs).filter { it.isNotBlank() }.joinToString(" ")),
             extra = mapOf("contentId" to gameId, "multiplayerId" to offer?.multiplayerId.orEmpty(),
                 "masterTitleId" to offer?.masterTitleId.orEmpty(), "touchup" to manifest?.touchupPath.orEmpty(),

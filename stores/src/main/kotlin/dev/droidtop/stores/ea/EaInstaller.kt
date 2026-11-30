@@ -8,6 +8,7 @@ import dev.droidtop.library.stores.StoreProgress
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,19 +21,21 @@ internal object EaInstaller {
     fun request(url: String, folder: File): JSONObject = JSONObject()
         .put("url", url).put("gameDir", folder.absolutePath).put("maxWorkers", 8).put("processWorkers", 2).put("caBundle", "")
 
-    suspend fun download(context: Context, row: EaInstall, url: String, progress: StoreProgress): JSONObject {
+    suspend fun download(context: Context, row: EaInstall, url: String, progress: StoreProgress): Long {
         check(EaNative.ready()) { "The EA store engine is not available in this build" }
         val folder = EaInstalls.ownedFolder(row)
         val done = CountDownLatch(1)
         data class Outcome(val success: Boolean, val cancelled: Boolean, val error: String, val result: String)
         val outcome = AtomicReference<Outcome?>()
         val failure = AtomicReference<String?>()
+        val measuredSize = AtomicLong()
         val listener = object : EaNative.InstallListener {
             override fun onStatus(text: String) { progress.report(-1f, text) }
             override fun onCheck(doneBytes: Long, totalBytes: Long, files: Int, filesTotal: Int) {
                 progress.report(-1f, "Checking files ($files/$filesTotal)")
             }
             override fun onSizes(pendingBytes: Long, totalBytes: Long) {
+                if (totalBytes > 0) measuredSize.set(totalBytes)
                 if (pendingBytes > 0 && folder.usableSpace < pendingBytes) failure.set("Not enough free space for ${row.title}")
             }
             override fun onProgress(done: Long, total: Long, files: Int, filesTotal: Int) {
@@ -78,6 +81,7 @@ internal object EaInstaller {
         val result = outcome.get() ?: error("The EA install ended without a result")
         if (stopped || result.cancelled) throw CancellationException("The EA install stopped")
         check(result.success) { result.error.ifBlank { "The EA install failed" } }
-        return result.result.takeIf { it.isNotBlank() }?.let(::JSONObject) ?: JSONObject()
+        val reportedSize = runCatching { JSONObject(result.result).optLong("totalBytes") }.getOrDefault(0L)
+        return reportedSize.takeIf { it > 0 } ?: measuredSize.get()
     }
 }
