@@ -181,14 +181,19 @@ internal fun GamePageFrame(
 
     // ONE cursor in three zones: the buttons, the tabs, the tab's rows.
     var zone by remember(entry.id) { mutableStateOf(PageZone.ACTIONS) }
-    var button by remember(entry.id) { mutableIntStateOf(0) }
+    var actionCursor by remember(entry.id) { mutableStateOf(PageButton.PRIMARY) }
     var tab by remember(entry.id) { mutableIntStateOf(0) }
     var row by remember(entry.id) { mutableIntStateOf(0) }
     // The fact typed in its own row, by its index on the tab shown (PageFact.typed); null while none is.
     var typingRow by remember(entry.id) { mutableStateOf<Int?>(null) }
     var heldStep by remember { mutableStateOf(false) }
     val current = rowsByTab[tabs[tab]].orEmpty()
-    val selectedButton = buttons.getOrElse(button) { PageButton.PRIMARY }
+    val selectedButton = actionCursor.takeIf { it in buttons } ?: PageButton.PRIMARY
+    LaunchedEffect(buttons) {
+        if (actionCursor !in buttons) actionCursor = PageButton.PRIMARY
+        if (PageButton.RUN_WITH !in buttons) runWithOpen = false
+        if (PageButton.EDIT_METADATA !in buttons) editOpen = false
+    }
     // ONE scrolling page, as Steam's: the hero, the play row, the tab strip
     // (sticky: it pins to the top once rows pass under it) and the tab's rows.
     val listState = rememberLazyListState()
@@ -316,9 +321,10 @@ internal fun GamePageFrame(
                         val step = if (press.action == GamepadAction.LEFT) -1 else 1
                         when (zone) {
                             PageZone.ACTIONS -> {
-                                val next = menuStep(button, buttons.size, step)
-                                if (next != button) EsDeNavigationSounds.play(UiSound.MOVE)
-                                button = next
+                                val index = buttons.indexOf(selectedButton)
+                                val next = menuStep(index, buttons.size, step)
+                                if (next != index) EsDeNavigationSounds.play(UiSound.MOVE)
+                                actionCursor = buttons[next]
                             }
                             PageZone.TABS -> selectTab(tab + step)
                             PageZone.CONTENT -> return@onPad false
@@ -390,7 +396,7 @@ internal fun GamePageFrame(
                             runWithModifier = Modifier.anchorFor(runWithAnchor),
                             onPress = { which ->
                                 zone = PageZone.ACTIONS
-                                button = buttons.indexOf(which).coerceAtLeast(0)
+                                actionCursor = which
                                 pressButton(which)
                             },
                         )
