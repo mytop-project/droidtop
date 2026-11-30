@@ -115,6 +115,7 @@ internal fun RunningGameSheet(
     var guidesOpen by remember(entry.id) { mutableStateOf(false) }
     val emulators = rememberSystemEmulators(entry)
     var emulatorChoice by remember(entry.id) { mutableStateOf<String?>(null) }
+    var savingEmulator by remember(entry.id) { mutableStateOf(false) }
     LaunchedEffect(entry.id) { emulatorChoice = library.getMetadataForEditing(entry)?.altEmulator }
     // Controller mouse mode, Controls and Report a problem (docs/SPEC.md 5b, 7e2): only for a game in droidtop's own
     // screen that offers them.
@@ -174,9 +175,29 @@ internal fun RunningGameSheet(
         // Only for a console game with something installed to choose from; it applies from the next start.
         if (GameRow.EMULATOR in shown && emulators != null && GameEmulatorChoice.offered(emulators)) {
             add(
-                ActionRow("Emulator", GameEmulatorChoice.summary(emulators, emulatorChoice)) {
+                ActionRow(
+                    "Emulator",
+                    if (savingEmulator) "Saving emulator choice…" else GameEmulatorChoice.summary(emulators, emulatorChoice),
+                ) {
+                    if (savingEmulator) return@ActionRow
                     val next = GameEmulatorChoice.next(emulators, emulatorChoice)
-                    scope.launch { if (GameEmulatorChoice.save(library, entry, next)) emulatorChoice = next }
+                    savingEmulator = true
+                    scope.launch {
+                        try {
+                            if (GameEmulatorChoice.save(library, entry, next)) emulatorChoice = next
+                            else error("The emulator choice is unavailable")
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            dev.droidtop.library.settings.Notices.flash(
+                                "Couldn’t save the emulator choice. Try again.",
+                                tone = dev.droidtop.library.settings.NoticeTone.Caution,
+                                context = context,
+                            )
+                        } finally {
+                            savingEmulator = false
+                        }
+                    }
                 },
             )
         }
