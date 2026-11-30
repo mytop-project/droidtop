@@ -309,6 +309,7 @@ internal fun SourceRecordPage(
     var asked by remember(source.key, externalId) { mutableIntStateOf(0) }
     var answer by remember(source.key, externalId) { mutableStateOf<UpdateSources.RecordAnswer?>(null) }
     var retrying by remember(source.key, externalId) { mutableStateOf(false) }
+    var openingAccountBrowser by remember(source.key, externalId) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(library, source.key, externalId, asked) {
         try {
             if (answer == null) answer = library.savedSourceRecord(source.key, externalId)
@@ -339,8 +340,10 @@ internal fun SourceRecordPage(
     val prefs = remember { context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE) }
     var picked by remember(source.key, externalId) { mutableStateOf(prefs.getString(SYSTEM_KEY_PREFIX + source.key, null)) }
     // A missing record can be retried or relinked, and account recovery stays available.
-    val rows = remember(record, tab, picked, answer, signedOut, needsCheck, retrying) {
-        val check = listOfNotNull(checkRow(source.label).takeIf { needsCheck })
+    val rows = remember(record, tab, picked, answer, signedOut, needsCheck, retrying, openingAccountBrowser) {
+        fun accountProgress(row: RecordRow): RecordRow =
+            if (openingAccountBrowser) row.copy(subtitle = words(R.string.record_control_working)) else row
+        val check = listOfNotNull(checkRow(source.label).takeIf { needsCheck }?.let(::accountProgress))
         val retry = listOfNotNull(
             RecordRow(
                 words(R.string.gamepad_try_again),
@@ -349,11 +352,13 @@ internal fun SourceRecordPage(
             ).takeIf { answer?.failure != null && answer?.unsupported != true },
         )
         record?.let { r ->
-            val signIn = signInRow(source.label, r, signedOut).takeIf { tab == RecordTab.DOWNLOADS && !needsCheck }
+            val signIn = signInRow(source.label, r, signedOut)
+                .takeIf { tab == RecordTab.DOWNLOADS && !needsCheck }?.let(::accountProgress)
             check + retry + listOfNotNull(signIn) + recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest)) { ms -> dateFormat.format(Date(ms)) }
         }
             ?: if (answer != null) {
-                val signIn = signInRow(source.label, null, signedOut).takeUnless { needsCheck || answer?.unsupported == true }
+                val signIn = signInRow(source.label, null, signedOut)
+                    .takeUnless { needsCheck || answer?.unsupported == true }?.let(::accountProgress)
                 check + listOfNotNull(signIn) + retry + changeLinkRow()
             } else emptyList()
     }
@@ -391,11 +396,18 @@ internal fun SourceRecordPage(
                 asked++
             }
             RecordAction.PickSystem -> pickSystem(1)
-            RecordAction.SignIn -> scope.launch {
-                if (library.signInToSource(source.key)) asked++
-            }
-            RecordAction.PassCheck -> scope.launch {
-                if (library.passSourceCheck(source.key)) asked++
+            RecordAction.SignIn, RecordAction.PassCheck -> {
+                if (openingAccountBrowser) return
+                openingAccountBrowser = true
+                scope.launch {
+                    try {
+                        val completed = if (action == RecordAction.SignIn) library.signInToSource(source.key)
+                        else library.passSourceCheck(source.key)
+                        if (completed) asked++
+                    } finally {
+                        openingAccountBrowser = false
+                    }
+                }
             }
             is RecordAction.Control -> {
                 val control = action.control
