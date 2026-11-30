@@ -207,7 +207,11 @@ object PluginWebAccount {
         val shared = if (grant == GrantState.GRANTED) runCatching { DownloadSites.sharedWith(context, record.manifest.id, domains) }.getOrDefault(emptyMap()) else emptyMap()
         val borrowed = shared.keys.filter { stored?.cookies?.get(it).isNullOrBlank() }
         val inUse = DownloadSites.borrow(stored, shared)
-        val request = WebSessionRequest(record.manifest.label, WebSessionRequest.Mode.OPEN, url, if (inUse != null) domains else emptyList(), inUse, null, maxDownloads = max.coerceIn(1, 16), signInUrl = signInUrl(record))
+        val request = WebSessionRequest(
+            record.manifest.label, WebSessionRequest.Mode.OPEN, url, if (inUse != null) domains else emptyList(), inUse, null,
+            maxDownloads = max.coerceIn(1, 16), signInUrl = signInUrl(record),
+            allowHostHandoff = !dev.droidtop.pluginhost.hosts.HostLinks.served(url),
+        )
         val hidden = HiddenWebSession.open(context, request, expiredText(record))
         if (hidden?.end == HiddenWebSession.End.EXPIRED) {
             keepAfter(context, record, vault, stored, borrowed, hidden.result)
@@ -222,9 +226,10 @@ object PluginWebAccount {
         keepAfter(context, record, vault, stored, borrowed, result)
         // The page led to a host droidtop serves (a masked link the person unmasked, mytop-project/tracker#650): that link
         // goes through the resolvers above, and opens its own page only if none serves it.
-        result.handoff?.let { return openForDownloads(context, record, it, max, null, onHandoffStopped, visited) }
         // A host whose API refused the link (Mega's limit on anonymous downloads) says so in the job's line.
-        return result.downloads.take(max).map { download -> refusal?.let { download.copy(via = "from the web page ($it)") } ?: download }
+        val captured = result.downloads.take(max).map { download -> refusal?.let { download.copy(via = "from the web page ($it)") } ?: download }
+        val handoff = result.handoff ?: return captured
+        return captured + openForDownloads(context, record, handoff, max - captured.size, null, onHandoffStopped, visited)
     }
 
     /** What a view of [record]'s site left: its clearance, a shared site's renewed cookies, and the plugin's renewed session. */
