@@ -758,7 +758,14 @@ object DownloadJobs {
     ): PluginResult {
         val finished = CompletableDeferred<PluginResult>()
         val jobId = PluginJobsCenter.startNative(
-            context, KIND, title, args, onComplete = { finished.complete(it); onEnd() }, owner = OWNER, pausable = pausable,
+            context, KIND, title, args, owner = OWNER, pausable = pausable,
+            onComplete = { result ->
+                try {
+                    onEnd()
+                } finally {
+                    finished.complete(result)
+                }
+            },
         ) ?: run {
             onEnd()
             return PluginResult.failure("downloads are not available in this build")
