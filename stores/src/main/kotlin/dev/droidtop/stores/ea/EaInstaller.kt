@@ -23,6 +23,8 @@ import org.json.JSONObject
 
 /** Runs on the store's IO dispatcher. Cancellation asks Rust to stop, then keeps the handle alive until it answers. */
 internal object EaInstaller {
+    private val downloadAddress = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+
     fun request(url: String, folder: File): JSONObject = JSONObject()
         .put("url", url).put("gameDir", folder.absolutePath).put("maxWorkers", 8).put("processWorkers", 2).put("caBundle", "")
 
@@ -35,7 +37,7 @@ internal object EaInstaller {
         val measuredSize = AtomicLong()
         val coroutine = currentCoroutineContext()
         val listener = object : EaNative.InstallListener {
-            override fun onStatus(text: String) { progress.report(-1f, text) }
+            override fun onStatus(text: String) { progress.report(-1f, downloadAddress.replace(text, "[download link]")) }
             override fun onCheck(doneBytes: Long, totalBytes: Long, files: Int, filesTotal: Int) {
                 val status = if (filesTotal > 0 && files >= 0) {
                     "Checking files (${files.coerceAtMost(filesTotal)}/$filesTotal)"
@@ -83,7 +85,7 @@ internal object EaInstaller {
                 }
             }
             override fun onComplete(success: Boolean, cancelled: Boolean, error: String, result: String) {
-                outcome.set(Outcome(success, cancelled, error, result))
+                outcome.set(Outcome(success, cancelled, downloadAddress.replace(error, "[download link]"), result))
                 done.countDown()
             }
         }
