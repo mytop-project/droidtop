@@ -234,18 +234,37 @@ private fun CompanionEmulatorChoice(entry: LibraryEntry) {
     var choice by remember(entry.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(entry.id, library) { library?.let { choice = it.getMetadataForEditing(entry)?.altEmulator } }
     var open by remember(entry.id) { mutableStateOf(false) }
+    var savingChoice by remember(entry.id) { mutableStateOf(false) }
+    var saveError by remember(entry.id) { mutableStateOf<String?>(null) }
     val loaded = emulators ?: return
     if (!GameEmulatorChoice.offered(loaded)) return
-    GameActionRow("Emulator", value = GameEmulatorChoice.summary(loaded, choice)) { open = !open }
+    val value = if (savingChoice) "Saving emulator choice…" else GameEmulatorChoice.summary(loaded, choice)
+    GameActionRow("Emulator", value = value) { if (!savingChoice && library != null) open = !open }
+    saveError?.let { CompanionNote(it) }
     if (!open) return
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GameEmulatorChoice.options(loaded, choice).forEach { option ->
             CompanionTile(
                 onClick = {
-                    open = false
                     val lib = library ?: return@CompanionTile
-                    scope.launch { if (GameEmulatorChoice.save(lib, entry, option.id)) choice = option.id }
+                    if (savingChoice) return@CompanionTile
+                    open = false
+                    saveError = null
+                    if (option.current) return@CompanionTile
+                    savingChoice = true
+                    scope.launch {
+                        try {
+                            if (GameEmulatorChoice.save(lib, entry, option.id)) choice = option.id
+                            else saveError = "Couldn’t save the emulator choice. Try again."
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            saveError = "Couldn’t save the emulator choice. Try again."
+                        } finally {
+                            savingChoice = false
+                        }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().semantics { selected = option.current },
                 shape = RoundedCornerShape(12.dp),
