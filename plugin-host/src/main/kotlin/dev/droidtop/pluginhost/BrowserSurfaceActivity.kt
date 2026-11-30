@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Binder
 import android.os.Bundle
 import android.os.IBinder
+import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -330,6 +331,12 @@ class BrowserSurfaceActivity : Activity() {
 
     override fun onBackPressed() {
         if (!navigateBack()) end()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_BUTTON_B) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) onBackPressed()
+        return true
     }
 
     private fun refreshLoadingIndicator() {
