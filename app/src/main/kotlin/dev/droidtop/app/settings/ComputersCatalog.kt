@@ -357,9 +357,13 @@ object ComputersCatalog {
                         run = { ctx, onStatus ->
                             onStatus("Reading this device's games…")
                             val entries = libraryGames(ctx) ?: return@AsyncActionItem "The library is still being scanned; try again in a moment"
-                            onStatus("Talking to ${computer.name}…")
-                            withContext(Dispatchers.IO) { ComputerLibrary.sync(ctx, computer, LibraryCore.library(ctx), entries) }
-                                .also { if (it.arrived) refreshLibrary(ctx) }.line
+                            val current = withContext(Dispatchers.IO) {
+                                Computers.devices(ctx).firstOrNull { it.id == computer.id && !it.handheld }
+                            } ?: return@AsyncActionItem "This computer is no longer paired."
+                            onStatus("Talking to ${current.name}…")
+                            val synced = withContext(Dispatchers.IO) { ComputerLibrary.sync(ctx, current, LibraryCore.library(ctx), entries) }
+                            if (synced.arrived) refreshLibrary(ctx)
+                            synced.line
                         },
                     ),
                     ActionItem(
