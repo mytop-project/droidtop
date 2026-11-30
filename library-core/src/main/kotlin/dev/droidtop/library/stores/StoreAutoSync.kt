@@ -2,6 +2,9 @@ package dev.droidtop.library.stores
 
 import android.content.Context
 import android.os.SystemClock
+import dev.droidtop.runtime.util.runCatchingCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Reads the signed-in stores' libraries again when the Gaming shell opens, if the last good read
@@ -52,24 +55,28 @@ object StoreAutoSync {
         if (interval == Interval.OFF || !networkAllows(app)) return
         var changed = false
         // A plugin's stores are read again first, so one installed since droidtop started is synced too (A13).
-        runCatching { dev.droidtop.library.integrations.PluginStores.refresh(context) }
-        for (store in StoreLibraries.all()) {
-            val now = System.currentTimeMillis()
-            if (!runCatching { store.signedIn(app) }.getOrDefault(false)) continue
-            if (!due(interval, StoreSyncs.lastSynced(app, store.id), now)) continue
-            val elapsed = SystemClock.elapsedRealtime()
-            var claimed = false
-            lastAsked.compute(store.id) { _, previous ->
-                if (previous != null && elapsed - previous < RETRY_MS) previous
-                else {
-                    claimed = true
-                    elapsed
+        runCatchingCancellable { dev.droidtop.library.integrations.PluginStores.refresh(context) }
+        try {
+            for (store in StoreLibraries.all()) {
+                currentCoroutineContext().ensureActive()
+                val now = System.currentTimeMillis()
+                if (!runCatchingCancellable { store.signedIn(app) }.getOrDefault(false)) continue
+                if (!due(interval, StoreSyncs.lastSynced(app, store.id), now)) continue
+                val elapsed = SystemClock.elapsedRealtime()
+                var claimed = false
+                lastAsked.compute(store.id) { _, previous ->
+                    if (previous != null && elapsed - previous < RETRY_MS) previous
+                    else {
+                        claimed = true
+                        elapsed
+                    }
                 }
+                if (!claimed) continue
+                if (StoreSyncs.run(app, store).isSuccess) changed = true
             }
-            if (!claimed) continue
-            if (StoreSyncs.run(app, store).isSuccess) changed = true
+        } finally {
+            if (changed) StoreChanges.announce(app)
         }
-        if (changed) StoreChanges.announce(app)
     }
 
     /**
