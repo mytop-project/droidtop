@@ -308,6 +308,7 @@ class WebSessionActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (event.repeatCount > 0 || answered) return true
             val view = webView
             if (view != null && view.canGoBack()) {
                 view.goBack()
