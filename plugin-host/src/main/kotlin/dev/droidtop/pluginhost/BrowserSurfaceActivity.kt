@@ -50,6 +50,7 @@ class BrowserSurfaceActivity : Activity() {
     private lateinit var location: TextView
     private lateinit var downloadStatus: TextView
     private var pageGeneration = 0L
+    private var downloadOfferSequence = 0L
     private lateinit var loading: ProgressBar
     private lateinit var connecting: TextView
     private lateinit var back: Button
@@ -289,6 +290,7 @@ class BrowserSurfaceActivity : Activity() {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
                 val offerPage = pageGeneration
+                val offerSequence = ++downloadOfferSequence
                 val accepted = try {
                     !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
                         withContext(Dispatchers.IO) {
@@ -302,8 +304,8 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 try {
                     remote { p.offerResult(token, offerId, accepted) }
-                    if (offerPage == pageGeneration && !isFinishing && !isDestroyed &&
-                        (!accepted || downloadStatus.visibility != View.VISIBLE)
+                    if (offerPage == pageGeneration && offerSequence == downloadOfferSequence &&
+                        !isFinishing && !isDestroyed
                     ) {
                         downloadStatus.visibility = View.VISIBLE
                         downloadStatus.setText(
