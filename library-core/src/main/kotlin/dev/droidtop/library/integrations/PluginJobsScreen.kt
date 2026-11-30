@@ -464,7 +464,8 @@ object PluginJobsScreen {
      */
     fun detailLine(entry: PluginJobsCenter.Entry, nowMs: Long): String? {
         val percent = entry.shownPercent.takeIf { it in 0..100 }?.let { "$it%" }
-        val amount = amountLine(entry.numbers, speedBps = JobPace.speed(entry, nowMs) ?: entry.numbers?.downloadBps)
+        val speed = if (entry.state == JobState.RUNNING) JobPace.speed(entry, nowMs) ?: entry.numbers?.downloadBps else null
+        val amount = amountLine(entry.numbers, speedBps = speed)
         return listOfNotNull(percent, amount).joinToString(", ").ifEmpty { null }
     }
 
