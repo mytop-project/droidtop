@@ -92,7 +92,7 @@ object SettingsSearchIndex {
                         itemSubtitle = item.subtitle,
                         icon = item.icon,
                         trail = trail,
-                        aliases = (item as? ActionItem)?.searchAliases.orEmpty(),
+                        aliases = item.searchAliases,
                     )
                     val page = if ((depth <= 1 || screen.indexesItsPages) && item is NestedScreenItem) {
                         guarded(LOG_TAG, "Resolve settings page ${item.id}", null) { item.resolve() }

@@ -30368,3 +30368,5 @@ A settings match opened from library search selects the matching row when its pa
 Settings search indexes other pages when a page fails to load or a nested page cannot be resolved. Cancellation still stops the index build.
 
 Settings search selects the first result when the query changes and keeps the controller selection visible as it moves.
+
+Settings search uses alternate names on switches as well as actions. Battery saver is searchable by Power saver and Low power mode in both forms.
