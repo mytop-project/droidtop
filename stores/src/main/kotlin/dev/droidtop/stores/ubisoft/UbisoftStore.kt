@@ -32,6 +32,8 @@ import timber.log.Timber
  * through Ubisoft Connect, so this store lists them and does not install them here.
  */
 class UbisoftStore : StoreLibrary {
+    private val accountLock = Any()
+    private var accountGeneration = 0L
     override val id = "ubisoft"
     override val label = "Ubisoft Connect"
     override val siteUrl = "https://store.ubisoft.com/"
@@ -64,8 +66,18 @@ class UbisoftStore : StoreLibrary {
     override suspend fun completeSignIn(context: Context, secret: String): Result<String?> = withContext(Dispatchers.IO) {
         val session = runCatchingCancellable {
             val fromPage = sessionOf(secret) ?: error("Ubisoft's page gave no session; sign in again")
+            val generation = synchronized(accountLock) { ++accountGeneration }
             // The site's own next step: the session is opened for the client's application, which also proves it.
-            renewed(fromPage, open(fromPage)).also { write(context, it) }
+            val signedIn = renewed(fromPage, open(fromPage))
+            synchronized(accountLock) {
+                requireCurrentAccount(generation)
+                if (readSession(context)?.userId != signedIn.userId) {
+                    java.nio.file.Files.deleteIfExists(libraryFile(context).toPath())
+                }
+                write(context, signedIn)
+                accountGeneration++
+            }
+            signedIn
         }.getOrElse { return@withContext Result.failure(it) }
         StoreSyncs.run(context, this@UbisoftStore).onFailure { Timber.tag(TAG).w(it, "First Ubisoft library read failed") }
         Result.success(session.name)
@@ -73,15 +85,28 @@ class UbisoftStore : StoreLibrary {
 
     override suspend fun signOut(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            authFile(context).delete()
-            libraryFile(context).delete()
+            synchronized(accountLock) {
+                accountGeneration++
+                java.nio.file.Files.deleteIfExists(authFile(context).toPath())
+                java.nio.file.Files.deleteIfExists(libraryFile(context).toPath())
+            }
             Unit
         }
     }
 
     override suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
+        val generation = synchronized(accountLock) { accountGeneration }
         runCatchingCancellable {
-            val session = fresh(context, readSession(context) ?: error("Not signed in to Ubisoft Connect"))
+            val current = synchronized(accountLock) {
+                requireCurrentAccount(generation)
+                readSession(context) ?: error("Not signed in to Ubisoft Connect")
+            }
+            val session = fresh(current)
+            check(session.userId == current.userId) { "Ubisoft returned a different account. Sign in again." }
+            synchronized(accountLock) {
+                requireCurrentAccount(generation)
+                if (session != current) write(context, session)
+            }
             val body = JSONObject().put("operationName", "AllGames").put("variables", JSONObject().put("owned", true)).put("query", ALL_GAMES).toString()
             val request = authed(Request.Builder().url(GRAPHQL), session)
                 .post(body.toRequestBody("application/json".toMediaType()))
@@ -92,13 +117,24 @@ class UbisoftStore : StoreLibrary {
                 response.body?.string().orEmpty()
             }
             val games = gamesOf(answer)
-            AtomicWrite.text(libraryFile(context), encode(games))
+            synchronized(accountLock) {
+                requireCurrentAccount(generation)
+                AtomicWrite.text(libraryFile(context), encode(games))
+            }
             games.size
-        }.also { result -> if (result.exceptionOrNull() is SignedOut) authFile(context).delete() }
+        }.also { result ->
+            if (result.exceptionOrNull() is SignedOut) synchronized(accountLock) {
+                if (accountGeneration == generation) authFile(context).delete()
+            }
+        }
     }
 
     override suspend fun games(context: Context): List<StoreGame> = withContext(Dispatchers.IO) {
-        libraryFile(context).takeIf { it.isFile }?.let { decode(it.readText()) }.orEmpty().map { game ->
+        val games = synchronized(accountLock) {
+            if (readSession(context) == null) emptyList()
+            else libraryFile(context).takeIf { it.isFile }?.let { decode(it.readText()) }.orEmpty()
+        }
+        games.map { game ->
             StoreGame(store = id, gameId = game.id, title = game.title, installed = false, installPath = null, sizeBytes = 0L, artUrl = game.artUrl)
         }
     }
@@ -152,7 +188,11 @@ class UbisoftStore : StoreLibrary {
      * [session], renewed when it is due: the ticket first (`PUT /v3/profiles/sessions`), else the remember-me ticket
      * (`POST` with `rm_v1`), the way Ubisoft's site keeps a sign-in; kept again when renewed.
      */
-    private fun fresh(context: Context, session: Session): Session {
+    private fun requireCurrentAccount(generation: Long) {
+        check(accountGeneration == generation) { "The Ubisoft account changed. Refresh the current account again." }
+    }
+
+    private fun fresh(session: Session): Session {
         if (System.currentTimeMillis() < session.renewAtMs) return session
         fun call(authorization: String, method: String, body: String?): JSONObject? {
             val builder = Request.Builder().url("$SERVICES/v3/profiles/sessions")
@@ -172,7 +212,7 @@ class UbisoftStore : StoreLibrary {
         val answer = call("Ubi_v1 t=${session.ticket}", "PUT", null)
             ?: session.rememberMe?.let { call("rm_v1 t=$it", "POST", JSONObject().put("rememberMe", true).toString()) }
             ?: throw SignedOut()
-        return renewed(session, answer).also { write(context, it) }
+        return renewed(session, answer)
     }
 
     internal companion object {

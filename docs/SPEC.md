@@ -17413,6 +17413,8 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
 - **One mechanism per job.** Each store moved onto the engines deletes the GameNative code it replaces.
 - **Library refresh order.** `StoreSyncs` finishes the library and its before-and-after count before starting
   another refresh of the same store. Different stores can refresh independently.
+- **Ubisoft account changes.** A refresh publishes its renewed session and library only while its original
+  account is current. Signing in to another account clears the prior library snapshot.
 - **EA direct installs.** The stable library key remains the content id; the saved offer id asks `EaApi.downloadUrl`
   for the account's signed build URL. `EaInstaller` calls the unchanged native EA engine, reporting its checking and
   download progress into `StoreInstallJob`. Pause and cancellation ask the engine to stop, then wait for its terminal
