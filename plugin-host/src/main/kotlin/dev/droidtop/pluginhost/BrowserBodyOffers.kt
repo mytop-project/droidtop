@@ -168,7 +168,7 @@ internal object BrowserBodyOffers {
                     val started = SystemClock.elapsedRealtime()
                     var lastRead = started
                     var lastPolicy = 0L
-                    ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+                    val receivedBytes = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                         val destinationStream = try {
                             staged.toFile().outputStream()
                         } catch (failure: IOException) {
@@ -179,7 +179,7 @@ internal object BrowserBodyOffers {
                         }
                         destinationStream.use { output ->
                             val poll = StructPollfd().apply { this.fd = fd.fileDescriptor; events = (OsConstants.POLLIN or OsConstants.POLLHUP or OsConstants.POLLERR).toShort() }
-                            BrowserBodyCopy.receive(input, output, entry.metadata.size, cap,
+                            val copied = BrowserBodyCopy.receive(input, output, entry.metadata.size, cap,
                                 beforeRead = {
                                     do {
                                         coroutine.ensureActive()
@@ -207,6 +207,7 @@ internal object BrowserBodyOffers {
                                     "Droidtop could not save the finished download. Check the destination and start the download again.", failure,
                                 )
                             }
+                            copied
                         }
                     }
                     coroutine.ensureActive()
@@ -217,6 +218,7 @@ internal object BrowserBodyOffers {
                     } catch (failure: IOException) {
                         throw BrowserDownloadDestinationFailure("Droidtop could not save the finished download. Check the destination and start the download again.", failure)
                     }
+                    numbers.bytes(receivedBytes, receivedBytes, 0)
                 } finally {
                     runCatching { Files.deleteIfExists(staged) }
                 }
