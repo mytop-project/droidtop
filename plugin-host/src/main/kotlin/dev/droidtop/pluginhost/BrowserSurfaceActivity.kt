@@ -90,6 +90,13 @@ class BrowserSurfaceActivity : Activity() {
             visibility = View.GONE
         }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
+        val pageError = TextView(this).apply {
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
         val close = Button(this).apply {
             minimumHeight = dp(48)
             setText(R.string.browser_surface_close)
@@ -106,6 +113,7 @@ class BrowserSurfaceActivity : Activity() {
             addView(location)
             addView(loading, LinearLayout.LayoutParams(-1, -2))
             addView(connecting)
+            addView(pageError)
             addView(downloadStatus)
             addView(surfaceView, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(LinearLayout(this@BrowserSurfaceActivity).apply {
@@ -123,31 +131,24 @@ class BrowserSurfaceActivity : Activity() {
             override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
         })
         scope.launch {
-            var pageLabel = asked.label
             for (event in events) {
                 when (event.kind) {
                     "navigation" -> {
                         backNavigation?.complete(Unit)
                         pageGeneration++
                         downloadStatus.visibility = View.GONE
+                        pageError.visibility = View.GONE
                         val url = event.url?.takeIf { it.isNotBlank() }
-                        pageLabel = url?.let {
+                        location.text = url?.let {
                             if (asked.browse) it else displayOrigin(it)
                         } ?: asked.label
-                        location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-                        location.maxLines = 2
-                        location.text = pageLabel
                         canGoBack = event.back
                         refreshBackButton()
                         url?.let { WebViewProviders.surfacePage(asked.token, it) }
                     }
                     "loading" -> {
                         pageLoading = event.loading
-                        if (pageLoading) {
-                            location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-                            location.maxLines = 2
-                            location.text = pageLabel
-                        }
+                        if (pageLoading) pageError.visibility = View.GONE
                         refreshLoadingIndicator()
                     }
                     "error" -> {
@@ -155,10 +156,9 @@ class BrowserSurfaceActivity : Activity() {
                         pageLoading = false
                         refreshLoadingIndicator()
                         refreshBackButton()
-                        location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                        location.maxLines = 4
                         val reason = event.message?.takeIf { it.isNotBlank() }
-                        location.text = if (reason == null) {
+                        pageError.visibility = View.VISIBLE
+                        pageError.text = if (reason == null) {
                             getString(R.string.browser_page_load_failed)
                         } else {
                             getString(R.string.browser_surface_error_recovery, reason)
