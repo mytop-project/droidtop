@@ -398,7 +398,15 @@ internal fun PillRow(content: @Composable () -> Unit) {
 internal fun CompanionActivitySection(layout: CompanionHomeLayout) {
     val context = LocalContext.current
     val jobs by PluginJobsCenter.entries().collectAsState()
-    val active = remember(jobs) { jobs.filter { !it.done } }
+    val active = remember(jobs) {
+        jobs.filterNot { it.done }.sortedBy { job ->
+            when (job.state) {
+                JobState.RUNNING -> 0
+                JobState.PAUSED -> 2
+                else -> 1
+            }
+        }
+    }
     // Everything the Updates page lists, not only games: the one count every entry to it reads (mytop-project/tracker#792).
     val updates by dev.droidtop.library.settings.UpdatesWaiting.count.collectAsState()
     LaunchedEffect(Unit) { dev.droidtop.library.settings.UpdatesWaiting.refresh?.invoke(context) }
