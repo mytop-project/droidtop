@@ -30386,3 +30386,5 @@ When the kids-only filter turns on, Gaming closes any open game details that the
 Search within a console system matches local games using the same kids-only filter as the system's game list.
 
 The kids-only library uses saved copy preferences for the games it shows. It leaves cleanup of missing copies to unfiltered library views.
+
+Home and PC Games keep their last cards through brief empty updates. If the library stays empty, they clear the old cards after half a second.
