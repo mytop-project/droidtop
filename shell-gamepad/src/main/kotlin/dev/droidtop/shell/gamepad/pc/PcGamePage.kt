@@ -269,7 +269,7 @@ internal fun PcGamePage(
             runCatching {
                 dev.droidtop.library.computers.ComputerLibrary.versionsElsewhere(
                     context,
-                    dev.droidtop.library.computers.ComputerLibrary.keyOf(entry),
+                    dev.droidtop.library.computers.ComputerLibrary.keysOf(entry),
                     dev.droidtop.net.peer.DeviceIdentity.id(context),
                 )
             }.getOrDefault(emptyList())
@@ -392,7 +392,7 @@ internal fun PcGamePage(
                 here = dev.droidtop.library.SetVersions.shown(entry, setVersion)?.first,
                 computers = pairedComputers,
                 onGet = if (entry.groupingPath() != null) {
-                    { computer, version -> dev.droidtop.library.computers.ComputerGames.get(context, computer, entry, version) }
+                    { computer, version -> dev.droidtop.library.computers.ComputerGames.get(context, computer, entry, version.version, version.gameKey) }
                 } else {
                     null
                 },
@@ -1448,14 +1448,14 @@ internal fun elsewhereRows(
     seen: List<dev.droidtop.library.computers.ComputerLibrary.VersionElsewhere>,
     here: String? = null,
     computers: List<dev.droidtop.net.peer.Computer> = emptyList(),
-    onGet: ((dev.droidtop.net.peer.Computer, String) -> Unit)? = null,
+    onGet: ((dev.droidtop.net.peer.Computer, dev.droidtop.library.computers.ComputerLibrary.VersionElsewhere) -> Unit)? = null,
     onSend: ((dev.droidtop.net.peer.Computer) -> Unit)? = null,
 ): List<PageFact> = seen.groupBy { it.deviceId.isNotBlank() to it.deviceId.ifBlank { it.device } }.values.map { versions ->
     val now = versions.firstOrNull { it.current }
     val before = versions.map { it.version }.distinct().filter { it != now?.version }
     val computer = now?.let { n -> computers.firstOrNull { it.id == n.deviceId } }
     val newer = now != null && (here == null || dev.droidtop.library.computers.ComputerLibrary.newerThan(now.version, here))
-    val get = if (computer != null && newer && onGet != null) ({ onGet(computer, now.version) }) else null
+    val get = if (computer != null && now != null && newer && onGet != null) ({ onGet(computer, now) }) else null
     PageFact(
         title = words(R.string.gamepad_on_x, computer?.name ?: (now ?: versions.first()).device),
         value = (now ?: versions.first()).version.let { if (it.firstOrNull()?.isDigit() == true) "v$it" else it },

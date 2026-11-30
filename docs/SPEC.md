@@ -24187,6 +24187,7 @@ the right ones is the person's call, as in "Removing an older version"
 ### Game updates (mytop-project/tracker#469 part 3)
 
 Versions gets the current installed version from the paired device's library record even when it has no version history entry yet. Each device's row and copy action use its identity so computers with the same name stay separate.
+Versions reads both the current title key and the legacy key. Copy here uses the key of the version shown so it can request that copy from the paired computer.
 
 Owner, 2026-10-10: "If I install an update to a game on my desktop, I should
 be able to sync it to the handheld and version-manage it automatically".

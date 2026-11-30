@@ -261,15 +261,28 @@ object ComputerLibrary {
         dev.droidtop.shared.version.Versions.compareLoose(a.trim().removePrefix("v").removePrefix("V"), b.trim().removePrefix("v").removePrefix("V")) > 0
 
     /** A version of a game another device had, and when this device first heard of it. */
-    data class VersionElsewhere(val device: String, val version: String, val atMs: Long, val current: Boolean, val deviceId: String = "")
+    data class VersionElsewhere(
+        val device: String,
+        val version: String,
+        val atMs: Long,
+        val current: Boolean,
+        val deviceId: String,
+        val gameKey: String,
+    )
 
     /**
-     * The game [key]'s versions on the person's other devices, newest heard of
+     * The game's versions under any of [keys], newest heard of
      * first, from the agent core's history (docs/SPEC.md 7o, "Versions").
      * [me] is this device's id. Reads a file: never on the main thread.
      */
-    fun versionsElsewhere(context: Context, key: String, me: String?): List<VersionElsewhere> {
-        val game = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games")?.optJSONObject(key) }.getOrNull() ?: return emptyList()
+    fun versionsElsewhere(context: Context, keys: List<String>, me: String?): List<VersionElsewhere> {
+        val games = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games") }.getOrNull() ?: return emptyList()
+        return keys.flatMap { key ->
+            games.optJSONObject(key)?.let { versionsIn(it, key, me) }.orEmpty()
+        }.sortedByDescending { it.atMs }
+    }
+
+    private fun versionsIn(game: JSONObject, key: String, me: String?): List<VersionElsewhere> {
         val installs = game.optJSONObject("installs")
         val history = game.optJSONArray("versions")
         val seenVersions = (0 until (history?.length() ?: 0)).mapNotNull { history?.optJSONObject(it) }
@@ -283,6 +296,7 @@ object ComputerLibrary {
                     version = seen.optString("version"),
                     atMs = seen.optLong("ms"),
                     current = now?.optBoolean("installed") == true && now.optString("version") == seen.optString("version"),
+                    gameKey = key,
                 )
             }
         val knownCurrent = seenVersions.filter { it.current }.mapTo(mutableSetOf()) { it.deviceId }
@@ -292,9 +306,9 @@ object ComputerLibrary {
                 val row = installs?.optJSONObject(device) ?: return@mapNotNull null
                 val install = row.optJSONObject("install")?.takeIf { it.optBoolean("installed") } ?: return@mapNotNull null
                 val version = install.optString("version").takeIf(String::isNotBlank) ?: return@mapNotNull null
-                VersionElsewhere(row.optString("device_name").ifBlank { "Another device" }, version, 0L, true, device)
+                VersionElsewhere(row.optString("device_name").ifBlank { "Another device" }, version, 0L, true, device, key)
             }.toList()
-        return (seenVersions + currentWithoutHistory).sortedByDescending { it.atMs }
+        return seenVersions + currentWithoutHistory
     }
 
     /** Time played on another device, as the library sync last heard it: its name, seconds, and when it last played. */
