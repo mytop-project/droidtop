@@ -250,7 +250,7 @@ class EAStore : StoreLibrary {
         val folder = EaInstalls.ownedFolder(row)
         if (row.executable.isBlank()) return@withContext null // the runtime's existing executable picker handles this
         val executable = EaPaths.find(folder, row.executable)?.takeIf { it.isFile }
-            ?: error("EA did not name an installed program for this game")
+            ?: error("The game program recorded by EA is missing. Reinstall the game to restore it.")
         StoreLaunch(executable, executable.parentFile ?: folder, row.arguments)
     }
 
