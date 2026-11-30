@@ -264,7 +264,7 @@ object ComputerLaunch {
      */
     fun openWindowcast(context: Context, computer: Computer, answered: String?, title: String, started: String, entryId: String?): String {
         val open = streamIntent(context, computer, answered, title)
-            ?: return "$started ${computer.name} has no address to show it from."
+            ?: return "$started Droidtop has no streaming address for ${computer.name}. Connect both devices to the same network, then sync the computer in Settings → Network → Computers and handhelds."
         if (open.resolveActivity(context.packageManager) == null) {
             return "$started This build of Droidtop couldn’t open the Windowcast stream screen."
         }
