@@ -98,6 +98,7 @@ internal fun EntryDetailScreen(
     val kind = PageKind.of(entry)
 
     var editingMetadata by remember(entry.id) { mutableStateOf(false) }
+    var savingEmulator by remember(entry.id) { mutableStateOf(false) }
     var viewingMedia by remember(entry.id) { mutableStateOf(false) }
     var pickingMatch by remember(entry.id) { mutableStateOf(false) }
     var editingCollections by remember(entry.id) { mutableStateOf(false) }
@@ -336,15 +337,22 @@ internal fun EntryDetailScreen(
         play = play,
         runWithRows = emulatorChoices?.let { options ->
             { close ->
-                options.map { option ->
+                if (savingEmulator) listOf(ActionRow("Saving emulator choice…", onSelect = null))
+                else options.map { option ->
                     ActionRow(option.label + if (option.current) " (current)" else "", option.detail) {
+                        if (savingEmulator) return@ActionRow
                         close()
                         if (!option.current) {
+                            savingEmulator = true
                             scope.launch {
-                                if (GameEmulatorChoice.save(library, entry, option.id)) {
-                                    onEntryChanged(entry.copy(altEmulator = option.id))
-                                } else {
-                                    Notices.flash("Couldn’t save the emulator choice. Try again.", tone = NoticeTone.Caution, context = context)
+                                try {
+                                    if (GameEmulatorChoice.save(library, entry, option.id)) {
+                                        onEntryChanged(entry.copy(altEmulator = option.id))
+                                    } else {
+                                        Notices.flash("Couldn’t save the emulator choice. Try again.", tone = NoticeTone.Caution, context = context)
+                                    }
+                                } finally {
+                                    savingEmulator = false
                                 }
                             }
                         }
