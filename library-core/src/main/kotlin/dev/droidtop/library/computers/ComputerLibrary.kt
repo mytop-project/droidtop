@@ -271,8 +271,8 @@ object ComputerLibrary {
     fun versionsElsewhere(context: Context, key: String, me: String?): List<VersionElsewhere> {
         val game = runCatching { JSONObject(stateFile(context).readText()).optJSONObject("games")?.optJSONObject(key) }.getOrNull() ?: return emptyList()
         val installs = game.optJSONObject("installs")
-        val history = game.optJSONArray("versions") ?: return emptyList()
-        return (0 until history.length()).mapNotNull { history.optJSONObject(it) }
+        val history = game.optJSONArray("versions")
+        val seenVersions = (0 until (history?.length() ?: 0)).mapNotNull { history?.optJSONObject(it) }
             .filter { it.optString("device") != me }
             .map { seen ->
                 val device = seen.optString("device")
@@ -285,7 +285,16 @@ object ComputerLibrary {
                     current = now?.optBoolean("installed") == true && now.optString("version") == seen.optString("version"),
                 )
             }
-            .sortedByDescending { it.atMs }
+        val knownCurrent = seenVersions.filter { it.current }.mapTo(mutableSetOf()) { it.deviceId }
+        val currentWithoutHistory = installs?.keys()?.asSequence().orEmpty()
+            .filter { it != me && it !in knownCurrent }
+            .mapNotNull { device ->
+                val row = installs?.optJSONObject(device) ?: return@mapNotNull null
+                val install = row.optJSONObject("install")?.takeIf { it.optBoolean("installed") } ?: return@mapNotNull null
+                val version = install.optString("version").takeIf(String::isNotBlank) ?: return@mapNotNull null
+                VersionElsewhere(row.optString("device_name").ifBlank { "Another device" }, version, 0L, true, device)
+            }.toList()
+        return (seenVersions + currentWithoutHistory).sortedByDescending { it.atMs }
     }
 
     /** Time played on another device, as the library sync last heard it: its name, seconds, and when it last played. */

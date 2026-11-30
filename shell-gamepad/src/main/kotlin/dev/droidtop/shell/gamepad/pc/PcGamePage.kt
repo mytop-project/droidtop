@@ -1450,14 +1450,14 @@ internal fun elsewhereRows(
     computers: List<dev.droidtop.net.peer.Computer> = emptyList(),
     onGet: ((dev.droidtop.net.peer.Computer, String) -> Unit)? = null,
     onSend: ((dev.droidtop.net.peer.Computer) -> Unit)? = null,
-): List<PageFact> = seen.groupBy { it.device }.map { (device, versions) ->
+): List<PageFact> = seen.groupBy { it.deviceId.isNotBlank() to it.deviceId.ifBlank { it.device } }.values.map { versions ->
     val now = versions.firstOrNull { it.current }
-    val before = versions.filter { it != now }.map { it.version }.distinct()
+    val before = versions.map { it.version }.distinct().filter { it != now?.version }
     val computer = now?.let { n -> computers.firstOrNull { it.id == n.deviceId } }
     val newer = now != null && (here == null || dev.droidtop.library.computers.ComputerLibrary.newerThan(now.version, here))
     val get = if (computer != null && newer && onGet != null) ({ onGet(computer, now.version) }) else null
     PageFact(
-        title = words(R.string.gamepad_on_x, device),
+        title = words(R.string.gamepad_on_x, computer?.name ?: (now ?: versions.first()).device),
         value = (now ?: versions.first()).version.let { if (it.firstOrNull()?.isDigit() == true) "v$it" else it },
         subtitle = listOfNotNull(
             if (now == null) "No longer installed there" else null,
