@@ -160,7 +160,7 @@ object ComputersCatalog {
         }
         if (error != null) {
             withContext(Dispatchers.Main) {
-                dev.droidtop.library.settings.Notices.flash(error, tone = dev.droidtop.library.settings.NoticeTone.Caution, context = context)
+                dev.droidtop.library.settings.Notices.flash(context.getString(error), tone = dev.droidtop.library.settings.NoticeTone.Caution, context = context)
             }
             return false
         }
