@@ -63,7 +63,7 @@ object ComputersCatalog {
     )
 
     private suspend fun groups(context: Context): List<CatalogGroup> = withContext(Dispatchers.IO) {
-        val computers = Computers.list(context)
+        val (handhelds, computers) = Computers.devices(context).partition { it.handheld }
         buildList {
             add(
                 CatalogGroup(
@@ -106,10 +106,9 @@ object ComputersCatalog {
                 ),
             )
             if (computers.isNotEmpty()) {
-                add(CatalogGroup(id = "computers_paired", title = "Paired", items = computers.map { computerRow(it) }))
+                add(CatalogGroup(id = "computers_paired", title = "Computers", items = computers.map { computerRow(it) }))
             }
             // Handhelds paired with this one (mytop-project/tracker#556): nothing syncs with them by itself, plugins do.
-            val handhelds = Computers.devices(context).filter { it.handheld }
             if (handhelds.isNotEmpty()) {
                 add(CatalogGroup(id = "computers_handhelds", title = "Handhelds", items = handhelds.map { handheldRow(it) }))
             }
