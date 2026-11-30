@@ -399,6 +399,7 @@ internal fun SourceRecordPage(
 
     fun act(index: Int) {
         val row = rows.getOrNull(index) ?: return
+        if (armed?.first != index) armed = null
         when (val action = row.action) {
             null -> Unit
             is RecordAction.Open -> onOpen(action.url)
