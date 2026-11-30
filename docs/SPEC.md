@@ -30382,3 +30382,5 @@ The keyboard Search action opens the selected settings result, using the same re
 Home and PC Games discard cached folded cards when the kids-only filter changes. Temporary empty provider results can retain cards only within the same filter.
 
 When the kids-only filter turns on, Gaming closes any open game details that the filter excludes. The screensaver also rebuilds its artwork from the filtered game library.
+
+Search within a console system matches local games using the same kids-only filter as the system's game list.

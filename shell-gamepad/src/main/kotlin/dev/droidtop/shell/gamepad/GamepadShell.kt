@@ -902,34 +902,38 @@ internal fun GamepadShellBody(
             }
         }
     }
-    overlays.systemSearch?.let { (systemId, systemName) ->
-        // One system's search (docs/SPEC.md 12a, "One search: where it opens"): its games, matched in memory over the
-        // list already loaded, and the sources that serve it.
-        // Missing games too, as the system's list shows them (searchablePool).
-        val systemGames = remember(gameEntries, systemId) { gameEntries.orEmpty().filter { it.systemId == systemId } }
-        dev.droidtop.shell.gamepad.query.LibrarySearchDialog(
-            query = dev.droidtop.shell.gamepad.query.LibraryQuery(),
-            matchCount = 0,
-            totalCount = systemGames.size,
-            onTextChange = {},
-            onDismiss = { overlays.systemSearch = null },
-            systemId = systemId,
-            localKey = systemGames,
-            local = { text ->
-                systemGames.filter { dev.droidtop.shell.gamepad.query.matchesSearchText(it, text) }.take(20).map { game ->
-                    dev.droidtop.library.integrations.LocalSearchRow(
-                        game.id,
-                        dev.droidtop.library.integrations.SearchRowKind.GAME,
-                        dev.droidtop.library.GameNaming.displayName(game.title),
-                        listOf(systemName, if (game.needsInstall()) "Not installed" else "Installed").joinToString(" · "),
-                    ) {
-                        overlays.systemSearch = null
-                        // Its page, with Play or Install, as the global search does (docs/SPEC.md 12a).
-                        nav.openDetail(game.id)
+    androidx.compose.runtime.key(uiMode.kidGamesOnly) {
+        overlays.systemSearch?.let { (systemId, systemName) ->
+            // One system's search (docs/SPEC.md 12a, "One search: where it opens"): its games, matched in memory over the
+            // list already loaded, and the sources that serve it.
+            // Missing games too, as the system's list shows them (searchablePool).
+            val systemGames = remember(gameEntries, systemId, uiMode.kidGamesOnly) {
+                gameEntries.orEmpty().filter { it.systemId == systemId && (!uiMode.kidGamesOnly || it.kidGame) }
+            }
+            dev.droidtop.shell.gamepad.query.LibrarySearchDialog(
+                query = dev.droidtop.shell.gamepad.query.LibraryQuery(),
+                matchCount = 0,
+                totalCount = systemGames.size,
+                onTextChange = {},
+                onDismiss = { overlays.systemSearch = null },
+                systemId = systemId,
+                localKey = systemGames,
+                local = { text ->
+                    systemGames.filter { dev.droidtop.shell.gamepad.query.matchesSearchText(it, text) }.take(20).map { game ->
+                        dev.droidtop.library.integrations.LocalSearchRow(
+                            game.id,
+                            dev.droidtop.library.integrations.SearchRowKind.GAME,
+                            dev.droidtop.library.GameNaming.displayName(game.title),
+                            listOf(systemName, if (game.needsInstall()) "Not installed" else "Installed").joinToString(" · "),
+                        ) {
+                            overlays.systemSearch = null
+                            // Its page, with Play or Install, as the global search does (docs/SPEC.md 12a).
+                            nav.openDetail(game.id)
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
     }
     // A store's cloud-save sync asks here when a game's saves differ (docs/SPEC.md 7g, "Stores").
     SaveConflictHost()
