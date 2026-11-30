@@ -14,6 +14,7 @@ import dev.droidtop.stores.util.StoreHttp
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -107,19 +108,38 @@ class UbisoftStore : StoreLibrary {
                 requireCurrentAccount(generation)
                 if (session != current) write(context, session)
             }
-            val body = JSONObject().put("operationName", "AllGames").put("variables", JSONObject().put("owned", true)).put("query", ALL_GAMES).toString()
-            val request = authed(Request.Builder().url(GRAPHQL), session)
-                .post(body.toRequestBody("application/json".toMediaType()))
-                .build()
-            val answer = StoreHttp.http.newCall(request).execute().use { response ->
-                if (response.code == 401) throw SignedOut()
-                check(response.isSuccessful) { "Ubisoft did not answer (HTTP ${response.code})" }
-                response.body?.string().orEmpty()
+            val games = LinkedHashMap<String, Game>()
+            var offset = 0
+            for (pageIndex in 0 until MAX_LIBRARY_PAGES) {
+                ensureActive()
+                synchronized(accountLock) { requireCurrentAccount(generation) }
+                val variables = JSONObject().put("limit", LIBRARY_PAGE_SIZE).put("offset", offset)
+                val body = JSONObject().put("operationName", "AllGames").put("variables", variables)
+                    .put("query", ALL_GAMES).toString()
+                val request = authed(Request.Builder().url(GRAPHQL), session)
+                    .post(body.toRequestBody("application/json".toMediaType()))
+                    .build()
+                val answer = StoreHttp.http.newCall(request).execute().use { response ->
+                    if (response.code == 401) throw SignedOut()
+                    check(response.isSuccessful) { "Ubisoft did not answer (HTTP ${response.code})" }
+                    response.body?.string().orEmpty()
+                }
+                val page = pageOf(answer)
+                val previousSize = games.size
+                page.games.forEach { games.putIfAbsent(it.id, it) }
+                check(offset == 0 || page.games.isEmpty() || games.size > previousSize) {
+                    "Ubisoft repeated a library page. Try refreshing again."
+                }
+                offset += page.nodeCount
+                if (offset >= page.total) break
+                check(page.nodeCount > 0 && pageIndex + 1 < MAX_LIBRARY_PAGES) {
+                    "Ubisoft did not return the complete library. Try refreshing again."
+                }
             }
-            val games = gamesOf(answer)
+            ensureActive()
             synchronized(accountLock) {
                 requireCurrentAccount(generation)
-                AtomicWrite.text(libraryFile(context), encode(games))
+                AtomicWrite.text(libraryFile(context), encode(games.values.toList()))
             }
             games.size
         }.also { result ->
@@ -237,9 +257,11 @@ class UbisoftStore : StoreLibrary {
             "var o={};['PRODloginData','PRODrememberMe','PRODlastProfile'].forEach(function(k){try{var v=JSON.parse(localStorage.getItem(k));" +
             "if(v&&typeof v==='object'){for(var p in v){if(!(p in o)){o[p]=v[p];}}}}catch(e){}});return o.ticket?JSON.stringify(o):null;})();"
 
-        private const val ALL_GAMES = "query AllGames { viewer { id ...ownedGamesList } } " +
-            "fragment gameProps on Game { id spaceId name coverUrl } " +
-            "fragment ownedGamesList on User { ownedGames: games(filterBy: {isOwned: true}) { totalCount nodes { ...gameProps } } }"
+        private const val LIBRARY_PAGE_SIZE = 50
+        private const val MAX_LIBRARY_PAGES = 200
+        private const val ALL_GAMES = "query AllGames(\$limit: Int, \$offset: Int) { viewer { " +
+            "ownedGames: games(filterBy: {isOwned: true}, limit: \$limit, offset: \$offset) " +
+            "{ totalCount nodes { id spaceId name coverUrl } } } }"
 
         fun isReturnPage(address: String): Boolean = address.startsWith(READY) || address.startsWith(CHANGE_DOMAIN)
 
@@ -288,19 +310,28 @@ class UbisoftStore : StoreLibrary {
         }
 
         /** The owned games of an `AllGames` answer, each once, by space id (else id). A GraphQL error fails the sync. Pure. */
-        fun gamesOf(json: String): List<Game> {
+        fun gamesOf(json: String): List<Game> = pageOf(json).games
+
+        private data class LibraryPage(val games: List<Game>, val nodeCount: Int, val total: Int)
+
+        private fun pageOf(json: String): LibraryPage {
             val root = JSONObject(json)
             root.optJSONArray("errors")?.takeIf { it.length() > 0 }?.let { errors ->
                 error("Ubisoft: ${errors.optJSONObject(0)?.optString("message") ?: "an error"}")
             }
-            val nodes = root.optJSONObject("data")?.optJSONObject("viewer")?.optJSONObject("ownedGames")?.optJSONArray("nodes")
+            val owned = root.optJSONObject("data")?.optJSONObject("viewer")?.optJSONObject("ownedGames")
                 ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
-            return (0 until nodes.length()).mapNotNull { i ->
+            val nodes = owned.optJSONArray("nodes")
+                ?: error("Ubisoft did not return the owned games list. Try refreshing the library again.")
+            val games = (0 until nodes.length()).mapNotNull { i ->
                 val node = nodes.optJSONObject(i) ?: return@mapNotNull null
                 val title = node.optString("name", "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 val id = node.optString("spaceId", "").takeIf { it.isNotBlank() && it != "null" } ?: node.optString("id", "").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 Game(id, title, node.optString("coverUrl", "").takeIf { it.startsWith("https://") })
             }.distinctBy { it.id }
+            val total = owned.optInt("totalCount", -1)
+            check(total >= 0) { "Ubisoft did not return the owned games count. Try refreshing again." }
+            return LibraryPage(games, nodes.length(), total)
         }
 
         fun encode(games: List<Game>): String =

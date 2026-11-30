@@ -17415,6 +17415,8 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
   another refresh of the same store. Different stores can refresh independently.
 - **Ubisoft account changes.** A refresh publishes its renewed session and library only while its original
   account is current. Signing in to another account clears the prior library snapshot.
+  Refresh uses DroidDeck's limit and offset pagination with the existing owned-games filter. It replaces the
+  library only after all pages arrive.
 - **EA direct installs.** The stable library key remains the content id; the saved offer id asks `EaApi.downloadUrl`
   for the account's signed build URL. `EaInstaller` calls the unchanged native EA engine, reporting its checking and
   download progress into `StoreInstallJob`. Pause and cancellation ask the engine to stop, then wait for its terminal
