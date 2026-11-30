@@ -76,6 +76,15 @@ object SourceRecordScreen {
             )
         val answer = library.sourceRecord(facet.source.key, facet.externalId)
         val record = answer.record
+        val retry = answer.failure?.takeUnless { answer.unsupported }?.let { failure ->
+            ActionItem(
+                id = "update_record_retry",
+                title = words(R.string.gamepad_try_again),
+                subtitle = failure.takeIf { record != null },
+                // The catalog host rebuilds these groups after the action and fetches the record again.
+                run = {},
+            )
+        }
         val signedOut = library.sourceSignedOut(facet.source.key)
         val needsCheck = library.sourceNeedsCheck(facet.source.key)
         val prefs = context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE)
@@ -99,12 +108,13 @@ object SourceRecordScreen {
                 CatalogGroup(
                     id = "update_record_missing",
                     title = null,
-                    items = listOf(
+                    items = listOfNotNull(
                         ActionItem(
                             id = "update_record_missing_row",
                             title = if (answer.unsupported) "${facet.source.label} has no update page" else "${facet.source.label} has no page for #${facet.externalId}",
                             subtitle = answer.failure,
                         ),
+                        retry,
                     ),
                 ),
             )
@@ -148,7 +158,8 @@ object SourceRecordScreen {
             CatalogGroup(
                 id = "update_record_downloads",
                 title = RecordTab.DOWNLOADS.label,
-                items = items(head, "head") + listOfNotNull(system) + items(downloads.subList(0, firstHeading), "links"),
+                items = listOfNotNull(retry) + items(head, "head") + listOfNotNull(system) +
+                    items(downloads.subList(0, firstHeading), "links"),
             ),
         ) + sections + listOf(
             CatalogGroup(
