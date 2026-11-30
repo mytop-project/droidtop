@@ -28,6 +28,7 @@ import dev.droidtop.library.settings.CatalogScreen
 import dev.droidtop.library.settings.ChoiceItem
 import dev.droidtop.library.settings.ChoiceOption
 import dev.droidtop.library.settings.NestedScreenItem
+import dev.droidtop.library.settings.Notices
 import dev.droidtop.library.settings.TextBlockItem
 import dev.droidtop.library.settings.ToggleItem
 import java.text.DateFormat
@@ -249,14 +250,17 @@ object SourceRecordScreen {
                 subtitle = row.subtitle,
                 run = { _, onStatus -> library.openUpdateThread(facet.source.key, record.externalId, record.version, facet.gameName, facet.entry, onStatus) },
             )
-            // A switch is the settings switch; the source's answer is shown when the screen is opened again.
+            // The host refreshes the switch, and the plugin's message explains what the action did.
             is RecordAction.Control -> if (action.control.kind == UpdateSources.Control.Kind.TOGGLE) {
                 ToggleItem(
                     id = id,
                     title = row.title,
                     subtitle = row.subtitle,
                     current = action.control.on,
-                    onToggle = { _, on -> library.runSourceControl(facet.source.key, record.externalId, action.control, on) },
+                    onToggle = { ctx, on ->
+                        val message = library.runSourceControl(facet.source.key, record.externalId, action.control, on)
+                        if (message.isNotBlank()) Notices.flash(message, source = facet.source.label, context = ctx)
+                    },
                 )
             } else {
                 AsyncActionItem(
