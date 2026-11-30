@@ -222,7 +222,13 @@ class WebSessionActivity : Activity() {
                         location?.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                         val scheme = request.url.scheme?.lowercase()
                         if (request.method == "GET" && (scheme == "https" || (!browse && scheme == "http"))) {
-                            retryPage.setOnClickListener { view.loadUrl(request.url.toString()) }
+                            val failedUrl = request.url.toString()
+                            retryPage.setOnClickListener {
+                                if (retryPage.visibility == View.VISIBLE && failedPage == failedUrl) {
+                                    retryPage.visibility = View.GONE
+                                    view.loadUrl(failedUrl)
+                                }
+                            }
                             retryPage.visibility = View.VISIBLE
                             location?.setText(R.string.browser_surface_page_failed)
                         } else {
