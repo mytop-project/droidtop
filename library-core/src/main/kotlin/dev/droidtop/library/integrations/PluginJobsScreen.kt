@@ -624,6 +624,7 @@ object PluginJobsScreen {
             return listOf(ActionItem(id = "plugin_job_${jobId}_gone", title = said))
         }
         if (entry.done) return finishedControls(jobId, entry)
+        val unavailable = dev.droidtop.library.stores.StoreInstallJob.installUnavailableReason(entry)
         return buildList {
             add(
                 ActionItem(
@@ -644,7 +645,10 @@ object PluginJobsScreen {
             // except past the connection: it waits for that like every download, first (docs/SPEC.md 12a). On a metered
             // connection the person allows the connection, never this one download.
             val networkHold = DownloadPolicy.isNetworkHold(entry.hold)
-            if (entry.hold == DownloadPolicy.WAITING_FOR_WIFI) {
+            if (unavailable != null) {
+                add(ActionItem(id = "plugin_job_${jobId}_unavailable", title = "Install unavailable", subtitle = unavailable))
+            }
+            if (unavailable == null && entry.hold == DownloadPolicy.WAITING_FOR_WIFI) {
                 add(
                     NestedScreenItem(
                         id = "plugin_job_${jobId}_metered",
@@ -654,7 +658,8 @@ object PluginJobsScreen {
                     ),
                 )
             }
-            if (entry.hold != null || (entry.pausable && entry.resumable && (entry.paused || entry.resumePayload != null || entry.nativeKind != null))) {
+            if (unavailable == null && (entry.hold != null ||
+                    (entry.pausable && entry.resumable && (entry.paused || entry.resumePayload != null || entry.nativeKind != null)))) {
                 add(
                     ActionItem(
                         id = "plugin_job_${jobId}_${if (entry.paused) "resume" else "pause"}",
@@ -666,7 +671,7 @@ object PluginJobsScreen {
             }
             // A store download that stopped (a crash left it Paused with an empty bar, mytop-project/tracker#313) can be started
             // over: Resume continues from the files on disk, Start over deletes them first, and asks.
-            if (entry.nativeKind == dev.droidtop.library.stores.StoreInstallJob.KIND && entry.paused) {
+            if (unavailable == null && entry.nativeKind == dev.droidtop.library.stores.StoreInstallJob.KIND && entry.paused) {
                 add(
                     AsyncActionItem(
                         id = "plugin_job_${jobId}_restart",
@@ -715,7 +720,10 @@ object PluginJobsScreen {
         PluginJobsCenter.instead(jobId)?.let { instead ->
             add(ActionItem(id = "plugin_job_${jobId}_instead", title = instead.title, subtitle = instead.subtitle, run = { ctx -> instead.run(ctx) }))
         }
-        if (entry.retryable) {
+        val unavailable = dev.droidtop.library.stores.StoreInstallJob.installUnavailableReason(entry)
+        if (entry.retryable && unavailable != null) {
+            add(ActionItem(id = "plugin_job_${jobId}_unavailable", title = "Install unavailable", subtitle = unavailable))
+        } else if (entry.retryable) {
             add(
                 ActionItem(
                     id = "plugin_job_${jobId}_retry",

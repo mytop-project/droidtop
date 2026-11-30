@@ -96,6 +96,9 @@ object StoreInstallJob {
 
     private fun keyOf(entry: PluginJobsCenter.Entry): String? = PluginJobsCenter.argsOf(entry.jobId)?.get(ARG_KEY) ?: entry.resumePayload
 
+    internal fun installUnavailableReason(entry: PluginJobsCenter.Entry): String? =
+        if (entry.nativeKind == KIND) StoreLibraries.forKey(keyOf(entry))?.installUnavailableReason else null
+
     /**
      * Starts installing (or updating) the store row [key] under [root], or
      * returns the job already doing it. Null when no store owns [key]. [sizeBytes] (0 when unknown) and [automatic]
