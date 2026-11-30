@@ -171,27 +171,28 @@ class EAStore : StoreLibrary {
 
     private fun completedFolder(context: Context, row: EaInstall): File? {
         if (!row.complete) return null
-        return runCatching { recoverCompletedFolder(context, row) }.getOrNull()
+        return runCatching {
+            val folder = EaInstalls.ownedFolder(row)
+            if (File(folder, StoreInstallJob.IN_PROGRESS_MARKER).exists()) withCompletedFolder(context, row) { it } else folder
+        }.getOrNull()
     }
 
-    private fun recoverCompletedFolder(context: Context, row: EaInstall): File {
-        val folder = EaInstalls.ownedFolder(row)
-        val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
-        if (marker.exists()) {
-            val lock = installLock(row.id)
-            check(lock.tryLock()) { "This EA game is being installed. Wait for it to finish." }
-            try {
-                check(EaInstalls.read(context).firstOrNull { it.id == row.id } == row) {
-                    "This EA install changed. Refresh the library and try again."
-                }
-                check(!marker.exists() || (marker.readText() == row.id && marker.delete())) {
-                    "Could not clear the EA install progress marker. Check that the games folder is writable."
-                }
-            } finally {
-                lock.unlock()
+    private fun <T> withCompletedFolder(context: Context, row: EaInstall, use: (File) -> T): T {
+        val lock = installLock(row.id)
+        check(lock.tryLock()) { "This EA game's files are being changed. Wait for the operation to finish." }
+        try {
+            check(EaInstalls.read(context).firstOrNull { it.id == row.id } == row) {
+                "This EA install changed. Refresh the library and try again."
             }
+            val folder = EaInstalls.ownedFolder(row)
+            val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
+            check(!marker.exists() || (marker.readText() == row.id && marker.delete())) {
+                "Could not clear the EA install progress marker. Check that the games folder is writable."
+            }
+            return use(folder)
+        } finally {
+            lock.unlock()
         }
-        return folder
     }
 
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
@@ -298,11 +299,12 @@ class EAStore : StoreLibrary {
     override suspend fun launch(context: Context, gameId: String): StoreLaunch? = withContext(Dispatchers.IO) {
         val row = EaInstalls.read(context).firstOrNull { it.id == gameId } ?: return@withContext null
         check(row.complete) { "This EA install is incomplete. Finish installing the game before playing." }
-        val folder = recoverCompletedFolder(context, row)
-        if (row.executable.isBlank()) return@withContext null // the runtime's existing executable picker handles this
-        val executable = EaPaths.find(folder, row.executable)?.takeIf { it.isFile }
-            ?: error("The game program recorded by EA is missing. Reinstall the game to restore it.")
-        StoreLaunch(executable, executable.parentFile ?: folder, row.arguments)
+        withCompletedFolder(context, row) { folder ->
+            if (row.executable.isBlank()) return@withCompletedFolder null // the runtime's executable picker handles this
+            val executable = EaPaths.find(folder, row.executable)?.takeIf { it.isFile }
+                ?: error("The game program recorded by EA is missing. Reinstall the game to restore it.")
+            StoreLaunch(executable, executable.parentFile ?: folder, row.arguments)
+        }
     }
 
     override fun changeStamp(context: Context): Long = StoreFiles.stamp(listOf(authFile(context), libraryFile(context), EaInstalls.file(context)))
