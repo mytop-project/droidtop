@@ -199,7 +199,7 @@ class EAStore : StoreLibrary {
         val owner = EaAuth.libraryOwner(context) ?: error("Sign in to EA before installing this game")
         fun checkAccount() {
             check(EaAuth.libraryOwner(context) == owner) {
-                "The EA account changed during install preparation. Refresh the current library and try again."
+                "The EA account changed during installation. Refresh the current library and try again."
             }
         }
         val game = readLibrary(context, owner).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
@@ -282,6 +282,8 @@ class EAStore : StoreLibrary {
                 "locale" to (offer?.locales?.firstOrNull { it == "en_US" } ?: offer?.locales?.firstOrNull() ?: "en_US"),
                 "registry" to registry.toString(), "displayName" to (manifest?.title("en_US") ?: game.title)),
         )
+        ensureActive()
+        checkAccount()
         EaInstalls.put(context, completed)
         // Keep the scanner out until the completed install record is durable.
         clearProgressMarker(folder, gameId)
