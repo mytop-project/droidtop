@@ -22410,8 +22410,9 @@ A condition the person should know about (an unofficial plugin, a feature that i
     - The view's requests carry no app-named `X-Requested-With` where the WebView allows turning it off
       (`WebSettingsCompat.setRequestedWithHeaderOriginAllowList`, from `:app`), since XenForo reads that header to
       recognise its own in-page requests.
-    - The page's console messages, and every page or in-page request that fails or answers 400 or above, go to the
-      log under `droidtop.WebSession`, so a site's own error shows in a device's logs.
+    - The fallback browser logs console severity, source host and line under `droidtop.WebSession`. Failed
+      requests and HTTP responses of 400 or higher log the host and status. Page-controlled message text,
+      request paths and headers stay out of these logs.
 
   - **A checked host is read by the web view (2026-10-24).** Once a host has shown a plugin a check (met and not
     passed, or a clearance kept for it), the plugin's `GET` to it (`net.http`, `web.session fetch`) is loaded by an

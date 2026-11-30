@@ -164,11 +164,10 @@ class WebSessionActivity : Activity() {
             // that runs the check, and a kept one from an older WebView made Cloudflare ask again and again
             // (mytop-project/tracker#600). What the view ends with is kept, and droidtop's requests send that one.
             cookies.setAcceptThirdPartyCookies(this, true)
-            // What the page reports, in droidtop's log (mytop-project/tracker#600: a site's own error, such as a failed
-            // sign-in request, was otherwise invisible on a device).
+            // Keep the source and severity for diagnostics without recording text controlled by the page.
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    Log.i(LOG_TAG, "console ${message.messageLevel()}: ${message.message()} (${NetScope.hostOf(message.sourceId().orEmpty()).orEmpty()}:${message.lineNumber()})")
+                    Log.i(LOG_TAG, "console ${message.messageLevel()} (${NetScope.hostOf(message.sourceId().orEmpty()).orEmpty()}:${message.lineNumber()})")
                     return true
                 }
             }
