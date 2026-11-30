@@ -171,10 +171,13 @@ class EAStore : StoreLibrary {
             EaInstalls.ownedFolder(existing)
             existing
         } else {
-            check(root.isDirectory || root.mkdirs()) { "The EA games folder could not be created" }
-            val folder = StoreFiles.reserveFolder(root.canonicalFile, game.title, "ea-${StoreFiles.idPart(gameId)}")
-            check(folder.canonicalFile.parentFile == root.canonicalFile) { "The EA install folder is outside its store folder" }
-            val made = EaInstall(gameId, game.offerId, game.title, game.artUrl, root.canonicalPath, folder.canonicalPath)
+            val installRoot = root.canonicalFile
+            check(installRoot.isDirectory || installRoot.mkdirs() || installRoot.isDirectory) {
+                "The EA games folder could not be created"
+            }
+            val folder = StoreFiles.reserveFolder(installRoot, game.title, "ea-${StoreFiles.idPart(gameId)}").canonicalFile
+            check(folder.parentFile == installRoot) { "The EA install folder is outside its store folder" }
+            val made = EaInstall(gameId, game.offerId, game.title, game.artUrl, installRoot.path, folder.path)
             File(folder, EaInstalls.PROOF).writeText(gameId)
             File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(gameId)
             EaInstalls.put(context, made)
