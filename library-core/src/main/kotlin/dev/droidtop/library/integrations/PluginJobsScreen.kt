@@ -626,14 +626,20 @@ object PluginJobsScreen {
         }
         if (entry.done) return finishedControls(jobId, entry)
         val unavailable = dev.droidtop.library.stores.StoreInstallJob.installUnavailableReason(entry)
+        val nowMs = System.currentTimeMillis()
+        val progress = progressLine(entry, JobPace.line(entry, nowMs))
+        val extraStatus = entry.statusLine.takeIf { status ->
+            status.isNotBlank() && !progress.equals(status, ignoreCase = true) &&
+                progress.lineSequence().none { it.equals(status, ignoreCase = true) }
+        }
         return buildList {
             add(
                 ActionItem(
                     id = "plugin_job_${jobId}_progress",
                     title = "Progress",
                     // The page is where the person asked: the figures are here, as well as the calm line.
-                    subtitle = listOfNotNull(detailLine(entry, System.currentTimeMillis()), entry.statusLine.takeIf { it.isNotBlank() }).joinToString("\n"),
-                    value = progressLine(entry, JobPace.line(entry, System.currentTimeMillis())),
+                    subtitle = listOfNotNull(detailLine(entry, nowMs), extraStatus).joinToString("\n").ifEmpty { null },
+                    value = progress,
                     progress = entry.fraction,
                     progressLook = lookOf(entry),
                     progressParts = partsOf(entry),
