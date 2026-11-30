@@ -5,6 +5,7 @@ import android.content.Context
 import com.droiddeck.launcher.stores.ea.EaNative
 import dev.droidtop.library.stores.StoreInstallJob
 import dev.droidtop.library.stores.StoreProgress
+import dev.droidtop.stores.util.StoreDiskSpace
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -37,7 +38,12 @@ internal object EaInstaller {
             }
             override fun onSizes(pendingBytes: Long, totalBytes: Long) {
                 if (totalBytes > 0) measuredSize.set(totalBytes)
-                if (pendingBytes > 0 && folder.usableSpace < pendingBytes) failure.set("Not enough free space for ${row.title}")
+                if (pendingBytes > 0) {
+                    val available = folder.usableSpace
+                    if (available < pendingBytes) {
+                        failure.compareAndSet(null, StoreDiskSpace.installShortfall(pendingBytes, available))
+                    }
+                }
             }
             override fun onProgress(done: Long, total: Long, files: Int, filesTotal: Int) {
                 progress.report(if (total > 0) (done.toDouble() / total).toFloat() else -1f, "Downloading ($files/$filesTotal files)")
