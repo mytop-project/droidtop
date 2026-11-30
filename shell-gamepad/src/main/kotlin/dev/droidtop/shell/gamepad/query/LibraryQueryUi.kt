@@ -561,10 +561,14 @@ internal fun LibrarySearchDialog(
         dev.droidtop.shell.gamepad.requestFocusWhenAttached(fieldFocus, "Search field")
         // Back from a page the soft keyboard stays away: the pad is on a row, not typing.
         if (!firstShow) return@LaunchedEffect
-        firstShow = false
-        if (!typing) return@LaunchedEffect
+        if (!typing) {
+            firstShow = false
+            return@LaunchedEffect
+        }
         // Explicit, not implicit: Compose's own request on focus is not reliable on a first show.
         delay(120)
+        firstShow = false
+        if (!typing) return@LaunchedEffect
         androidKeyboard()
         val imm = view.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
         android.util.Log.i(
@@ -990,7 +994,8 @@ internal fun LibrarySearchDialog(
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         val imeVisible = WindowInsets.isImeVisible
         // A keyboard is up: Android's (an inset), or droidtop's own where it serves this field and the person is typing.
-        val keyboardUp = imeVisible || (typing && focusKey == null && dev.droidtop.shell.gamepad.KeyboardTargets.servesField(view.display?.displayId))
+        val keyboardUp = imeVisible || (typing && focusKey == null &&
+            (firstShow || dev.droidtop.shell.gamepad.KeyboardTargets.servesField(view.display?.displayId)))
         DeclareLayerHints(
             listOf(
                 HintBinding(GamepadAction.A, "Open") { focusKey != null },
@@ -1039,6 +1044,7 @@ internal fun LibrarySearchDialog(
                         } else {
                             if (at < 0) {
                                 keyboard?.hide()
+                                typing = false
                                 moveCue(true, press.repeat)
                                 focusKey = entries.first().key
                             } else {
@@ -1122,6 +1128,7 @@ internal fun LibrarySearchDialog(
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                     onSearch = {
                         keyboard?.hide()
+                        typing = false
                         entries.firstOrNull()?.let { focusKey = it.key }
                     },
                 ),
