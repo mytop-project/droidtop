@@ -202,6 +202,7 @@ class SlabView(
     private fun apply(next: Pair<Slab.State, Slab.Output?>, pressed: Slab.Key?) {
         val layerChanged = next.first.layer != state.layer || next.first.keys.size != state.keys.size
         state = next.first
+        if (layerChanged) cancelTouch()
         if (pressed != null) flash(pressed)
         if (layerChanged) requestLayout()
         invalidate()
