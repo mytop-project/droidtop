@@ -104,6 +104,7 @@ object SourceRecordScreen {
         )
         if (record == null) {
             val check = checkRow(facet.source.label).takeIf { needsCheck && !answer.unsupported }
+            val signIn = signInRow(facet.source.label, null, signedOut).takeUnless { needsCheck || answer.unsupported }
             return listOf(
                 versions,
                 CatalogGroup(
@@ -116,6 +117,7 @@ object SourceRecordScreen {
                             subtitle = answer.failure,
                         ),
                         check?.let { browserCheckItem("update_record_browser_check", it, library, facet.source.key) },
+                        signIn?.let { signInItem("update_record_sign_in", it, library, facet.source.key) },
                         retry,
                     ),
                 ),
@@ -235,12 +237,7 @@ object SourceRecordScreen {
                     },
                 ),
             )
-            RecordAction.SignIn -> AsyncActionItem(
-                id = id,
-                title = row.title,
-                subtitle = row.subtitle,
-                run = { _, _ -> if (library.signInToSource(facet.source.key)) "Signed in" else "Not signed in" },
-            )
+            RecordAction.SignIn -> signInItem(id, row, library, facet.source.key)
             RecordAction.PassCheck -> browserCheckItem(id, row, library, facet.source.key)
             // A web page is the person's own pick of a row, in a browser; never the update row's A.
             is RecordAction.Open -> ActionItem(
@@ -283,6 +280,13 @@ object SourceRecordScreen {
             RecordAction.Relink, RecordAction.PickSystem, RecordAction.Retry -> null
             null -> ActionItem(id = id, title = row.title, subtitle = row.subtitle, value = row.value)
         }
+
+    private fun signInItem(id: String, row: RecordRow, library: Library, sourceKey: String) = AsyncActionItem(
+        id = id,
+        title = row.title,
+        subtitle = row.subtitle,
+        run = { _, _ -> if (library.signInToSource(sourceKey)) "Signed in" else "Not signed in" },
+    )
 
     private fun browserCheckItem(id: String, row: RecordRow, library: Library, sourceKey: String) = AsyncActionItem(
         id = id,

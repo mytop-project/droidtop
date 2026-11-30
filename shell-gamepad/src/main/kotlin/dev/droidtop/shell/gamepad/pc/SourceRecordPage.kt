@@ -338,7 +338,7 @@ internal fun SourceRecordPage(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE) }
     var picked by remember(source.key, externalId) { mutableStateOf(prefs.getString(SYSTEM_KEY_PREFIX + source.key, null)) }
-    // With no page to show, the one thing to do is Change link: the page never relinks by itself (mytop-project/tracker#619).
+    // A missing record can be retried or relinked, and account recovery stays available.
     val rows = remember(record, tab, picked, answer, signedOut, needsCheck, retrying) {
         val check = listOfNotNull(checkRow(source.label).takeIf { needsCheck })
         val retry = listOfNotNull(
@@ -352,7 +352,10 @@ internal fun SourceRecordPage(
             val signIn = signInRow(source.label, r, signedOut).takeIf { tab == RecordTab.DOWNLOADS && !needsCheck }
             check + retry + listOfNotNull(signIn) + recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest)) { ms -> dateFormat.format(Date(ms)) }
         }
-            ?: if (answer != null) check + retry + changeLinkRow() else emptyList()
+            ?: if (answer != null) {
+                val signIn = signInRow(source.label, null, signedOut).takeUnless { needsCheck || answer?.unsupported == true }
+                check + listOfNotNull(signIn) + retry + changeLinkRow()
+            } else emptyList()
     }
     // Focus never rests on a heading: the first row that is not one, whenever the rows change.
     androidx.compose.runtime.LaunchedEffect(rows) {
