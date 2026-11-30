@@ -984,10 +984,10 @@ private fun PcGameMenuSheet(
     val isReady = runner?.option?.state == RunnerState.READY
     val setupAction = runner?.option?.action
     val download = entry.downloadKey()?.let { downloads[it] }
-    val playState = if (loaded || storeStageOf(entry, download) != null || entry.pcInfo?.installer != null) {
+    val playState = if (loaded) {
         playStateOf(runner, entry, download, runners.noRunnerLine)
     } else {
-        PcPlayStateLoading
+        playStateWithoutRunner(entry, download) ?: PcPlayStateLoading
     }
 
     // Flattened once per recomposition into what this Dialog actually

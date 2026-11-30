@@ -186,6 +186,15 @@ internal fun openOnStore(context: Context, entry: LibraryEntry): String? {
 /** The state before the runner has been worked out: nothing to press yet. */
 internal val PcPlayStateLoading = PcPlayState("…", "", pressable = false, ready = false)
 
+internal fun playStateWithoutRunner(entry: LibraryEntry, download: PluginJobsCenter.Entry?): PcPlayState? {
+    if (entry.missing) {
+        return PcPlayState("Folder is missing", missingFolderLine(entry), pressable = false, ready = false)
+    }
+    if (entry.kind == dev.droidtop.library.LibraryEntryKind.COMPUTER_GAME) return computerPlayState(entry)
+    storeStageOf(entry, download)?.let { return storePlayState(it, entry, download) }
+    return entry.pcInfo?.installer?.let(::installerPlayState)
+}
+
 internal fun playStateOf(
     runner: ResolvedRunner?,
     entry: LibraryEntry,
@@ -194,16 +203,7 @@ internal fun playStateOf(
     /** What Windows setup is doing or last did ([WindowsSetup.live]); null when nothing has happened this process. */
     windowsSetup: WindowsSetup.State? = null,
 ): PcPlayState {
-    if (entry.missing) {
-        return PcPlayState("Folder is missing", missingFolderLine(entry), pressable = false, ready = false)
-    }
-    // A game only on one of the person's computers streams from there (docs/SPEC.md 7o): its page says so on its one
-    // button, and A opens it the way the library does (ComputerEntriesProvider.launch), not a runner picker for a
-    // folder this device does not have.
-    if (entry.kind == dev.droidtop.library.LibraryEntryKind.COMPUTER_GAME) return computerPlayState(entry)
-    storeStageOf(entry, download)?.let { return storePlayState(it, entry, download) }
-    // A GOG installer in a games folder: A installs it, whatever runs the game afterwards (docs/SPEC.md 7g).
-    entry.pcInfo?.installer?.let { return installerPlayState(it) }
+    playStateWithoutRunner(entry, download)?.let { return it }
     val option = runner?.option
     val label = runner?.label.orEmpty()
     return when {
@@ -349,15 +349,14 @@ internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Pair<PcP
         value = Triple(true, runner, line)
     }
     val (loaded, runner, noRunnerLine) = resolved
-    // A store stage or an installer needs no runner, so neither is held back by the lookup.
-    val state = if (loaded || storeStageOf(entry, download) != null || entry.pcInfo?.installer != null) {
+    val state = if (loaded) {
         if (noRunnerLine != null) {
             playStateOf(runner, entry, download, noRunnerLine, windowsSetup)
         } else {
             playStateOf(runner, entry, download, windowsSetup = windowsSetup)
         }
     } else {
-        PcPlayStateLoading
+        playStateWithoutRunner(entry, download) ?: PcPlayStateLoading
     }
     return state to runner
 }
