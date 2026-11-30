@@ -64,11 +64,11 @@ Engine games run in [Enginehost](https://github.com/mytop-project/enginehost), a
 
 | Channel | What it follows |
 |---|---|
-| Unstable (default) | The newest per-build release, one per push to `main`. |
-| Testing | The `testing` release, published by hand. |
-| Stable | The `stable` release, published by hand. |
+| Unstable (default) | The latest published build from the `unstable` branch. |
+| Testing | The `testing` release, updated after a build from the `testing` branch passes Android checks. |
+| Stable | The `stable` release, updated after a build from the `stable` branch passes Android checks. |
 
-A channel that has not been published yet reports that there is nothing there. The schedule is never, daily (default), weekly or monthly, with an option to check only on unmetered networks. The updater checks each download against its published SHA-256 and hands the APK to Android's installer, which shows its own confirmation. Every build keeps its own release, so the release list is the build history, and [CHANGELOG.md](CHANGELOG.md) covers numbered versions.
+A channel that has not been published yet reports that there is nothing there. The schedule is never, daily (default), weekly or monthly, with an option to check only on unmetered networks. The updater checks each download against its published SHA-256 and hands the APK to Android's installer, which shows its own confirmation. Unstable keeps a release for each published build. Testing and Stable each keep a release that moves forward with the channel. [CHANGELOG.md](CHANGELOG.md) covers numbered versions.
 
 ## Gallery
 
