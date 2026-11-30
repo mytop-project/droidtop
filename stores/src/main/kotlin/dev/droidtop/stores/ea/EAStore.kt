@@ -52,6 +52,9 @@ class EAStore : StoreLibrary {
 
     override val signInKind = StoreSignInKind.WEB_PAGE
 
+    override val installUnavailableReason: String?
+        get() = EA_ENGINE_UNAVAILABLE.takeIf { com.droiddeck.launcher.stores.StoresNative.loadResult == false }
+
     private fun authFile(context: Context) = EaAuth.authFile(context)
     private fun libraryFile(context: Context) = EaAuth.libraryFile(context)
 
@@ -141,6 +144,7 @@ class EAStore : StoreLibrary {
     }
 
     override suspend fun games(context: Context): List<StoreGame> = withContext(Dispatchers.IO) {
+        EaNative.ready()
         val owned = readLibrary(context).associateBy { it.id }
         val installs = EaInstalls.read(context).associateBy { it.id }
         (owned.keys + installs.keys).map { gameId ->
@@ -204,7 +208,7 @@ class EAStore : StoreLibrary {
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
         installLock(gameId).withLock {
         ensureActive()
-        check(EaNative.ready()) { "The EA store engine is not available in this build" }
+        check(EaNative.ready()) { EA_ENGINE_UNAVAILABLE }
         val owner = EaAuth.libraryOwner(context) ?: error("Sign in to EA before installing this game")
         fun checkAccount() {
             check(EaAuth.libraryOwner(context) == owner) {
@@ -353,6 +357,7 @@ class EAStore : StoreLibrary {
 
     internal companion object {
         private const val TAG = "EAStore"
+        private const val EA_ENGINE_UNAVAILABLE = "The EA store engine is not available in this build"
         private const val MAX_LIBRARY_PAGES = 200
         private const val API = "https://service-aggregation-layer.juno.ea.com/graphql"
 
