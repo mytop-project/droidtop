@@ -1354,7 +1354,7 @@ object DownloadJobs {
             }
             if (range != null) {
                 BrowserBodyOffers.discardUnused(headers)
-                error("A browser response cannot be resumed by byte range; start the download again")
+                error("This browser download cannot resume from a partial file. Open the page and start the download again.")
             }
             BrowserBodyOffers.transfer(headers, destination, maxBytes, numbers, report)
             return
