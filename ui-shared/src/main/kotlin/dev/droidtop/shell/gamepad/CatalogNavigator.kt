@@ -126,6 +126,7 @@ import dev.droidtop.shell.gamepad.input.declaresHints
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.shell.gamepad.theme.UiSound
 import dev.droidtop.ui.shared.Motion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -526,12 +527,20 @@ fun CatalogNavigator(
 
     fun adjust(item: CatalogItem, direction: Int) {
         if (item is ToggleItem) {
+            val working = "Working..."
+            if (statusById[item.id] == working) return
+            statusById[item.id] = working
             EsDeNavigationSounds.play(if (item.current) UiSound.TOGGLE_OFF else UiSound.TOGGLE_ON)
             scope.launch {
-                statusById[item.id] = "Working..."
-                runCatching { item.onToggle(context, !item.current) }
-                    .onFailure { statusById[item.id] = "Failed: ${it.message ?: "an unknown error"}" }
-                if (statusById[item.id] == "Working...") statusById.remove(item.id)
+                try {
+                    item.onToggle(context, !item.current)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    statusById[item.id] = "Failed: ${error.message ?: "an unknown error"}"
+                } finally {
+                    if (statusById[item.id] == working) statusById.remove(item.id)
+                }
                 refresh()
             }
         } else if (adjustCatalogItem(context, item, direction)) {
