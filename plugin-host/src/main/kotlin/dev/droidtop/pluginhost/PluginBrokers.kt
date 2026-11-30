@@ -649,8 +649,7 @@ class AppBrokerEnvironment(context: Context) : BrokerEnvironment {
 
     override fun cancelBrokeredJob(caller: PluginRecord, jobId: String): Boolean {
         val entry = PluginJobsCenter.find(jobId)?.takeIf { it.pluginId == caller.manifest.id && !it.done } ?: return false
-        PluginJobsCenter.cancel(entry.jobId)
-        return true
+        return PluginJobsCenter.cancel(entry.jobId)
     }
 
     override fun brokeredJobStatus(caller: PluginRecord, jobId: String): PluginReply {

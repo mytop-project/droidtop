@@ -716,7 +716,11 @@ object PluginJobsScreen {
                         else -> "Stops at the next game"
                     },
                     confirmTitle = if (dev.droidtop.pluginhost.PluginJobsCenter.isDownloadKind(entry.nativeKind)) "Cancel this download?" else "Cancel this job?",
-                    run = { PluginJobsCenter.cancel(jobId) },
+                    run = { ctx ->
+                        if (!PluginJobsCenter.cancel(jobId)) {
+                            android.widget.Toast.makeText(ctx, "This job has already ended.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 ),
             )
         }

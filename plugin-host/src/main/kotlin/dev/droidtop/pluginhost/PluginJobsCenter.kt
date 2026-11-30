@@ -788,9 +788,9 @@ object PluginJobsCenter {
     suspend fun await(jobId: String): PluginResult? = deferreds[jobId]?.await()
 
     /** Best-effort cancel (docs/SPEC.md 12a: [DroidtopPlugin.cancelJob] itself is best-effort -- a plugin that ignores it keeps running until it finishes on its own). No-op for an unknown or already-finished [jobId]. */
-    fun cancel(jobId: String) {
-        val entry = find(jobId) ?: return
-        if (entry.done) return
+    fun cancel(jobId: String): Boolean {
+        val entry = find(jobId) ?: return false
+        if (entry.done) return false
         brokeredJobs[jobId]?.cancel()
         runners[jobId]?.cancelJob(entry.pluginId, jobId)
         val completion = nativeCompletions.remove(jobId)
@@ -808,6 +808,7 @@ object PluginJobsCenter {
                 completion?.invoke(PluginResult.failure("Cancelled"))
             }
         }
+        return true
     }
 
     /** A native job may discover whether its current source can be resumed once it starts. */
