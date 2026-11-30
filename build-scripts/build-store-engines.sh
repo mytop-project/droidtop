@@ -45,9 +45,16 @@ export AR_aarch64_linux_android="$bin/llvm-ar"
 export AR_x86_64_linux_android="$bin/llvm-ar"
 # Built outside the submodule, so the vendored tree stays exactly the pinned commit.
 export CARGO_TARGET_DIR="$ROOT/stores/engines/target"
-for pair in aarch64-linux-android:arm64-v8a x86_64-linux-android:x86_64; do
-    target=${pair%%:*}; abi=${pair#*:}
+targets=(aarch64-linux-android:arm64-v8a x86_64-linux-android:x86_64)
+for pair in "${targets[@]}"; do
+    target=${pair%%:*}
     cargo build --locked --release --manifest-path "$CRATE/Cargo.toml" --target "$target"
+    [ -s "$CARGO_TARGET_DIR/$target/release/libdroiddeckstores.so" ]
+done
+
+# Keep the previous packaged libraries if either architecture fails to build.
+for pair in "${targets[@]}"; do
+    target=${pair%%:*}; abi=${pair#*:}
     mkdir -p "$DEST/$abi"
     cp "$CARGO_TARGET_DIR/$target/release/libdroiddeckstores.so" "$DEST/$abi/"
 done
