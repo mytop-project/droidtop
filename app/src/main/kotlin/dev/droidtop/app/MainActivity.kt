@@ -248,6 +248,14 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
             storageFull = true
             return
         }
+        // Give crash recovery first refusal before an incoming intent can configure a shell.
+        // On the third failed start, Global settings has Data > Share diagnostics (SPEC 10c).
+        if (dev.droidtop.library.diagnostics.CrashRecovery.consumeSettingsRoute(this)) {
+            BackButtonMenu.openGlobalSettings(this)
+            finish()
+            return
+        }
+
         // A recreate is not a new delivery of this Intent. The Gaming
         // deep-link extras it may carry were consumed by the instance
         // that saved this state, and re-applying them would drag the user
@@ -260,15 +268,6 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
         // The storage-full screen's Try again is such a recreate, but that instance applied nothing, so its Intent
         // is still to be applied.
         if (savedInstanceState == null || savedInstanceState.getBoolean(STATE_STORAGE_FULL)) applyGamingDeepLink(intent)
-
-        // A third crash while starting sends the app to Global settings,
-        // where Data > Share diagnostics is, instead of into any shell
-        // (SPEC 10c).
-        if (dev.droidtop.library.diagnostics.CrashRecovery.consumeSettingsRoute(this)) {
-            BackButtonMenu.openGlobalSettings(this)
-            finish()
-            return
-        }
 
         // Unfinished setup is resumed instead of drawing a shell under it
         // (docs/SPEC.md 7b): onboarding ends by opening the mode it set up,
