@@ -109,7 +109,7 @@ class UbisoftStore : StoreLibrary {
                 if (session != current) write(context, session)
             }
             val games = LinkedHashMap<String, Game>()
-            val seenPages = HashSet<List<String>>()
+            val seenProducts = HashSet<String>()
             var expectedTotal: Int? = null
             var offset = 0
             for (pageIndex in 0 until MAX_LIBRARY_PAGES) {
@@ -131,13 +131,16 @@ class UbisoftStore : StoreLibrary {
                     "The Ubisoft library changed during refresh. Try refreshing again."
                 }
                 expectedTotal = page.total
-                check(page.productIds.isEmpty() || seenPages.add(page.productIds)) {
-                    "Ubisoft repeated a library page. Try refreshing again."
+                check(page.productIds.all { seenProducts.add(it) }) {
+                    "Ubisoft repeated a library entry. Try refreshing again."
                 }
                 page.games.forEach { games.putIfAbsent(it.id, it) }
-                offset += page.nodeCount
-                if (offset >= page.total) break
-                check(page.nodeCount > 0 && pageIndex + 1 < MAX_LIBRARY_PAGES) {
+                offset += page.productIds.size
+                check(offset <= page.total) {
+                    "Ubisoft returned more library entries than it reported. Try refreshing again."
+                }
+                if (offset == page.total) break
+                check(page.productIds.isNotEmpty() && pageIndex + 1 < MAX_LIBRARY_PAGES) {
                     "Ubisoft did not return the complete library. Try refreshing again."
                 }
             }
@@ -330,7 +333,7 @@ class UbisoftStore : StoreLibrary {
         /** The owned games of an `AllGames` answer, each once, by space id (else id). A GraphQL error fails the sync. Pure. */
         fun gamesOf(json: String): List<Game> = pageOf(json).games
 
-        private data class LibraryPage(val games: List<Game>, val nodeCount: Int, val total: Int, val productIds: List<String>)
+        private data class LibraryPage(val games: List<Game>, val total: Int, val productIds: List<String>)
 
         private fun pageOf(json: String): LibraryPage {
             val root = JSONObject(json)
@@ -355,8 +358,8 @@ class UbisoftStore : StoreLibrary {
             }.distinctBy { it.id }
             val total = owned.optInt("totalCount", -1)
             check(total >= 0) { "Ubisoft did not return the owned games count. Try refreshing again." }
-            val productIds = products.map { it.first }.sorted()
-            return LibraryPage(games, nodes.length(), total, productIds)
+            val productIds = products.map { it.first }
+            return LibraryPage(games, total, productIds)
         }
 
         fun encode(games: List<Game>): String =
