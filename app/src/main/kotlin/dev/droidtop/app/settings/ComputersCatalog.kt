@@ -381,14 +381,14 @@ object ComputersCatalog {
                     NestedScreenItem(
                         id = "computer_games",
                         title = "Games on ${computer.name}",
-                        subtitle = if (games.isEmpty()) "Sync the library to see them" else "What its last sync said it has installed",
+                        subtitle = if (games.isEmpty()) "No games in the latest library data" else "Games reported by the last library sync",
                         inline = gamesScreen(computer, games),
                         valueLabel = { games.size.toString() },
                     ),
                     NestedScreenItem(
                         id = "computer_apps",
                         title = "Apps on ${computer.name}",
-                        subtitle = if (apps.isEmpty()) "Sync the library to see them" else "Everything else its last sync said it has installed",
+                        subtitle = if (apps.isEmpty()) "No apps in the latest library data" else "Apps reported by the last library sync",
                         inline = gamesScreen(computer, apps, apps = true),
                         valueLabel = { apps.size.toString() },
                     ),
@@ -434,7 +434,13 @@ object ComputersCatalog {
                 CatalogGroup(
                     id = "computer_games_list",
                     title = null,
-                    items = games.map { game ->
+                    items = if (games.isEmpty()) listOf(
+                        ActionItem(
+                            id = "computer_library_empty",
+                            title = if (apps) "No apps to show" else "No games to show",
+                            subtitle = "To check for changes, go back and choose Sync the library now.",
+                        ),
+                    ) else games.map { game ->
                         ActionItem(
                             id = "computer_game_${game.key}",
                             title = game.title,
