@@ -1,7 +1,12 @@
 package dev.droidtop.shell.gamepad
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -107,6 +112,24 @@ internal fun EntryDetailScreen(
     // An app's update while it runs: its line on the Update row; the facts are read again once it ends.
     var appUpdateStatus by remember(entry.id) { mutableStateOf<String?>(null) }
     var appFactsToken by remember(entry.id) { mutableIntStateOf(0) }
+    if (isApp) {
+        DisposableEffect(context, entry.id) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.data?.schemeSpecificPart == entry.id) appFactsToken++
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            context.registerReceiver(receiver, filter)
+            onDispose { context.unregisterReceiver(receiver) }
+        }
+    }
     // The star shows the press at once; the list learns it through [onEntryChanged].
     var favourite by remember(entry.id, entry.favorite) { mutableStateOf(entry.favorite) }
     val shown = if (favourite == entry.favorite) entry else entry.copy(favorite = favourite)
