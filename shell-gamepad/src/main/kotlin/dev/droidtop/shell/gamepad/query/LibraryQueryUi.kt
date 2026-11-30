@@ -533,6 +533,7 @@ internal fun LibrarySearchDialog(
     // search panel is not drawn under it, because two translucent windows put text on text (mytop-project/tracker#542).
     // What was typed and where the cursor was stay in this composition and are there when the page closes.
     var activeCatalog by remember { mutableStateOf<CatalogScreen?>(null) }
+    var activeCatalogFocusId by remember { mutableStateOf<String?>(null) }
     // A facet's small screen (a source's search options) opens as a popup over the panel, which stays on screen
     // (mytop-project/tracker#939).
     var activePopup by remember { mutableStateOf<CatalogScreen?>(null) }
@@ -804,7 +805,10 @@ internal fun LibrarySearchDialog(
             if (settingsHits.isNotEmpty()) {
                 add(SearchLine.Header("Settings"))
                 settingsHits.forEach { hit ->
-                    add(SearchLine.Entry("setting:${hit.resultKey}", hit.itemTitle, subtitle = hit.screenTitle) { activeCatalog = hit.target })
+                    add(SearchLine.Entry("setting:${hit.resultKey}", hit.itemTitle, subtitle = hit.screenTitle) {
+                        activeCatalogFocusId = hit.itemId
+                        activeCatalog = hit.target
+                    })
                 }
             }
             // The live sources, on a press (owner, 2026-11-12, mytop-project/tracker#937): what is above is the library and
@@ -1166,10 +1170,11 @@ internal fun LibrarySearchDialog(
     activeCatalog?.let { screen ->
         val close: () -> Unit = {
             activeCatalog = null
+            activeCatalogFocusId = null
             searchTick += 1
         }
         // The one sheet with the ground painted (CatalogSheet): a bare Dialog let the screen behind show through (rig, 0.2.0-dev.2070).
-        dev.droidtop.shell.gamepad.CatalogSheet(root = screen, onExit = close)
+        dev.droidtop.shell.gamepad.CatalogSheet(root = screen, initialFocusId = activeCatalogFocusId, onExit = close)
     }
 }
 

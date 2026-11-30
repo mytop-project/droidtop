@@ -200,6 +200,7 @@ fun CatalogNavigator(
     refreshKey: Any? = null,
     // The places the left menu already has (Settings only): a screen opened here leaves out its links to them.
     placeScreenIds: Set<String> = emptySet(),
+    initialFocusId: String? = null,
 ) {
     val context = LocalContext.current
     var version by remember { mutableStateOf(0) }
@@ -269,7 +270,7 @@ fun CatalogNavigator(
     // freshly pushed screen's groups() finish loading for one that isn't
     // (rig, dq-settingsui-02: a picked result landed on the right screen
     // with focus back at "Search settings" instead of on the row found).
-    var pendingFocusId by remember { mutableStateOf<String?>(null) }
+    var pendingFocusId by remember(root, initialFocusId) { mutableStateOf(initialFocusId) }
     // The category column (docs/SPEC.md "Settings layout"): which category
     // the pane shows, whether the pad is in the column or the pane, and
     // whether the column's cursor is on its search entry. Saveable for the

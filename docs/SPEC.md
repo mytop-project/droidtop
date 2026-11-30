@@ -30362,3 +30362,5 @@ Promote a selected set of commits and their dependencies to `unstable` when they
 Every push to a release branch builds its resulting tip, even if it only changes documentation. Push separately if each commit in a batch needs an individual build. Publishing follows the branch that built the APK. A stale build cannot replace the rolling Testing or Stable release after a newer promotion.
 
 Settings search identifies each result by its screen and row ID. When more than one route opens the same result, search keeps the first route.
+
+A settings match opened from library search selects the matching row when its page loads, opening its Advanced group if needed.
