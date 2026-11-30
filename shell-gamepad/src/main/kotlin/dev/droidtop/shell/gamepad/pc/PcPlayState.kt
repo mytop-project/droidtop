@@ -417,9 +417,10 @@ internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry,
 internal fun continueStoreDownload(context: Context, entry: LibraryEntry, stage: StoreStage, onOpenDownloads: () -> Unit): String? {
     val store = entry.ownStore() ?: return NO_STORE_LINE
     store.installUnavailableReason?.let { return it }
-    val shownJob = StoreInstallJob.live.value[entry.downloadKey() ?: entry.id] ?: return null
-    val job = PluginJobsCenter.find(shownJob.jobId) ?: return null
-    if (storeStageOf(entry, job) != stage) return null
+    val shownJob = StoreInstallJob.live.value[entry.downloadKey() ?: entry.id]
+        ?: return "This download is no longer available."
+    val job = PluginJobsCenter.find(shownJob.jobId) ?: return "This download is no longer available."
+    if (storeStageOf(entry, job) != stage) return "The download status changed. Try the action shown now."
     when {
         stage == StoreStage.PAUSED || stage == StoreStage.WAITING -> if (PluginJobsCenter.resume(job.jobId)) return null
         stage == StoreStage.FAILED -> return if (PluginJobsCenter.retry(context, job.jobId) != null) null else "This download can no longer be tried again"
