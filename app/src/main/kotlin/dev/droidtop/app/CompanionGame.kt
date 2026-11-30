@@ -233,10 +233,18 @@ private fun CompanionEmulatorChoice(entry: LibraryEntry) {
     }
     var choice by remember(entry.id) { mutableStateOf<String?>(null) }
     var choiceLoaded by remember(entry.id) { mutableStateOf(false) }
-    LaunchedEffect(entry.id, library) {
+    var choiceReadFailed by remember(entry.id) { mutableStateOf(false) }
+    var choiceReadAttempt by remember(entry.id) { mutableStateOf(0) }
+    LaunchedEffect(entry.id, library, choiceReadAttempt) {
         val lib = library ?: return@LaunchedEffect
-        choice = lib.getMetadataForEditing(entry)?.altEmulator
-        choiceLoaded = true
+        try {
+            choice = lib.getMetadataForEditing(entry)?.altEmulator
+            choiceLoaded = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            choiceReadFailed = true
+        }
     }
     var open by remember(entry.id) { mutableStateOf(false) }
     var savingChoice by remember(entry.id) { mutableStateOf(false) }
@@ -244,11 +252,19 @@ private fun CompanionEmulatorChoice(entry: LibraryEntry) {
     val loaded = emulators ?: return
     if (!GameEmulatorChoice.offered(loaded)) return
     val value = when {
+        choiceReadFailed -> "Couldn’t load the emulator choice. Tap to retry."
         !choiceLoaded -> "Loading emulator choice…"
         savingChoice -> "Saving emulator choice…"
         else -> GameEmulatorChoice.summary(loaded, choice)
     }
-    GameActionRow("Emulator", value = value) { if (choiceLoaded && !savingChoice) open = !open }
+    GameActionRow("Emulator", value = value) {
+        if (choiceReadFailed) {
+            choiceReadFailed = false
+            choiceReadAttempt++
+        } else if (choiceLoaded && !savingChoice) {
+            open = !open
+        }
+    }
     saveError?.let { CompanionNote(it) }
     if (!open) return
     val colors = MaterialTheme.colorScheme

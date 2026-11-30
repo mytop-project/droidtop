@@ -116,10 +116,18 @@ internal fun RunningGameSheet(
     val emulators = rememberSystemEmulators(entry)
     var emulatorChoice by remember(entry.id) { mutableStateOf<String?>(null) }
     var emulatorChoiceLoaded by remember(entry.id) { mutableStateOf(false) }
+    var emulatorReadFailed by remember(entry.id) { mutableStateOf(false) }
+    var emulatorReadAttempt by remember(entry.id) { mutableStateOf(0) }
     var savingEmulator by remember(entry.id) { mutableStateOf(false) }
-    LaunchedEffect(entry.id) {
-        emulatorChoice = library.getMetadataForEditing(entry)?.altEmulator
-        emulatorChoiceLoaded = true
+    LaunchedEffect(entry.id, library, emulatorReadAttempt) {
+        try {
+            emulatorChoice = library.getMetadataForEditing(entry)?.altEmulator
+            emulatorChoiceLoaded = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emulatorReadFailed = true
+        }
     }
     // Controller mouse mode, Controls and Report a problem (docs/SPEC.md 5b, 7e2): only for a game in droidtop's own
     // screen that offers them.
@@ -182,11 +190,17 @@ internal fun RunningGameSheet(
                 ActionRow(
                     "Emulator",
                     when {
+                        emulatorReadFailed -> "Couldn’t load the emulator choice. Select to retry."
                         !emulatorChoiceLoaded -> "Loading emulator choice…"
                         savingEmulator -> "Saving emulator choice…"
                         else -> GameEmulatorChoice.summary(emulators, emulatorChoice)
                     },
                 ) {
+                    if (emulatorReadFailed) {
+                        emulatorReadFailed = false
+                        emulatorReadAttempt++
+                        return@ActionRow
+                    }
                     if (!emulatorChoiceLoaded || savingEmulator) return@ActionRow
                     val next = GameEmulatorChoice.next(emulators, emulatorChoice)
                     savingEmulator = true
