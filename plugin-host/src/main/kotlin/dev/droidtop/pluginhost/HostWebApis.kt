@@ -138,8 +138,16 @@ internal object HostWebApis {
                     env.vault()?.let { SiteChecks.keep(it, record.manifest.id, hidden.result.session) }
                     return@HostOp JSONObject().put("captured", false).put("expired", true)
                 }
-                hidden?.takeIf { it.end == HiddenWebSession.End.PERSON }?.let { env.vault()?.let { v -> SiteChecks.keep(v, record.manifest.id, it.result.session) } }
-                val result = hidden?.takeIf { it.end != HiddenWebSession.End.PERSON }?.result ?: show(env, record, request)
+                val result = when {
+                    hidden == null -> show(env, record, request)
+                    hidden.end == HiddenWebSession.End.PERSON -> {
+                        val session = hidden.result.session
+                        env.vault()?.let { SiteChecks.keep(it, record.manifest.id, session) }
+                        session?.takeIf { it.cookies.isNotEmpty() }?.let { keepAfterView(env, record, it) }
+                        show(env, record, request.copy(session = session ?: request.session))
+                    }
+                    else -> hidden.result
+                }
                 // A browser check passed in the view clears droidtop's requests to that site too (mytop-project/tracker#600).
                 env.vault()?.let { SiteChecks.keep(it, record.manifest.id, result.session) }
                 // The site may have renewed the session while the person was there: the plugin's own sites are kept for

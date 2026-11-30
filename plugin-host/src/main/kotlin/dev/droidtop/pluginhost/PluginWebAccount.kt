@@ -221,8 +221,14 @@ object PluginWebAccount {
             return openForDownloads(context, record, fresh, max, null, onHandoffStopped, visited)
         }
         // What the hidden view cleared on the way is kept before the person's view opens with it.
-        if (hidden?.end == HiddenWebSession.End.PERSON) keepAfter(context, record, vault, stored, borrowed, hidden.result)
-        val result = if (hidden == null || hidden.end == HiddenWebSession.End.PERSON) showKept(context, record, request) else hidden.result
+        val result = when {
+            hidden == null -> showKept(context, record, request)
+            hidden.end == HiddenWebSession.End.PERSON -> {
+                keepAfter(context, record, vault, stored, borrowed, hidden.result)
+                showKept(context, record, request.copy(session = hidden.result.session ?: request.session))
+            }
+            else -> hidden.result
+        }
         keepAfter(context, record, vault, stored, borrowed, result)
         // The page led to a host droidtop serves (a masked link the person unmasked, mytop-project/tracker#650): that link
         // goes through the resolvers above, and opens its own page only if none serves it.
