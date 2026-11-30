@@ -92,6 +92,7 @@ class SlabView(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        cancelTouch()
         relayout(h)
     }
 
@@ -334,16 +335,19 @@ class SlabView(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (!hasWindowFocus && touchPointerId != null) {
-            suppressFinalTap = true
-            touchPointerId = null
-            holding?.let(::letGo)
-        }
+        if (!hasWindowFocus) cancelTouch()
+    }
+
+    private fun cancelTouch() {
+        if (touchPointerId == null) return
+        suppressFinalTap = true
+        touchPointerId = null
+        holding?.let(::letGo)
     }
 
     override fun onDetachedFromWindow() {
         // A key never stays down in the destination because the view went away under the finger.
-        holding?.let(::letGo)
+        cancelTouch()
         super.onDetachedFromWindow()
     }
 
