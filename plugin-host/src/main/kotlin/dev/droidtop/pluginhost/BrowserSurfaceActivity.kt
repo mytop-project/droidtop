@@ -291,6 +291,10 @@ class BrowserSurfaceActivity : Activity() {
                 val runtime = binding?.runtime?.asBinder()
                 val offerPage = pageGeneration
                 val offerSequence = ++downloadOfferSequence
+                if (!isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null) {
+                    downloadStatus.setText(R.string.browser_download_offer_pending)
+                    downloadStatus.visibility = View.VISIBLE
+                }
                 val accepted = try {
                     !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
                         withContext(Dispatchers.IO) {
