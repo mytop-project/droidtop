@@ -83,6 +83,17 @@ object EaAuth {
         load(context)?.userId?.takeIf { it.isNotBlank() }?.let { LibraryOwner(it, generation.get()) }
     }
 
+    internal fun readLibrary(context: Context): String? = synchronized(refreshLock) {
+        if (load(context) == null) return@synchronized null
+        val file = libraryFile(context.applicationContext)
+        try {
+            file.readText()
+        } catch (failure: java.io.FileNotFoundException) {
+            if (file.exists()) throw failure
+            null
+        }
+    }
+
     internal fun saveLibrary(context: Context, owner: LibraryOwner, save: () -> Unit) = synchronized(refreshLock) {
         check(generation.get() == owner.generation && load(context)?.userId == owner.userId) {
             "The EA account changed during refresh. Refresh the current account again."

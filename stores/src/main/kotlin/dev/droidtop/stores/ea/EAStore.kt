@@ -155,16 +155,8 @@ class EAStore : StoreLibrary {
         }
     }
 
-    private fun readLibrary(context: Context): List<Game> {
-        if (EaAuth.load(context) == null) return emptyList()
-        val file = libraryFile(context)
-        return try {
-            decode(file.readText())
-        } catch (failure: java.io.FileNotFoundException) {
-            if (file.exists()) throw failure
-            emptyList()
-        }
-    }
+    private fun readLibrary(context: Context): List<Game> =
+        EaAuth.readLibrary(context)?.let(::decode).orEmpty()
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
         EaInstalls.read(context).firstOrNull { it.id == gameId }?.let { completedFolder(context, it)?.absolutePath }

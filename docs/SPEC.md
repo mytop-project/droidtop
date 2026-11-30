@@ -30420,3 +30420,5 @@ The embedded browser shows a connection status until the provider view attaches.
 EA install completion and recovery verify that the progress marker belongs to the game before clearing it. A mismatched marker leaves the directory excluded from scanning. Before replacing files, an EA resume or update creates its own marker or verifies the existing one belongs to the game.
 
 EA uses offer metadata only for the game offer requested by the installer. The downloaded manifest remains the fallback when the response does not include a matching offer.
+
+EA snapshots the cached catalog while holding the same lock that changes the account and writes the catalog. Installed files remain tracked independently.
