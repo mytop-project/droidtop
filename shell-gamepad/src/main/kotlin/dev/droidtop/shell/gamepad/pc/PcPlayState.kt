@@ -35,6 +35,7 @@ import dev.droidtop.library.stores.StoreInstallJob
 import dev.droidtop.library.stores.StoreWeb
 import dev.droidtop.library.stores.StoreLibraries
 import dev.droidtop.library.stores.StoreLibrary
+import dev.droidtop.runtime.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -426,8 +427,14 @@ internal suspend fun continueStoreDownload(context: Context, entry: LibraryEntry
     when {
         stage == StoreStage.PAUSED || stage == StoreStage.WAITING -> if (PluginJobsCenter.resume(job.jobId)) return null
         stage == StoreStage.FAILED -> {
-            val started = withContext(Dispatchers.IO) { PluginJobsCenter.retry(context, job.jobId) }
-            return if (started != null) null else "This download can no longer be tried again"
+            val result = withContext(Dispatchers.IO) {
+                runCatchingCancellable { PluginJobsCenter.retry(context, job.jobId) }
+            }
+            result.exceptionOrNull()?.let { error ->
+                android.util.Log.w("droidtop.jobs", "Store download retry failed", error)
+                return "Could not restart this download. Try again from Downloads."
+            }
+            return if (result.getOrNull() != null) null else "This download can no longer be tried again"
         }
         stage == StoreStage.DOWNLOADING && job.canPauseFromGamePage() -> if (PluginJobsCenter.pause(job.jobId)) return null
     }

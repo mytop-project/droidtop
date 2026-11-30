@@ -566,7 +566,7 @@ internal fun PcGamePage(
 
     // The primary action, from its button and from X.
     fun pressPrimary() {
-        if (alternateLaunchRunning) return
+        if (setupRunning || alternateLaunchRunning) return
         val step = runnerSetupStep(play, entry, runner)
         if (step != null) {
             // Runs here, not through the launch: a step that cannot finish says why on the button's line (Desktop mode
