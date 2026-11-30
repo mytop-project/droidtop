@@ -204,7 +204,12 @@ class EAStore : StoreLibrary {
                 if (e.status != 401) throw e
                 token = EaAuth.refreshNow(context, token) ?: error("Sign in to EA again")
                 checkAccount()
-                request(token)
+                try {
+                    request(token)
+                } catch (retryFailure: EaApiException) {
+                    if (retryFailure.status != 401) throw retryFailure
+                    throw IllegalStateException("EA rejected the refreshed session. Sign in to EA again.", retryFailure)
+                }
             }
 
         progress.report(-1f, "Asking EA for the game files")
