@@ -675,7 +675,13 @@ object PluginJobsScreen {
                         id = "plugin_job_${jobId}_${if (entry.paused) "resume" else "pause"}",
                         title = if (entry.hold != null) "Download now" else if (entry.paused) "Resume" else "Pause",
                         subtitle = if (networkHold) "Goes first when connected" else null,
-                        run = { if (entry.paused) PluginJobsCenter.resume(jobId) else PluginJobsCenter.pause(jobId) },
+                        run = { ctx ->
+                            val changed = if (entry.paused) PluginJobsCenter.resume(jobId) else PluginJobsCenter.pause(jobId)
+                            if (!changed) {
+                                val message = if (entry.paused) "Could not resume this job." else "Could not pause this job."
+                                android.widget.Toast.makeText(ctx, message, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
                     ),
                 )
             }
