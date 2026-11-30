@@ -336,20 +336,23 @@ private fun PairScreen(
             is PairState.Paired -> if (s.computer.handheld) PairedHandheld(s.computer, onDone) else PairedChoices(s.computer, onDone)
             is PairState.Failed -> {
                 Text(s.reason, modifier = statusAnnouncement, style = MaterialTheme.typography.bodyLarge)
-                Button(
-                    onClick = {
-                        if (state is PairState.Failed) {
-                            state = PairState.Starting
-                            attempt++
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.pair_computer_get_a_new_code)) }
+                if (AgentNative.available) {
+                    Button(
+                        onClick = {
+                            if (state is PairState.Failed) {
+                                showQr = false
+                                state = PairState.Starting
+                                attempt++
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.pair_computer_get_a_new_code)) }
+                }
             }
         }
         // The other way round, for a computer that cannot reach this device (an emulator, a guest network):
         // `droidtop-agent pair` on the computer shows its address and a code, and this device connects.
-        if (!paired) {
+        if (!paired && AgentNative.available) {
             Text(stringResource(R.string.pair_computer_use_a_code_from_the, other), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (handheld) {
