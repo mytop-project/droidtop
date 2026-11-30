@@ -305,6 +305,7 @@ object ComputersCatalog {
     private fun handheldScreen(id: String) = CatalogScreen(
         id = "handheld_$id",
         title = "Handheld",
+        live = pairingChanges,
         groups = { context ->
             withContext(Dispatchers.IO) {
                 val device = Computers.devices(context).firstOrNull { it.id == id && it.handheld }
@@ -350,6 +351,7 @@ object ComputersCatalog {
         id = "computer_$id",
         title = "Computer",
         groups = { context -> computerGroups(context, id) },
+        live = pairingChanges,
     )
 
     private suspend fun computerGroups(context: Context, id: String): List<CatalogGroup> = withContext(Dispatchers.IO) {
