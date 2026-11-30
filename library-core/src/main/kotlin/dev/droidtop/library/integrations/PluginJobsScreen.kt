@@ -728,7 +728,11 @@ object PluginJobsScreen {
                 ActionItem(
                     id = "plugin_job_${jobId}_retry",
                     title = "Retry",
-                    run = { ctx -> PluginJobsCenter.retry(ctx, jobId) },
+                    run = { ctx ->
+                        if (PluginJobsCenter.retry(ctx, jobId) == null) {
+                            android.widget.Toast.makeText(ctx, "Could not retry this job.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 ),
             )
         }
