@@ -391,6 +391,14 @@ internal fun EntryDetailScreen(
                                     } else {
                                         Notices.flash("Couldn’t save the emulator choice. Try again.", tone = NoticeTone.Caution, context = context)
                                     }
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    Notices.flash(
+                                        "Couldn’t save the emulator choice. ${userFacingErrorMessage(failure)}",
+                                        tone = NoticeTone.Caution,
+                                        context = context,
+                                    )
                                 } finally {
                                     savingEmulator = false
                                 }
