@@ -8,6 +8,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.Links
@@ -314,28 +316,13 @@ private fun PdfGuide(
     onClose: (GuidePosition) -> Unit,
     say: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     val document = remember(guide.id) { GuidePdf(guide.path) }
     DisposableEffect(document) { onDispose { document.close() } }
     var page by remember(document) { mutableIntStateOf(document.availablePage(start.page)) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val width = context.resources.displayMetrics.widthPixels
-    // The page drawn, with its number: a place is landed on only once the page asked for is laid out.
-    val rendered by produceState<Pair<Int, Bitmap?>?>(null, page) {
-        val asked = page
-        value = asked to withContext(Dispatchers.IO) { document.render(asked, width) }
-    }
-    val bitmap = rendered?.takeIf { it.first == page }?.second
     // Where on the page to land once it is drawn: the kept place, then a mark gone to.
     var landAt by remember(document) { mutableStateOf<Float?>(if (page == start.page) start.fraction else 0f) }
-    LaunchedEffect(bitmap, landAt) {
-        val fraction = landAt ?: return@LaunchedEffect
-        if (bitmap == null) return@LaunchedEffect
-        withFrameNanos { }
-        scroll.scrollTo((fraction * scroll.maxValue).toInt())
-        landAt = null
-    }
     fun position() = GuidePosition(page, if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f)
     fun turn(to: Int) {
         val pages = document.pageCount
@@ -379,13 +366,29 @@ private fun PdfGuide(
             color = MenuTokens.OnSurface,
             style = MaterialTheme.typography.titleMedium,
         )
-        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
-            val shown = bitmap
-            if (shown != null) {
-                Image(shown.asImageBitmap(), contentDescription = "Page ${page + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
-            } else {
-                val status = if (rendered?.first == page) R.string.guide_unreadable else R.string.guide_opening_page
-                Text(stringResource(status), color = MenuTokens.OnSurfaceMuted)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val width = with(LocalDensity.current) { maxWidth.roundToPx() }
+            // The page drawn, with its number: a place is landed on only once the page asked for is laid out.
+            val rendered by produceState<Pair<Int, Bitmap?>?>(null, page, width) {
+                val asked = page
+                value = asked to withContext(Dispatchers.IO) { document.render(asked, width) }
+            }
+            val bitmap = rendered?.takeIf { it.first == page }?.second
+            LaunchedEffect(bitmap, landAt) {
+                val fraction = landAt ?: return@LaunchedEffect
+                if (bitmap == null) return@LaunchedEffect
+                withFrameNanos { }
+                scroll.scrollTo((fraction * scroll.maxValue).toInt())
+                landAt = null
+            }
+            Box(Modifier.fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
+                val shown = bitmap
+                if (shown != null) {
+                    Image(shown.asImageBitmap(), contentDescription = "Page ${page + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+                } else {
+                    val status = if (rendered?.first == page) R.string.guide_unreadable else R.string.guide_opening_page
+                    Text(stringResource(status), color = MenuTokens.OnSurfaceMuted)
+                }
             }
         }
         HintRow(bindings = PDF_HINTS, background = Color.Transparent)
