@@ -95,7 +95,15 @@ object PairingGuide {
             isEnabled = false
         }
         val close = Button(themed).apply { text = "Close" }
-        val panel = LinearLayout(themed).apply {
+        val panel = object : LinearLayout(themed) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+                    return super.dispatchKeyEvent(event)
+                }
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) hide()
+                return true
+            }
+        }.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = GradientDrawable().apply {
@@ -194,14 +202,6 @@ object PairingGuide {
         pair.setOnClickListener { submit() }
         close.setOnClickListener { hide() }
         code.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_DONE).also { if (it) submit() } }
-        // B or Back closes the guide while it has the focus.
-        panel.isFocusableInTouchMode = false
-        panel.setOnKeyListener { _, keyCode, event ->
-            val back = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B
-            if (back && event.action == KeyEvent.ACTION_UP) hide()
-            back
-        }
-
         // Watches for the code: it takes the focus while one shows and gives it back when the dialog closes.
         val wireless = ElevatedAccessHost.wireless(app)
         watching = dev.droidtop.runtime.util.AppScopes.io.launch {
