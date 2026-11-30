@@ -115,7 +115,7 @@ internal fun PcGamePage(
     var setupLine by remember(entry.id) { mutableStateOf<String?>(null) }
     var setupRunning by remember(entry.id) { mutableStateOf(false) }
     var reloadToken by remember(entry.id) { mutableIntStateOf(0) }
-    val (resolvedPlay, runner) = key(entry.id) { rememberPcPlayState(entry, reloadToken) }
+    val (resolvedPlay, runner, runnerRevision) = key(entry.id) { rememberPcPlayState(entry, reloadToken) }
     var alternateLaunchRunning by remember(entry.id) { mutableStateOf(false) }
     val play = resolvedPlay.withSetupLine(
         if (alternateLaunchRunning) "Waiting for the launch to start…" else setupLine,
@@ -133,8 +133,10 @@ internal fun PcGamePage(
     val scope = rememberCoroutineScope()
     // Every way it can run, for the dropdown beside Play (docs/SPEC.md "How it runs, beside Play", tracker#965): runner
     // checks, the store's files and the paired computers, read off the main thread with the runner itself.
+    val remoteLibrary = dev.droidtop.library.computers.ComputerLibrary
+    val remoteRevision by remoteLibrary.changes.collectAsState()
     val howItRuns by key(entry.id, reloadToken) {
-        produceState<HowItRuns?>(null) {
+        produceState<HowItRuns?>(null, entry, runnerRevision, remoteRevision) {
             value = withContext(Dispatchers.IO) { runCatching { HowItRuns.load(context, entry) }.getOrNull() }
         }
     }
@@ -269,8 +271,6 @@ internal fun PcGamePage(
         }
     }
     // The game's versions on the person's other devices (docs/SPEC.md 7o, "Versions").
-    val remoteLibrary = dev.droidtop.library.computers.ComputerLibrary
-    val remoteRevision by remoteLibrary.changes.collectAsState()
     val remoteKeys = remember(entry) { remoteLibrary.keysOf(entry) }
     val elsewhere by produceState(emptyList<dev.droidtop.library.computers.ComputerLibrary.VersionElsewhere>(), remoteKeys, remoteRevision) {
         value = withContext(Dispatchers.IO) {

@@ -302,6 +302,8 @@ internal object PcPlayRefresh {
     fun bump() = changes.update { it + 1 }
 }
 
+internal data class PcRunnerRevision(val setupRunning: Boolean, val returns: Int, val menuChanges: Int)
+
 /**
  * The focused game's resolved runner and the [PcPlayState] it gives,
  * worked out for ONE entry off the main thread (a folder walk), never per
@@ -309,7 +311,7 @@ internal object PcPlayRefresh {
  * null for a game nothing can run. [reload] changes when something the page did (a setup step) may have changed it.
  */
 @Composable
-internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Pair<PcPlayState, ResolvedRunner?> {
+internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Triple<PcPlayState, ResolvedRunner?, PcRunnerRevision> {
     val context = LocalContext.current
     val downloads by StoreInstallJob.live.collectAsState()
     val download = entry.downloadKey()?.let { downloads[it] }
@@ -331,7 +333,8 @@ internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Pair<PcP
             returns++
         }
     }
-    val resolved by produceState<Triple<Boolean, ResolvedRunner?, String?>>(Triple(false, null, null), entry.id, setupRunning, returns, reload, menuChanges) {
+    val revision = PcRunnerRevision(setupRunning, returns, menuChanges)
+    val resolved by produceState<Triple<Boolean, ResolvedRunner?, String?>>(Triple(false, null, null), entry.id, reload, revision) {
         // Keep the last answer on screen while it is re-asked after a setup, so the button does not flash.
         if (!value.first) value = Triple(false, null, null)
         // A game whose folder is gone has no runner to work out, and a lookup that threw left this at "..." for ever:
@@ -358,7 +361,7 @@ internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Pair<PcP
     } else {
         playStateWithoutRunner(entry, download) ?: PcPlayStateLoading
     }
-    return state to runner
+    return Triple(state, runner, revision)
 }
 
 /** The store this game is from (docs/SPEC.md 7g, "Stores"); null for a folder game. */
