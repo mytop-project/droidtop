@@ -201,7 +201,9 @@ internal fun GamePageFrame(
     val listState = rememberLazyListState()
     val tabState = rememberLazyListState()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requestFocusWhenAttached(focus, focusLabel) }
+    LaunchedEffect(typingRow == null) {
+        if (typingRow == null) requestFocusWhenAttached(focus, focusLabel)
+    }
     LaunchedEffect(tab) { tabState.keepInView(tab) }
     val cursorMoved by rememberUpdatedState(onCursorMoved)
     LaunchedEffect(zone, row, tab) { cursorMoved() }
