@@ -5336,6 +5336,8 @@ Nothing else is installed. Android 11 and later; earlier, the row is not drawn.
   device with pairing code" and replies to the notification with the six digits, so Settings stays in front and
   the code stays shown; Shizuku does the same. droidtop finds the pairing service on the device itself
   (`_adb-tls-pairing._tcp`, NsdManager), pairs on its own thread, and says in the same notification how it went.
+  The reply notification is posted after Developer options opens. If the app or its Wireless debugging channel
+  has notifications turned off, the pairing entry point tells the person to enable them.
   **The pairing guide** (`PairingGuide`, DroidDeck's floating Settings guide, mytop-project/tracker#363): a pad cannot
   reach the notification shade, so when droidtop may draw over other apps a small window floats over Settings with
   the three steps and a code field. It takes no focus while the person moves through Settings, so the pad drives
