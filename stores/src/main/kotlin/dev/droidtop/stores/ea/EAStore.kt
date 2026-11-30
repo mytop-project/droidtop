@@ -180,15 +180,23 @@ class EAStore : StoreLibrary {
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
         installLock(gameId).withLock {
         ensureActive()
+        val owner = EaAuth.libraryOwner(context) ?: error("Sign in to EA before installing this game")
+        fun checkAccount() {
+            check(EaAuth.libraryOwner(context) == owner) {
+                "The EA account changed during install preparation. Refresh the current library and try again."
+            }
+        }
         val game = readLibrary(context).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
         check(game.offerId.isNotBlank()) { "Refresh the EA library once before installing this game" }
         var token = EaAuth.accessToken(context) ?: error("Sign in to EA before installing this game")
         fun <T> requestForInstall(request: (String) -> T): T =
             try {
+                checkAccount()
                 request(token)
             } catch (e: EaApiException) {
                 if (e.status != 401) throw e
                 token = EaAuth.refreshNow(context, token) ?: error("Sign in to EA again")
+                checkAccount()
                 request(token)
             }
 
@@ -197,6 +205,7 @@ class EAStore : StoreLibrary {
         ensureActive()
         val url = requestForInstall { EaApi.downloadUrl(it, game.offerId) }
         ensureActive()
+        checkAccount()
         val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
         val row = if (existing != null) {
             EaInstalls.ownedFolder(existing)
