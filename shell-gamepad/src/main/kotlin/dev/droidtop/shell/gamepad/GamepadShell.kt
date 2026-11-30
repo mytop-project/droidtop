@@ -384,11 +384,15 @@ internal fun GamepadShellBody(
     // reason the claim above is: two themed screens cross over during the
     // shell's own crossfade.
     var helpRowSlotReport by remember { mutableStateOf<Pair<String, EsDeHelpRowSlot>?>(null) }
+    // Kiosk/Kid: read once per composition of the shell, and re-read
+    // when the Quick Menu changes it (UiModeRefresh).
+    val uiMode by dev.droidtop.library.settings.UiModeRefresh.mode.collectAsState()
+    LaunchedEffect(Unit) { dev.droidtop.library.settings.UiModeRefresh.load(context) }
     // Derived, not a second piece of state: the stack says WHICH entry is
     // open and the scan says what that entry is. An entry a rescan no
     // longer finds closes its own detail instead of showing a game that
     // is not there any more.
-    val detailEntry = remember(nav.detailId, gameEntries, appEntries, foldedGameEntries) {
+    val detailCandidate = remember(nav.detailId, gameEntries, appEntries, foldedGameEntries) {
         nav.detailId?.let { id ->
             // The folded row first: for a Switch base game it is the row
             // that knows the game's update and DLC; its id is the base
@@ -399,6 +403,13 @@ internal fun GamepadShellBody(
                 ?: appEntries.orEmpty().firstOrNull { it.id == id }
         }
     }
+    val blockedDetail = detailCandidate?.takeIf {
+        uiMode.kidGamesOnly && it.kind != LibraryEntryKind.NATIVE_ANDROID_APP && !it.kidGame
+    }
+    val detailEntry = detailCandidate.takeIf { blockedDetail == null }
+    LaunchedEffect(blockedDetail?.id) {
+        if (blockedDetail != null && nav.detailId == blockedDetail.id) nav.back()
+    }
     val scope = rememberCoroutineScope()
     // What the last launch left to say or fix ([LaunchProblems]).
     val launchProblems = remember { LaunchProblems() }
@@ -407,10 +418,6 @@ internal fun GamepadShellBody(
     // the several seconds a cold emulator start takes, which reads as a
     // hang rather than as work).
     var launching by remember { mutableStateOf<LibraryEntry?>(null) }
-    // Kiosk/Kid: read once per composition of the shell, and re-read
-    // when the Quick Menu changes it (UiModeRefresh).
-    val uiMode by dev.droidtop.library.settings.UiModeRefresh.mode.collectAsState()
-    LaunchedEffect(Unit) { dev.droidtop.library.settings.UiModeRefresh.load(context) }
     // Idle tracking for the screensaver: every key press the shell sees
     // bumps this, and the timer below restarts from it. A launch counts
     // as activity too (the shell is not idle, it is behind a game).
@@ -1025,7 +1032,7 @@ internal fun GamepadShellBody(
     androidx.activity.compose.BackHandler(enabled = detailEntry != null) { nav.back() }
     // Which screen is on top right now. One expression, read by the
     // Crossfade below as its target and by the help-row claim.
-    val currentScreenKey = nav.detailId ?: "section:${section.name}"
+    val currentScreenKey = nav.detailId?.takeIf { blockedDetail == null } ?: "section:${section.name}"
     // A claim counts only while the screen that made it is the screen on
     // top; anything else -- a plain droidtop screen, a screen whose theme
     // declares no <helpsystem>, a stale claim from a screen that has left
@@ -1366,9 +1373,14 @@ internal fun GamepadShellBody(
                 ) {
                     when {
                         screensaverOn -> {
-                            Screensaver(foldedGameEntries.orEmpty()) {
-                                screensaverOn = false
-                                lastInputMs.value = android.os.SystemClock.elapsedRealtime()
+                            val screensaverGames = remember(foldedGameEntries, uiMode.kidGamesOnly) {
+                                foldedGameEntries.orEmpty().filter { !uiMode.kidGamesOnly || it.kidGame }
+                            }
+                            androidx.compose.runtime.key(uiMode.kidGamesOnly) {
+                                Screensaver(screensaverGames) {
+                                    screensaverOn = false
+                                    lastInputMs.value = android.os.SystemClock.elapsedRealtime()
+                                }
                             }
                             androidx.activity.compose.BackHandler(enabled = true) { screensaverOn = false }
                         }
