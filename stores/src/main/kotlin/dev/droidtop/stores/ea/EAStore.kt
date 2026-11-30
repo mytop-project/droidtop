@@ -150,8 +150,23 @@ class EAStore : StoreLibrary {
     }
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
-        EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete }
-            ?.let { runCatching { EaInstalls.ownedFolder(it).takeIf(File::isDirectory)?.absolutePath }.getOrNull() }
+        val row = EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete } ?: return@withContext null
+        runCatching {
+            val folder = EaInstalls.ownedFolder(row).takeIf(File::isDirectory) ?: return@runCatching null
+            val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
+            if (marker.exists()) {
+                val lock = installLock(gameId)
+                if (!lock.tryLock()) return@runCatching null
+                try {
+                    // A retry may have changed the row while we were resolving the folder.
+                    if (EaInstalls.read(context).firstOrNull { it.id == gameId } != row) return@runCatching null
+                    if (marker.exists() && (marker.readText() != gameId || !marker.delete())) return@runCatching null
+                } finally {
+                    lock.unlock()
+                }
+            }
+            folder.absolutePath
+        }.getOrNull()
     }
 
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {

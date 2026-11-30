@@ -17411,8 +17411,10 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
   `ea/installs.json` records installed files independently of the signed-in library: sign-out keeps them, and a sync
   that no longer owns them shows them as not owned. A new install gets its own directory and proof file; resumed
   writes and removal require the recorded game id, proof and containment as a direct child of the recorded store
-  root. Cancelling an update never discards the previously installed game. A build is not complete until the engine
-  succeeds and the in-progress marker is cleared. Its bounded installer XML supplies the executable, arguments,
+  root. Cancelling an update never discards the previously installed game. The completed record is saved after the
+  engine succeeds and before the scan marker is removed. Installed-path lookup can clear a leftover marker for a
+  completed build when the install is idle and both the folder proof and marker match the game id.
+  Its bounded installer XML supplies the executable, arguments,
   version, content ids, registry paths and touchup command; parent paths, escaping symlinks and XML declarations
   cannot escape the game's folder. EA activation, the local LSX service and Wine touchup/registry preparation are
   the following launch batch, not evidence supplied by a successful download.
