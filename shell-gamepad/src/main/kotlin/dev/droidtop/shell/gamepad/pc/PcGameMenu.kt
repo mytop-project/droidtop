@@ -598,7 +598,7 @@ private fun PcGameMenuSheet(
             externalId = viewing.second,
             gameName = gameName,
             newest = entry,
-            scope = scope,
+            downloadScope = scope,
             say = { line -> status = line },
             onRelink = {
                 viewingRecord = null

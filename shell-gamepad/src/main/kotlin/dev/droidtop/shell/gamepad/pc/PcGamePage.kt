@@ -811,7 +811,7 @@ internal fun PcGamePage(
             externalId = viewing.second,
             gameName = links?.gameName ?: entry.title,
             newest = entry,
-            scope = scope,
+            downloadScope = scope,
             say = { updateStatus = it },
             onRelink = {
                 viewingRecord = null

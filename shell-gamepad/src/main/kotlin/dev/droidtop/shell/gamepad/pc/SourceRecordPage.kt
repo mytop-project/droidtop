@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -299,7 +300,7 @@ internal fun SourceRecordPage(
     externalId: String,
     gameName: String,
     newest: LibraryEntry,
-    scope: CoroutineScope,
+    downloadScope: CoroutineScope,
     say: (String) -> Unit,
     onRelink: () -> Unit,
     onOpen: (String) -> Unit,
@@ -307,6 +308,7 @@ internal fun SourceRecordPage(
     startTab: RecordTab = RecordTab.OVERVIEW,
     installedVersion: String? = null,
 ) {
+    val pageScope = rememberCoroutineScope()
     // droidtop's saved copy first, so the page shows at once, then the source's answer (mytop-project/tracker#599).
     // Asked again after a sign-in, which gives the source's download links.
     var asked by remember(source.key, externalId) { mutableIntStateOf(0) }
@@ -405,7 +407,7 @@ internal fun SourceRecordPage(
                 val current = record ?: return
                 onClose()
                 say("Opening ${source.label}'s page: start the download there")
-                scope.launch { say(library.openUpdateThread(source.key, current.externalId, current.version, gameName, newest, say)) }
+                downloadScope.launch { say(library.openUpdateThread(source.key, current.externalId, current.version, gameName, newest, say)) }
             }
             RecordAction.Relink -> onRelink()
             RecordAction.Retry -> if (!retrying) {
@@ -416,7 +418,7 @@ internal fun SourceRecordPage(
             RecordAction.SignIn, RecordAction.PassCheck -> {
                 if (openingAccountBrowser) return
                 openingAccountBrowser = true
-                scope.launch {
+                pageScope.launch {
                     try {
                         val completed = if (action == RecordAction.SignIn) library.signInToSource(source.key)
                         else library.passSourceCheck(source.key)
@@ -437,7 +439,7 @@ internal fun SourceRecordPage(
                 armed = null
                 val current = record ?: return
                 runningControls = runningControls + control.id
-                scope.launch {
+                pageScope.launch {
                     try {
                         library.runSourceControl(source.key, current.externalId, control, pressedState(control))
                             .takeIf { it.isNotBlank() }?.let(say)
@@ -458,7 +460,7 @@ internal fun SourceRecordPage(
                 onClose()
                 say("Getting ${current.version?.let { "v" + it.removePrefix("v") } ?: "the new version"}...")
                 val order = HostOrder.get(context)
-                scope.launch { say(getBest(library, source, current, gameName, newest, order, say)) }
+                downloadScope.launch { say(getBest(library, source, current, gameName, newest, order, say)) }
             }
             // A build's hosts to choose from, Try in order first (mytop-project/tracker#859); a second A takes it.
             is RecordAction.Group -> {
@@ -477,7 +479,7 @@ internal fun SourceRecordPage(
                 say("Getting ${version?.let { "v" + it.removePrefix("v") } ?: "the new version"} from ${action.download.host}...")
                 val picked = action.download
                 val current = record ?: return
-                scope.launch { say(getDownload(library, source, current, picked, gameName, newest, say)) }
+                downloadScope.launch { say(getDownload(library, source, current, picked, gameName, newest, say)) }
             }
         }
     }
@@ -506,10 +508,10 @@ internal fun SourceRecordPage(
                     if (choice.inOrder) {
                         say("Getting $version (${group.downloads.first().section})...")
                         val order = HostOrder.get(context)
-                        scope.launch { say(getGroup(library, source, current, choice.downloads, gameName, newest, order, say)) }
+                        downloadScope.launch { say(getGroup(library, source, current, choice.downloads, gameName, newest, order, say)) }
                     } else {
                         say("Getting $version from ${choice.title}...")
-                        scope.launch { say(getDownload(library, source, current, choice.downloads.single(), gameName, newest, say)) }
+                        downloadScope.launch { say(getDownload(library, source, current, choice.downloads.single(), gameName, newest, say)) }
                     }
                 },
                 onDismiss = { hostsOf = null },
