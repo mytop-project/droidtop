@@ -992,16 +992,19 @@ object PluginJobsCenter {
         return true
     }
 
-    /** Takes every finished job off the list (Clear finished), each logged first ([logCleared]). */
-    fun clearFinished() {
-        state.value.filter { it.done }.forEach {
+    /** Clears the finished jobs shown at confirmation. Jobs that finish later stay on the list. */
+    fun clearFinished(jobIds: Set<String>) {
+        val finished = state.value.filter { it.done && it.jobId in jobIds }
+        if (finished.isEmpty()) return
+        val ids = finished.mapTo(mutableSetOf()) { it.jobId }
+        finished.forEach {
             logCleared(it)
             clearedIds += it.jobId
+            finishedSpecs.remove(it.jobId)
+            retryHandlers.remove(it.jobId)
+            insteadHandlers.remove(it.jobId)
         }
-        state.update { list -> list.filterNot { it.done } }
-        finishedSpecs.clear()
-        retryHandlers.clear()
-        insteadHandlers.clear()
+        state.update { list -> list.filterNot { it.done && it.jobId in ids } }
         persist()
     }
 

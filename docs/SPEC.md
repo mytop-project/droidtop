@@ -7586,7 +7586,7 @@ The one jobs center, and how its jobs are shown on every surface.
   Paused and Finished, each with its count, and Finished starts with "Clear finished" (moved from its foot
   2026-10-31; the owner: "can we put a clear button whenever we have a list of events or tasks that are completed? I
   want to remove all the syncthing spam from the downloads list": under up to 200 kept rows nobody found it). Clear and
-  Clear finished take jobs off the list only; each cleared job's last line goes to droidtop's log (`droidtop.jobs`),
+  Clear finished take jobs off the list only. Clear finished applies to the jobs shown by the current filter; each cleared job's last line goes to droidtop's log (`droidtop.jobs`),
   so what it did is still on record. Every list of finished things gets the same: a clear action at its head, a row
   like any other so pad, touch and pointer all reach it. A running row's bar says how
   far and its line says where it stands or the time left (`JobPace`, below), never a figure that changes with each

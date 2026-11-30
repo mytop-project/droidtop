@@ -333,7 +333,7 @@ object PluginJobsScreen {
                     id = "plugin_jobs_done",
                     title = "Finished (${finished.size})",
                     items = listOf(showItem(kind)) +
-                        (if (finished.isEmpty()) emptyList() else listOf(clearFinishedItem(finished.size))) +
+                        (if (finished.isEmpty()) emptyList() else listOf(clearFinishedItem(finished.mapTo(mutableSetOf()) { it.jobId }))) +
                         finished.map { entry -> jobRow(entry, nowMs) } +
                         olderJobsItem(),
                 )
@@ -343,11 +343,11 @@ object PluginJobsScreen {
 
     private val WAITING = setOf(JobState.HELD, JobState.WAITING_FOR_NETWORK, JobState.WAITING_TO_RETRY)
 
-    private fun clearFinishedItem(count: Int): CatalogItem = ActionItem(
+    private fun clearFinishedItem(jobIds: Set<String>): CatalogItem = ActionItem(
         id = "plugin_jobs_clear_finished",
         title = "Clear finished",
-        confirmTitle = "Clear finished?",
-        run = { PluginJobsCenter.clearFinished() },
+        confirmTitle = if (jobIds.size == 1) "Clear this finished job?" else "Clear these ${jobIds.size} finished jobs?",
+        run = { PluginJobsCenter.clearFinished(jobIds) },
     )
 
     /** The way to the download rules (network, update window, automatic updates), from the place where downloads are seen. */
