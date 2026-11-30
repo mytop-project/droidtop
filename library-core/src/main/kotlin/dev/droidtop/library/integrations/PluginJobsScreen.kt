@@ -217,9 +217,28 @@ object PluginJobsScreen {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val kind = shownKind.value
                 val limit = historyLimit.value
-                val counts = JobHistory.counts(context)
-                val total = if (kind == null) counts.values.sum() else counts[kind] ?: 0
-                val rows = JobHistory.page(context, kind, limit)
+                val (total, rows) = try {
+                    val counts = JobHistory.counts(context)
+                    val total = if (kind == null) counts.values.sum() else counts[kind] ?: 0
+                    total to JobHistory.page(context, kind, limit)
+                } catch (error: android.database.sqlite.SQLiteException) {
+                    android.util.Log.w("droidtop.jobs", "Could not read older jobs", error)
+                    return@withContext listOf(
+                        CatalogGroup(
+                            id = "plugin_jobs_history_list",
+                            title = "Older jobs",
+                            items = listOf(
+                                showItem(kind),
+                                ActionItem(
+                                    id = "plugin_jobs_history_retry",
+                                    title = "Retry",
+                                    subtitle = "Could not read older jobs",
+                                    run = { historyChanges.value++ },
+                                ),
+                            ),
+                        ),
+                    )
+                }
                 val nowMs = System.currentTimeMillis()
                 val items = buildList<CatalogItem> {
                     add(showItem(kind))
