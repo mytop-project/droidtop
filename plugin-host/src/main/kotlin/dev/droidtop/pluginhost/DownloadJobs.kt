@@ -1332,9 +1332,14 @@ object DownloadJobs {
         expectedBytes: Long = 0L,
     ) {
         if (BrowserBodyOffers.REQUIRED in headers || BrowserBodyOffers.TOKEN in headers) {
-            allow?.invoke(url)
+            try {
+                allow?.invoke(url)
+            } catch (failure: Exception) {
+                BrowserBodyOffers.discardUnused(headers)
+                throw failure
+            }
             if (range != null) {
-                BrowserBodyOffers.revoke(headers)
+                BrowserBodyOffers.discardUnused(headers)
                 error("A browser response cannot be resumed by byte range; start the download again")
             }
             BrowserBodyOffers.transfer(headers, destination, maxBytes, numbers, report)

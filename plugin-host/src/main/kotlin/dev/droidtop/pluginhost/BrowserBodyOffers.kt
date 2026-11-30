@@ -77,6 +77,13 @@ internal object BrowserBodyOffers {
     }
 
     fun revoke(headers: Map<String, String>) { headers[TOKEN]?.let(::revoke) }
+
+    fun discardUnused(headers: Map<String, String>) {
+        val id = headers[TOKEN] ?: return
+        val entry = offers[id] ?: return
+        if (entry.claimed.compareAndSet(false, true)) revoke(id)
+    }
+
     private fun revoke(id: String) {
         val entry = offers.remove(id) ?: return
         main.removeCallbacks(entry.expiry)
