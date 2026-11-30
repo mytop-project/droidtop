@@ -873,7 +873,7 @@ private fun PageActionBand(
     fun Modifier.revealAction(action: PageButton): Modifier =
         if (portrait && action == selectedButton) bringIntoViewRequester(actionVisibility) else this
 
-    LaunchedEffect(portrait, selectedButton) {
+    LaunchedEffect(portrait, selectedButton, buttons, play.verb) {
         if (portrait && selectedButton != null) {
             androidx.compose.runtime.withFrameNanos { }
             actionVisibility.bringIntoView()
