@@ -273,7 +273,12 @@ class BrowserSurfaceActivity : Activity() {
                     // The provider needs a rejection even when the local download broker fails.
                     false
                 }
-                try { remote { p.offerResult(token, offerId, accepted) } }
+                try {
+                    remote { p.offerResult(token, offerId, accepted) }
+                    if (!accepted && !isFinishing && !isDestroyed) {
+                        Toast.makeText(applicationContext, R.string.browser_download_offer_rejected, Toast.LENGTH_LONG).show()
+                    }
+                }
                 catch (_: TimeoutCancellationException) { failed() }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { failed() }

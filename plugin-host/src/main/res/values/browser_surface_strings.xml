@@ -6,6 +6,7 @@
     <string name="browser_surface_page_failed">The page could not load.</string>
     <string name="browser_surface_error_recovery">Reopen the page to try again. %1$s</string>
     <string name="browser_page_load_failed">Page could not load. Reopen it to try again.</string>
+    <string name="browser_download_offer_rejected">Droidtop could not accept this download.</string>
     <string name="browser_page_retry">Retry</string>
     <string name="browser_surface_start_failed">The browser view could not open. Reopen the page to try again.</string>
 </resources>
