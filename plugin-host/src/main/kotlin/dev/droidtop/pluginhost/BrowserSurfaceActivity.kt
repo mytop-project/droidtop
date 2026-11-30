@@ -49,6 +49,7 @@ class BrowserSurfaceActivity : Activity() {
     private lateinit var surfaceView: SurfaceView
     private lateinit var location: TextView
     private lateinit var downloadStatus: TextView
+    private var pageGeneration = 0L
     private lateinit var loading: ProgressBar
     private lateinit var back: Button
     /** SurfaceView owns this package; this reference only forwards API 33+ configuration. */
@@ -117,6 +118,7 @@ class BrowserSurfaceActivity : Activity() {
                 when (event.kind) {
                     "navigation" -> {
                         backNavigation?.complete(Unit)
+                        pageGeneration++
                         downloadStatus.visibility = View.GONE
                         val url = event.url?.takeIf { it.isNotBlank() }
                         pageLabel = url?.let {
@@ -275,6 +277,7 @@ class BrowserSurfaceActivity : Activity() {
             scope.launch {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
+                val offerPage = pageGeneration
                 val accepted = try {
                     !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
                         withContext(Dispatchers.IO) {
@@ -288,8 +291,8 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 try {
                     remote { p.offerResult(token, offerId, accepted) }
-                    if (!isFinishing && !isDestroyed) {
-                        downloadStatus.visibility = if (accepted) View.GONE else View.VISIBLE
+                    if (!accepted && offerPage == pageGeneration && !isFinishing && !isDestroyed) {
+                        downloadStatus.visibility = View.VISIBLE
                     }
                 }
                 catch (_: TimeoutCancellationException) { failed() }

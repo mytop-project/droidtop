@@ -30406,3 +30406,5 @@ EA checks that its native download engine is available before making install req
 EA validates an existing install folder before requesting download information. The downloader checks the folder again before it writes.
 
 If EA cannot record a new installation before downloading, it removes its verified markers and attempts to remove the empty reservation. Other files are left alone.
+
+Embedded browser download refusal feedback belongs to the page that initiated the handoff. Later successful handoffs on that page leave the refusal visible. Navigation clears it.
