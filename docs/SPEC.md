@@ -30421,4 +30421,4 @@ EA install completion and recovery verify that the progress marker belongs to th
 
 EA uses offer metadata only for the game offer requested by the installer. The downloaded manifest remains the fallback when the response does not include a matching offer.
 
-EA snapshots the cached catalog while holding the same lock that changes the account and writes the catalog. Installed files remain tracked independently.
+EA snapshots the cached catalog while holding the same lock that changes the account and writes the catalog. Install preparation also requires that snapshot to belong to the account that started the operation. Installed files remain tracked independently.

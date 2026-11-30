@@ -83,8 +83,12 @@ object EaAuth {
         load(context)?.userId?.takeIf { it.isNotBlank() }?.let { LibraryOwner(it, generation.get()) }
     }
 
-    internal fun readLibrary(context: Context): String? = synchronized(refreshLock) {
-        if (load(context) == null) return@synchronized null
+    internal fun readLibrary(context: Context, expected: LibraryOwner? = null): String? = synchronized(refreshLock) {
+        val account = load(context)
+        check(expected == null || (account?.userId == expected.userId && generation.get() == expected.generation)) {
+            "The EA account changed during install preparation. Refresh the current library and try again."
+        }
+        if (account == null) return@synchronized null
         val file = libraryFile(context.applicationContext)
         try {
             file.readText()

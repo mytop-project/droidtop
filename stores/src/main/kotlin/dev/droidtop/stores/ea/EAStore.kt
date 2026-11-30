@@ -155,8 +155,8 @@ class EAStore : StoreLibrary {
         }
     }
 
-    private fun readLibrary(context: Context): List<Game> =
-        EaAuth.readLibrary(context)?.let(::decode).orEmpty()
+    private fun readLibrary(context: Context, expected: EaAuth.LibraryOwner? = null): List<Game> =
+        EaAuth.readLibrary(context, expected)?.let(::decode).orEmpty()
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
         EaInstalls.read(context).firstOrNull { it.id == gameId }?.let { completedFolder(context, it)?.absolutePath }
@@ -202,7 +202,7 @@ class EAStore : StoreLibrary {
                 "The EA account changed during install preparation. Refresh the current library and try again."
             }
         }
-        val game = readLibrary(context).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
+        val game = readLibrary(context, owner).firstOrNull { it.id == gameId } ?: error("EA no longer lists this game. Refresh its library first.")
         check(game.offerId.isNotBlank()) { "Refresh the EA library once before installing this game" }
         val existing = EaInstalls.read(context).firstOrNull { it.id == gameId }
         existing?.let(EaInstalls::ownedFolder)
