@@ -37,7 +37,12 @@ internal object EaInstaller {
         val listener = object : EaNative.InstallListener {
             override fun onStatus(text: String) { progress.report(-1f, text) }
             override fun onCheck(doneBytes: Long, totalBytes: Long, files: Int, filesTotal: Int) {
-                progress.report(-1f, "Checking files ($files/$filesTotal)")
+                val status = if (filesTotal > 0 && files >= 0) {
+                    "Checking files (${files.coerceAtMost(filesTotal)}/$filesTotal)"
+                } else {
+                    "Checking files…"
+                }
+                progress.report(-1f, status)
             }
             override fun onSizes(pendingBytes: Long, totalBytes: Long) {
                 if (totalBytes > 0) measuredSize.set(totalBytes)
