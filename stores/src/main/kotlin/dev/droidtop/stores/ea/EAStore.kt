@@ -203,8 +203,11 @@ class EAStore : StoreLibrary {
                 "locale" to (offer?.locales?.firstOrNull { it == "en_US" } ?: offer?.locales?.firstOrNull() ?: "en_US"),
                 "registry" to registry.toString(), "displayName" to (manifest?.title("en_US") ?: game.title)),
         )
-        check(File(folder, StoreInstallJob.IN_PROGRESS_MARKER).let { !it.exists() || it.delete() }) { "The download finished but its progress marker could not be cleared" }
         EaInstalls.put(context, completed)
+        // Keep the scanner out until the completed install record is durable.
+        check(File(folder, StoreInstallJob.IN_PROGRESS_MARKER).let { !it.exists() || it.delete() }) {
+            "The download finished but its progress marker could not be cleared"
+        }
         progress.report(1f, "Installed ${game.title}")
         "Installed ${game.title}"
         }
