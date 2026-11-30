@@ -2204,7 +2204,7 @@ private fun SettingsSearchOverlay(
                     contentPadding = MenuListContentPadding,
                     verticalArrangement = Arrangement.spacedBy(MenuTokens.RowSpacing),
                 ) {
-                    itemsIndexed(results, key = { _, result -> result.itemId }) { index, result ->
+                    itemsIndexed(results, key = { _, result -> result.resultKey }) { index, result ->
                         MenuRow(
                             title = result.itemTitle,
                             subtitle = result.screenTitle,

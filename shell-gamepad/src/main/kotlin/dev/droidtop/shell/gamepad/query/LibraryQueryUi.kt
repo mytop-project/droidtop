@@ -804,7 +804,7 @@ internal fun LibrarySearchDialog(
             if (settingsHits.isNotEmpty()) {
                 add(SearchLine.Header("Settings"))
                 settingsHits.forEach { hit ->
-                    add(SearchLine.Entry("setting:${hit.itemId}", hit.itemTitle, subtitle = hit.screenTitle) { activeCatalog = hit.target })
+                    add(SearchLine.Entry("setting:${hit.resultKey}", hit.itemTitle, subtitle = hit.screenTitle) { activeCatalog = hit.target })
                 }
             }
             // The live sources, on a press (owner, 2026-11-12, mytop-project/tracker#937): what is above is the library and

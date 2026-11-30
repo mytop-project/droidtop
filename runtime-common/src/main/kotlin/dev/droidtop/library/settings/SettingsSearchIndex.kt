@@ -19,7 +19,9 @@ data class SettingsSearchResult(
      */
     val trail: List<Pair<String, CatalogScreen>> = emptyList(),
     val aliases: List<String> = emptyList(),
-)
+) {
+    val resultKey: String get() = "${target.id.length}:${target.id}$itemId"
+}
 
 /**
  * A flat, in-memory search over the settings tree reachable from one root
@@ -102,11 +104,8 @@ object SettingsSearchIndex {
         }
         val results = indexScreen(root, 0, emptyList())
         android.util.Log.i(LOG_TAG, "index built: ${results.size} rows in ${android.os.SystemClock.elapsedRealtime() - started} ms")
-        // A screen reachable along two paths (the Plugins row sits under
-        // Accounts and sources, which more than one parent opens) would be
-        // indexed twice; the results list keys rows by item id, so a
-        // duplicate id crashed it. The first path found wins.
-        return results.distinctBy { it.itemId }
+        // The same destination reached twice keeps its first trail. Different screens can reuse a row ID.
+        return results.distinctBy { it.resultKey }
     }
 
     /**
