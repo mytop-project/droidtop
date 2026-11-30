@@ -147,7 +147,11 @@ internal object BrowserBodyOffers {
                     "The download folder is unavailable. Check the folder and start the download again."
                 }
                 check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
-                val staged = Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
+                val staged = try {
+                    Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
+                } catch (failure: IOException) {
+                    throw IOException("Droidtop could not write to the download folder. Check the folder and start the download again.", failure)
+                }
                 val coroutine = currentCoroutineContext()
                 try {
                     check(offers[id] === entry) { BROWSER_DISCONNECTED }
@@ -187,7 +191,11 @@ internal object BrowserBodyOffers {
                     coroutine.ensureActive()
                     check(offers[id] === entry) { BROWSER_DISCONNECTED }
                     check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
-                    Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    try {
+                        Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    } catch (failure: IOException) {
+                        throw IOException("Droidtop could not save the finished download. Check the destination and start the download again.", failure)
+                    }
                 } finally {
                     runCatching { Files.deleteIfExists(staged) }
                 }
