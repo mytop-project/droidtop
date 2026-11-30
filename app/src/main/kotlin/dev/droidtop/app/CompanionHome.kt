@@ -423,36 +423,38 @@ internal fun CompanionActivitySection(layout: CompanionHomeLayout) {
     CompanionHomeSectionFrame(CompanionHomeSection.ACTIVITY, layout, summary = summary) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             active.take(MAX_JOB_ROWS).forEach { job ->
-                // The bar says how far and the line the Downloads place's words ("About 4 min left"); a tap shows the
-                // figures, as focus does on the pad (mytop-project/tracker#643: never a live percent on a touch surface).
-                var figures by remember(job.jobId) { mutableStateOf(false) }
-                Column(modifier = Modifier.fillMaxWidth().clickable { figures = !figures }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(job.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(
-                            PluginJobsScreen.oneLine(job),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                    dev.droidtop.ui.shared.JobProgress(
-                        job.fraction,
-                        PluginJobsScreen.lookOf(job),
-                        companionJobColors(),
-                        Modifier.fillMaxWidth().padding(top = 4.dp),
-                        height = 6.dp,
-                    )
-                    if (figures) {
-                        PluginJobsScreen.detailLine(job, System.currentTimeMillis())?.let {
+                androidx.compose.runtime.key(job.jobId) {
+                    // The bar says how far and the line the Downloads place's words ("About 4 min left"); a tap shows the
+                    // figures, as focus does on the pad (mytop-project/tracker#643: never a live percent on a touch surface).
+                    var figures by remember { mutableStateOf(false) }
+                    Column(modifier = Modifier.fillMaxWidth().clickable { figures = !figures }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(job.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall.tabularFigures(),
+                                PluginJobsScreen.oneLine(job),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 2.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 8.dp),
                             )
+                        }
+                        dev.droidtop.ui.shared.JobProgress(
+                            job.fraction,
+                            PluginJobsScreen.lookOf(job),
+                            companionJobColors(),
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                            height = 6.dp,
+                        )
+                        if (figures) {
+                            PluginJobsScreen.detailLine(job, System.currentTimeMillis())?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall.tabularFigures(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
                         }
                     }
                 }
