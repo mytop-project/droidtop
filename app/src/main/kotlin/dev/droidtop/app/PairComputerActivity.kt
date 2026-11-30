@@ -437,6 +437,7 @@ private fun keep(context: Context, reply: JSONObject): Computer {
         fingerprint = reply.optString("fingerprint").takeIf { it.isNotBlank() },
     )
     val paired = Computers.put(context, computer)
+    dev.droidtop.app.settings.ComputersCatalog.pairingsChanged()
     val appContext = context.applicationContext
     Thread({ runCatching { PairedDevices.changed(appContext) } }, "devices-changed").start()
     return paired
