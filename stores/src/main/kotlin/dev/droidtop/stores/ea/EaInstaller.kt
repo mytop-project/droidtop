@@ -61,7 +61,13 @@ internal object EaInstaller {
         val coroutine = currentCoroutineContext()
         coroutine.ensureActive()
         val handle = EaNative.nativeInstall(request(url, folder).toString(), listener)
-        if (handle == 0L) error(outcome.get()?.error?.takeIf { it.isNotBlank() } ?: "The EA install could not start")
+        if (handle == 0L) {
+            coroutine.ensureActive()
+            val earlyResult = outcome.get()
+            failure.get()?.let { error(it) }
+            if (earlyResult?.cancelled == true) throw CancellationException("The EA install stopped")
+            error(earlyResult?.error?.takeIf { it.isNotBlank() } ?: "The EA install could not start")
+        }
         var stopped = false
         var forwarded = false
         try {
