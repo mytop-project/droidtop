@@ -30374,3 +30374,5 @@ Settings search uses alternate names on switches as well as actions. Battery sav
 Settings search reuses its index while the settings catalog is unchanged. A catalog refresh invalidates the index so a later search sees settings added or removed since the prior search.
 
 Library search discards settings matches when its settings root changes and indexes the new catalog.
+
+Settings search indexes a link back to an earlier page as a row and skips revisiting that page on the same search route.

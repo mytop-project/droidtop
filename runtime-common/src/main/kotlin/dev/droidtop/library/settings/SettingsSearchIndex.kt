@@ -100,9 +100,12 @@ object SettingsSearchIndex {
                     rows += result to page
                 }
             }
+            val ancestors = trail.mapTo(mutableSetOf(root.id)) { (_, page) -> page.id }
             val pages = kotlinx.coroutines.coroutineScope {
                 rows.map { (row, page) ->
-                    page?.let { async(kotlinx.coroutines.Dispatchers.IO) { indexScreen(it, depth + 1, trail + (row.itemId to it)) } }
+                    page?.takeUnless { it.id in ancestors }?.let {
+                        async(kotlinx.coroutines.Dispatchers.IO) { indexScreen(it, depth + 1, trail + (row.itemId to it)) }
+                    }
                 }.map { it?.await().orEmpty() }
             }
             return rows.flatMapIndexed { index, (result, _) -> listOf(result) + pages[index] }
