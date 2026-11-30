@@ -91,6 +91,7 @@ import java.util.UUID
  */
 class PairComputerActivity : AppCompatActivity() {
     private var multicast: WifiManager.MulticastLock? = null
+    private val cancelPresses = mutableMapOf<Pair<Int, Int>, Long>()
     private val owner = UUID.randomUUID().toString()
     @Volatile private var closed = false
 
@@ -131,11 +132,13 @@ class PairComputerActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // The pad's cancel button (the face-button swap applied, FaceKeys), Escape or Back.
-        if (event.action == KeyEvent.ACTION_UP && org.pocketworkstation.pckeyboard.FaceKeys.isCancel(event.keyCode)) {
-            finish()
-            return true
+        if (!org.pocketworkstation.pckeyboard.FaceKeys.isCancel(event.keyCode)) return super.dispatchKeyEvent(event)
+        val key = event.deviceId to event.keyCode
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) cancelPresses[key] = event.downTime
+            KeyEvent.ACTION_UP -> if (cancelPresses.remove(key) == event.downTime && !event.isCanceled) finish()
         }
-        return super.dispatchKeyEvent(event)
+        return true
     }
 
     override fun onDestroy() {
