@@ -21268,7 +21268,7 @@ big on the internal screen"). A sheet or side panel whose pane is under 600dp wi
 pane's own width, never the device, so it holds on any display and the companion and follows Interface size) steps
 the scale one rung down: row titles and body at Label 15, supporting lines and values at Caption 13, the pane's
 title stays Title 24. The Quick Menu's pane is one (about 400dp on the console's internal screen).
-Running and finished Downloads rows keep their titles on one line with an ellipsis when needed. In a narrow pane
+Running and finished Downloads rows in the Quick Menu and on the companion keep their titles on one line with an ellipsis when needed. In a narrow pane
 the focused row's sentence opens under that row, and the strip at the foot keeps only what changes (a status, an
 armed confirmation), so the footer is the hints, not a paragraph.
 

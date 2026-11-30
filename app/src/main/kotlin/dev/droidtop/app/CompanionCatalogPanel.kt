@@ -406,7 +406,14 @@ private fun CatalogRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, modifier = Modifier.weight(1f, fill = false))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = if (look != null && look != dev.droidtop.library.settings.JobLook.LEVEL) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (progress == null && look != null) dev.droidtop.ui.shared.JobMark(look, companionJobColors(), Modifier.padding(start = 8.dp))
                 if (statusMark != null) dev.droidtop.ui.shared.StatusGlyph(statusMark, MaterialTheme.colorScheme.primary, Modifier.padding(start = 8.dp))
             }
