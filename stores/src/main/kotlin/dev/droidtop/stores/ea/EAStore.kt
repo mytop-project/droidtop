@@ -145,7 +145,7 @@ class EAStore : StoreLibrary {
         (owned.keys + installs.keys).map { gameId ->
             val game = owned[gameId]
             val install = installs[gameId]
-            val folder = install?.takeIf { it.complete }?.let { runCatching { EaInstalls.ownedFolder(it) }.getOrNull() }?.takeIf { it.isDirectory }
+            val folder = install?.let { completedFolder(context, it) }
             StoreGame(store = id, gameId = gameId, title = game?.title ?: install!!.title,
                 installed = folder != null, installPath = folder?.absolutePath, sizeBytes = install?.sizeBytes ?: 0,
                 artUrl = game?.artUrl ?: install?.art, installedVersion = install?.version?.takeIf { it.isNotBlank() },
@@ -165,22 +165,26 @@ class EAStore : StoreLibrary {
     }
 
     override suspend fun installedPath(context: Context, gameId: String): String? = withContext(Dispatchers.IO) {
-        val row = EaInstalls.read(context).firstOrNull { it.id == gameId && it.complete } ?: return@withContext null
-        runCatching {
+        EaInstalls.read(context).firstOrNull { it.id == gameId }?.let { completedFolder(context, it)?.absolutePath }
+    }
+
+    private fun completedFolder(context: Context, row: EaInstall): File? {
+        if (!row.complete) return null
+        return runCatching {
             val folder = EaInstalls.ownedFolder(row).takeIf(File::isDirectory) ?: return@runCatching null
             val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
             if (marker.exists()) {
-                val lock = installLock(gameId)
+                val lock = installLock(row.id)
                 if (!lock.tryLock()) return@runCatching null
                 try {
                     // A retry may have changed the row while we were resolving the folder.
-                    if (EaInstalls.read(context).firstOrNull { it.id == gameId } != row) return@runCatching null
-                    if (marker.exists() && (marker.readText() != gameId || !marker.delete())) return@runCatching null
+                    if (EaInstalls.read(context).firstOrNull { it.id == row.id } != row) return@runCatching null
+                    if (marker.exists() && (marker.readText() != row.id || !marker.delete())) return@runCatching null
                 } finally {
                     lock.unlock()
                 }
             }
-            folder.absolutePath
+            folder
         }.getOrNull()
     }
 
