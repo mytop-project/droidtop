@@ -115,8 +115,12 @@ internal fun RunningGameSheet(
     var guidesOpen by remember(entry.id) { mutableStateOf(false) }
     val emulators = rememberSystemEmulators(entry)
     var emulatorChoice by remember(entry.id) { mutableStateOf<String?>(null) }
+    var emulatorChoiceLoaded by remember(entry.id) { mutableStateOf(false) }
     var savingEmulator by remember(entry.id) { mutableStateOf(false) }
-    LaunchedEffect(entry.id) { emulatorChoice = library.getMetadataForEditing(entry)?.altEmulator }
+    LaunchedEffect(entry.id) {
+        emulatorChoice = library.getMetadataForEditing(entry)?.altEmulator
+        emulatorChoiceLoaded = true
+    }
     // Controller mouse mode, Controls and Report a problem (docs/SPEC.md 5b, 7e2): only for a game in droidtop's own
     // screen that offers them.
     val ownScreen = dev.droidtop.library.OwnGameScreens.current?.takeIf { it.entryId == entry.id }
@@ -177,9 +181,13 @@ internal fun RunningGameSheet(
             add(
                 ActionRow(
                     "Emulator",
-                    if (savingEmulator) "Saving emulator choice…" else GameEmulatorChoice.summary(emulators, emulatorChoice),
+                    when {
+                        !emulatorChoiceLoaded -> "Loading emulator choice…"
+                        savingEmulator -> "Saving emulator choice…"
+                        else -> GameEmulatorChoice.summary(emulators, emulatorChoice)
+                    },
                 ) {
-                    if (savingEmulator) return@ActionRow
+                    if (!emulatorChoiceLoaded || savingEmulator) return@ActionRow
                     val next = GameEmulatorChoice.next(emulators, emulatorChoice)
                     savingEmulator = true
                     scope.launch {

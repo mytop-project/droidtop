@@ -232,14 +232,23 @@ private fun CompanionEmulatorChoice(entry: LibraryEntry) {
         value = withContext(Dispatchers.IO) { LibraryCore.library(context.applicationContext) }
     }
     var choice by remember(entry.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(entry.id, library) { library?.let { choice = it.getMetadataForEditing(entry)?.altEmulator } }
+    var choiceLoaded by remember(entry.id) { mutableStateOf(false) }
+    LaunchedEffect(entry.id, library) {
+        val lib = library ?: return@LaunchedEffect
+        choice = lib.getMetadataForEditing(entry)?.altEmulator
+        choiceLoaded = true
+    }
     var open by remember(entry.id) { mutableStateOf(false) }
     var savingChoice by remember(entry.id) { mutableStateOf(false) }
     var saveError by remember(entry.id) { mutableStateOf<String?>(null) }
     val loaded = emulators ?: return
     if (!GameEmulatorChoice.offered(loaded)) return
-    val value = if (savingChoice) "Saving emulator choice…" else GameEmulatorChoice.summary(loaded, choice)
-    GameActionRow("Emulator", value = value) { if (!savingChoice && library != null) open = !open }
+    val value = when {
+        !choiceLoaded -> "Loading emulator choice…"
+        savingChoice -> "Saving emulator choice…"
+        else -> GameEmulatorChoice.summary(loaded, choice)
+    }
+    GameActionRow("Emulator", value = value) { if (choiceLoaded && !savingChoice) open = !open }
     saveError?.let { CompanionNote(it) }
     if (!open) return
     val colors = MaterialTheme.colorScheme
