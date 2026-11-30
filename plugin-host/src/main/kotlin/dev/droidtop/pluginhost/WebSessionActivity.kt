@@ -196,7 +196,7 @@ class WebSessionActivity : Activity() {
                     // mytop-project/tracker#650) closes there: the host's resolvers serve the link, through the person's
                     // account or a debrid one, where its own page would build the file where no download can reach it.
                     val target = request.url.toString()
-                    if (asked.mode == WebSessionRequest.Mode.OPEN && request.isForMainFrame && scheme == "https" &&
+                    if (asked.mode == WebSessionRequest.Mode.OPEN && asked.allowHostHandoff && request.isForMainFrame && scheme == "https" &&
                         captured.isEmpty() && dev.droidtop.pluginhost.hosts.HostLinks.served(target)
                     ) {
                         Log.i(LOG_TAG, "${NetScope.hostOf(target)}: handed to droidtop's host resolvers")

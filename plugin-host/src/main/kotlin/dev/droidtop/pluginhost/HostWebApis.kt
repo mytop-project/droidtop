@@ -153,7 +153,10 @@ internal object HostWebApis {
                     result.downloads
                 } else {
                     val handedOff = dev.droidtop.pluginhost.hosts.HostLinks.resolve(link) ?: run {
-                        val next = show(env, record, WebSessionRequest(record.manifest.label, WebSessionRequest.Mode.OPEN, link, domains, inUse(env, record), null, maxDownloads = remaining))
+                        val next = show(env, record, WebSessionRequest(
+                            record.manifest.label, WebSessionRequest.Mode.OPEN, link, domains, inUse(env, record), null,
+                            maxDownloads = remaining, allowHostHandoff = false,
+                        ))
                         env.vault()?.let { SiteChecks.keep(it, record.manifest.id, next.session) }
                         next.session?.takeIf { it.cookies.isNotEmpty() }?.let { keepAfterView(env, record, it) }
                         next.downloads
@@ -243,6 +246,8 @@ data class WebSessionRequest(
      * (no in-page overlay), and with [doneCookie] a check stays open until the person is signed in (mytop-project/tracker#600).
      */
     val signInUrl: String? = null,
+    /** False when reopening a file host after its resolver declined the link. */
+    val allowHostHandoff: Boolean = true,
 ) {
     /**
      * A plugin's sign-in, a site's browser check passed in the plugin's session (docs/plugin-api.md 1.3
