@@ -211,8 +211,8 @@ class WebSessionActivity : Activity() {
 
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                     if (response.statusCode >= 400) {
-                        val kind = if (request.isForMainFrame) "page" else request.requestHeaders["X-Requested-With"]?.let { "request ($it)" } ?: "request"
-                        Log.w(LOG_TAG, "$kind ${request.method} ${NetScope.hostOf(request.url.toString())}${request.url.path.orEmpty()} answered ${response.statusCode}")
+                        val kind = if (request.isForMainFrame) "page" else "request"
+                        Log.w(LOG_TAG, "$kind ${request.method} ${NetScope.hostOf(request.url.toString())} answered ${response.statusCode}")
                     }
                 }
 
@@ -236,7 +236,7 @@ class WebSessionActivity : Activity() {
                             location?.setText(R.string.browser_page_load_failed)
                         }
                     }
-                    Log.w(LOG_TAG, "${if (request.isForMainFrame) "page" else "request"} ${NetScope.hostOf(request.url.toString())}${request.url.path.orEmpty()} failed: ${error.description} (${error.errorCode})")
+                    Log.w(LOG_TAG, "${if (request.isForMainFrame) "page" else "request"} ${NetScope.hostOf(request.url.toString())} failed (${error.errorCode})")
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
