@@ -26,7 +26,11 @@ internal data class HowItRuns(
     val storeOptions: List<dev.droidtop.library.stores.StorePlayOption>,
 ) {
     /** Whether there is a choice to make: more than one way in all, so the dropdown is worth drawing. */
-    val hasChoice: Boolean get() = runners.options.count { it.selectable } + streams.size + storeOptions.size > 1
+    fun hasChoice(primaryOutsideRunners: Boolean): Boolean {
+        val alternateCount = streams.size + storeOptions.size
+        return runners.options.count { it.selectable } + alternateCount > 1 ||
+            (primaryOutsideRunners && alternateCount > 0)
+    }
 
     companion object {
         /** Reads it all: runner checks, the store's files and the paired computers' libraries. Off the main thread. */

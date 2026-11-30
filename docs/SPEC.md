@@ -19516,7 +19516,9 @@ Play button has a dropdown arrow right beside it (`PageButton.RUN_WITH`, drawn o
 run) that opens, at the button, every way the game can run (`HowItRuns`): the runners on this device (Enginehost, Wine,
 a Linux container, an emulator...; the current one marked, each with its state), the store's other ways to play
 (Steam's "Stream with Steam Link"), and "Stream from <computer>" for each paired computer that has it, as Steam's Play
-button offers "Stream from <PC>" beside Install. Pressing a runner makes it the game's runner, which Play then uses and
+button offers "Stream from <PC>" beside Install. A store Install or Update and a computer game's primary Stream
+count as ways alongside a separate store or paired-computer action, even when the primary action has no local runner.
+Pressing a runner makes it the game's runner, which Play then uses and
 which stays until changed (Steam remembers a launch choice too); the others start at once. The game menu's How it runs
 keeps its rows, and reads the same computers (`HowItRuns.streamSources`).
 When choosing an Enginehost runtime with a gamepad, initial focus goes to the first option that does not require
