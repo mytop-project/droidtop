@@ -1134,17 +1134,24 @@ object DownloadJobs {
         val done = checkpoint?.takeIf { it.startsWith("$FETCHED:") }?.substringAfter(':')?.toIntOrNull() ?: 0
         placedManyBeforeTheProcessEnded(files, parts, postName, done) { LibraryPaths.report(context, PathChange(added = it.map(File::getAbsolutePath))) }?.let { return it }
         val job = JobHandle.current()
+        var before = 0L
         for ((index, part) in parts.withIndex()) {
-            if (index < done && files[index].isFile) continue
+            val file = files[index]
+            if (index < done && file.isFile) {
+                before += withContext(Dispatchers.IO) { file.length() }
+                TransferNumbers(job, before, index + 1, parts.size).bytes(0, -1, 0)
+                continue
+            }
             val url = requireNotNull(part[ARG_URL]) { "the download has no address" }
             val prefix = "File ${index + 1} of ${parts.size}. "
             // The job's bytes are the sum of its files: the whole ones before this one, and this one so far.
-            val before = withContext(Dispatchers.IO) { files.take(index).sumOf { it.length() } }
             val numbers = TransferNumbers(job, before, index, parts.size)
-            transfer(context, part, url, headersOf(context, part), files[index], part[ARG_MAX_BYTES]?.toLongOrNull() ?: 0L, numbers) { percent, line, _ ->
+            transfer(context, part, url, headersOf(context, part), file, part[ARG_MAX_BYTES]?.toLongOrNull() ?: 0L, numbers) { percent, line, _ ->
                 report(if (percent < 0) -1 else (index * 100 + percent) / parts.size, prefix + line, null)
             }
-            verifyDigest(files[index], part)
+            verifyDigest(file, part)
+            before += withContext(Dispatchers.IO) { file.length() }
+            TransferNumbers(job, before, index + 1, parts.size).bytes(0, -1, 0)
             report((index + 1) * 100 / parts.size, "Checking the download…", "$FETCHED:${index + 1}")
         }
         report(100, "Finishing…", null)
