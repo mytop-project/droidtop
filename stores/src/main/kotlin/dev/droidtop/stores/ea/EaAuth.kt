@@ -262,9 +262,12 @@ object EaAuth {
         }
     }
 
-    fun refreshNow(context: Context, stale: String?): String? = synchronized(refreshLock) {
+    internal fun refreshNow(context: Context, stale: String, owner: LibraryOwner): String? = synchronized(refreshLock) {
         val current = load(context) ?: return null
-        if (stale != null && current.accessToken != stale) return current.accessToken
+        check(current.userId == owner.userId && generation.get() == owner.generation) {
+            "The EA account changed. Refresh the current library and try again."
+        }
+        if (current.accessToken != stale) return current.accessToken
         refreshLocked(context, current)
     }
 

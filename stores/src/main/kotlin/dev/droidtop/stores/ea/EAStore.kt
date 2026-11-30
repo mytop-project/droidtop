@@ -106,7 +106,7 @@ class EAStore : StoreLibrary {
                 return try {
                     queryForOwner()
                 } catch (_: SignedOut) {
-                    token = EaAuth.refreshNow(context, token) ?: error("Sign in to the EA app again")
+                    token = EaAuth.refreshNow(context, token, owner) ?: error("Sign in to the EA app again")
                     queryForOwner()
                 }
             }
@@ -213,7 +213,7 @@ class EAStore : StoreLibrary {
                 request(token)
             } catch (e: EaApiException) {
                 if (e.status != 401) throw e
-                token = EaAuth.refreshNow(context, token) ?: error("Sign in to EA again")
+                token = EaAuth.refreshNow(context, token, owner) ?: error("Sign in to EA again")
                 checkAccount()
                 try {
                     request(token)
