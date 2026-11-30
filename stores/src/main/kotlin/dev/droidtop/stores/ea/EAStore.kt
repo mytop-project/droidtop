@@ -232,7 +232,9 @@ class EAStore : StoreLibrary {
             }
 
         progress.report(-1f, "Asking EA for the game files")
-        val offer = requestForInstall { EaApi.offers(it, listOf(game.offerId)).firstOrNull() }
+        val offer = requestForInstall { token ->
+            EaApi.offers(token, listOf(game.offerId)).firstOrNull { it.offerId == game.offerId }
+        }
         ensureActive()
         val url = requestForInstall { EaApi.downloadUrl(it, game.offerId) }
         ensureActive()
