@@ -187,7 +187,11 @@ class EAStore : StoreLibrary {
 
     private fun clearProgressMarker(folder: File, gameId: String) {
         val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER)
-        check(!marker.exists() || (marker.isFile && marker.readText() == gameId && marker.delete())) {
+        val path = marker.toPath()
+        val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+        check(java.nio.file.Files.notExists(path, noFollow) ||
+            (java.nio.file.Files.isRegularFile(path, noFollow) && marker.readText() == gameId && marker.delete())
+        ) {
             "Could not clear the EA install progress marker. Check that the games folder is writable."
         }
     }
