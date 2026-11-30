@@ -166,7 +166,12 @@ class EAStore : StoreLibrary {
         if (!row.complete) return null
         return runCatching {
             val folder = EaInstalls.ownedFolder(row)
-            if (File(folder, StoreInstallJob.IN_PROGRESS_MARKER).exists()) withCompletedFolder(context, row) { it } else folder
+            val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER).toPath()
+            if (java.nio.file.Files.notExists(marker, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                folder
+            } else {
+                withCompletedFolder(context, row) { it }
+            }
         }.getOrNull()
     }
 
