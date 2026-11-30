@@ -46,7 +46,13 @@ internal object EaInstaller {
                 }
             }
             override fun onProgress(done: Long, total: Long, files: Int, filesTotal: Int) {
-                progress.report(if (total > 0) (done.toDouble() / total).toFloat() else -1f, "Downloading ($files/$filesTotal files)")
+                val fraction = if (total > 0 && done >= 0) (done.coerceAtMost(total).toDouble() / total).toFloat() else -1f
+                val status = if (filesTotal > 0 && files >= 0) {
+                    "Downloading (${files.coerceAtMost(filesTotal)}/$filesTotal files)"
+                } else {
+                    "Downloading…"
+                }
+                progress.report(fraction, status)
             }
             override fun onLog(line: String) = Unit // the engine's signed download URLs never enter the UI log
             override fun beforeReplace(): Boolean {
