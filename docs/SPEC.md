@@ -30395,7 +30395,7 @@ An empty filtered PC Games grid offers Clear filters in the empty state. Control
 
 Ubisoft library refresh requires a product ID and game name for each returned entry so an incomplete response cannot replace the cached library or evade the repeated-page check.
 
-Ubisoft refresh checks the product IDs across the whole listing. Duplicate entries or entries beyond the reported total leave the previous library in place.
+Ubisoft refresh checks the product IDs across the whole listing. Duplicate entries or entries beyond the reported total leave the previous library in place. An expired-session response only clears the exact session that was rejected and invalidates older in-flight refreshes.
 
 EA can discard the receipt for a never-completed download whose folder has already been removed, provided its recorded store root is available.
 

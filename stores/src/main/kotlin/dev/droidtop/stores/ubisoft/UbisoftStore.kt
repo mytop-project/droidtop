@@ -97,12 +97,15 @@ class UbisoftStore : StoreLibrary {
 
     override suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
         val generation = synchronized(accountLock) { accountGeneration }
+        var attemptedSession: Session? = null
         runCatchingCancellable {
             val current = synchronized(accountLock) {
                 requireCurrentAccount(generation)
                 readSession(context) ?: error("Not signed in to Ubisoft Connect")
             }
+            attemptedSession = current
             val session = fresh(current)
+            attemptedSession = session
             check(session.userId == current.userId) { "Ubisoft returned a different account. Sign in again." }
             synchronized(accountLock) {
                 requireCurrentAccount(generation)
@@ -152,7 +155,11 @@ class UbisoftStore : StoreLibrary {
             games.size
         }.also { result ->
             if (result.exceptionOrNull() is SignedOut) synchronized(accountLock) {
-                if (accountGeneration == generation) authFile(context).delete()
+                if (accountGeneration == generation && attemptedSession == readSession(context)) {
+                    accountGeneration++
+                    runCatching { java.nio.file.Files.deleteIfExists(authFile(context).toPath()) }
+                        .onFailure { Timber.tag(TAG).w(it, "Could not remove the expired Ubisoft session") }
+                }
             }
         }
     }
