@@ -217,6 +217,7 @@ private fun PairScreen(
     }
     val scope = rememberCoroutineScope()
     var address by rememberSaveable(handheld) { mutableStateOf("") }
+    var showQr by rememberSaveable(handheld) { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
     var connecting by remember { mutableStateOf(false) }
     var connectionError by remember { mutableStateOf<String?>(null) }
@@ -313,7 +314,6 @@ private fun PairScreen(
                         QrCode(content = s.uri, size = 220.dp)
                     }
                 } else {
-                    var showQr by remember { mutableStateOf(false) }
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         instructions(Modifier.fillMaxWidth())
                         TextButton(onClick = { showQr = !showQr }) {
