@@ -103,6 +103,7 @@ object SourceRecordScreen {
             ),
         )
         if (record == null) {
+            val check = checkRow(facet.source.label).takeIf { needsCheck && !answer.unsupported }
             return listOf(
                 versions,
                 CatalogGroup(
@@ -114,6 +115,7 @@ object SourceRecordScreen {
                             title = if (answer.unsupported) "${facet.source.label} has no update page" else "${facet.source.label} has no page for #${facet.externalId}",
                             subtitle = answer.failure,
                         ),
+                        check?.let { browserCheckItem("update_record_browser_check", it, library, facet.source.key) },
                         retry,
                     ),
                 ),
@@ -237,14 +239,9 @@ object SourceRecordScreen {
                 id = id,
                 title = row.title,
                 subtitle = row.subtitle,
-                run = { _, _ -> if (library.signInToSource(facet.source.key)) "Signed in. Go back and open this again for the links" else "Not signed in" },
+                run = { _, _ -> if (library.signInToSource(facet.source.key)) "Signed in" else "Not signed in" },
             )
-            RecordAction.PassCheck -> AsyncActionItem(
-                id = id,
-                title = row.title,
-                subtitle = row.subtitle,
-                run = { _, _ -> if (library.passSourceCheck(facet.source.key)) "Passed. Go back and open this again" else "The check was not passed" },
-            )
+            RecordAction.PassCheck -> browserCheckItem(id, row, library, facet.source.key)
             // A web page is the person's own pick of a row, in a browser; never the update row's A.
             is RecordAction.Open -> ActionItem(
                 id = id,
@@ -286,6 +283,13 @@ object SourceRecordScreen {
             RecordAction.Relink, RecordAction.PickSystem, RecordAction.Retry -> null
             null -> ActionItem(id = id, title = row.title, subtitle = row.subtitle, value = row.value)
         }
+
+    private fun browserCheckItem(id: String, row: RecordRow, library: Library, sourceKey: String) = AsyncActionItem(
+        id = id,
+        title = row.title,
+        subtitle = row.subtitle,
+        run = { _, _ -> if (library.passSourceCheck(sourceKey)) "Browser check completed" else "The check was not completed" },
+    )
 }
 
 /** What the update screen is for: the game, the source its update comes from and the record, and the version here. */
