@@ -1524,6 +1524,7 @@ internal fun GamepadShellBody(
                             // Home and PC Games draw the same shelves surface, each with its own state; keyed, so
                             // nothing one remembers inside it leaks into the other.
                             GamingSection.HOME, GamingSection.PC_GAMES -> androidx.compose.runtime.key(shownSection, uiMode.kidGamesOnly) { dev.droidtop.shell.gamepad.pc.PcGamesSection(
+                                kidGamesOnly = uiMode.kidGamesOnly,
                                 entries = foldedGameEntries.orEmpty().let { all ->
                                     if (uiMode.kidGamesOnly) all.filter { it.kidGame } else all
                                 }.filter { it.onPcGamesTab },

@@ -30384,3 +30384,5 @@ Home and PC Games discard cached folded cards when the kids-only filter changes.
 When the kids-only filter turns on, Gaming closes any open game details that the filter excludes. The screensaver also rebuilds its artwork from the filtered game library.
 
 Search within a console system matches local games using the same kids-only filter as the system's game list.
+
+The kids-only library uses saved copy preferences for the games it shows. It leaves cleanup of missing copies to unfiltered library views.

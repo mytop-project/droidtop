@@ -304,6 +304,7 @@ internal enum class PcView { HOME, OVERVIEW, GRID, COLLECTIONS }
 @Composable
 internal fun PcGamesSection(
     entries: List<LibraryEntry>,
+    kidGamesOnly: Boolean,
     /** The Retro library and the launcher apps: Home's Continue playing and Recently added merge them in (docs/SPEC.md 7i, "Home art"). */
     retro: List<LibraryEntry>,
     apps: List<LibraryEntry>,
@@ -335,13 +336,13 @@ internal fun PcGamesSection(
     var progressToken by remember { mutableIntStateOf(0) }
     // A copy chosen for a game ("Use this copy for this game") folds the library again.
     val copyChoices by dev.droidtop.library.CopyChoices.changes.collectAsState()
-    LaunchedEffect(entries, progressToken, copyChoices) {
+    LaunchedEffect(entries, progressToken, copyChoices, kidGamesOnly) {
         // A Windows setup Activity can briefly publish an empty library
         // while its providers resume. Keep the last usable snapshot until
         // the refreshed entries arrive instead of replacing the grid with
         // an empty state during that gap.
         if (entries.isEmpty() && folded?.games?.isNotEmpty() == true) return@LaunchedEffect
-        folded = withContext(Dispatchers.Default) { foldPcLibrary(context, entries) }
+        folded = withContext(Dispatchers.Default) { foldPcLibrary(context, entries, pruneCopyChoices = !kidGamesOnly) }
     }
     val games = folded?.games
     // How many folders or store copies of one drawn game are on this device,
