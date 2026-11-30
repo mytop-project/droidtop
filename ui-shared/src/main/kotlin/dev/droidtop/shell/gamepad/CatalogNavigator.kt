@@ -2130,6 +2130,9 @@ private fun SettingsSearchOverlay(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Search,
                     showKeyboardOnFocus = raisesKeyboardWithFocus,
                 ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                    onSearch = { results.getOrNull(selected)?.let(onPick) },
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(fieldFocus)

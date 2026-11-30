@@ -30376,3 +30376,5 @@ Settings search reuses its index while the settings catalog is unchanged. A cata
 Library search discards settings matches when its settings root changes and indexes the new catalog.
 
 Settings search indexes a link back to an earlier page as a row and skips revisiting that page on the same search route.
+
+The keyboard Search action opens the selected settings result, using the same result as the controller confirmation button.
