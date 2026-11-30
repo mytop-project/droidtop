@@ -378,12 +378,19 @@ internal fun SourceRecordPage(
                 check + listOfNotNull(signIn) + retry + changeLinkRow()
             } else emptyList()
     }
-    // Focus never rests on a heading: the first row that is not one, whenever the rows change.
+    var previousRows by remember(source.key, externalId, tab) { mutableStateOf(emptyList<RecordRow>()) }
+    // Keep the same row selected when recovery actions are inserted or removed above it.
     androidx.compose.runtime.LaunchedEffect(rows) {
         armed?.let { (index, action) ->
             if (rows.getOrNull(index)?.action != action) armed = null
         }
-        if (rows.getOrNull(focusIndex)?.heading != false) focusIndex = firstFocusable(rows)
+        val previous = previousRows.getOrNull(focusIndex)
+        val restored = if (previous == null) -1 else rows.indexOfFirst { row ->
+            !row.heading && if (previous.action != null) row.action == previous.action
+            else row.action == null && row.title == previous.title && row.value == previous.value
+        }
+        focusIndex = if (restored >= 0) restored else firstFocusable(rows)
+        previousRows = rows
     }
 
     fun pickSystem(step: Int) {
