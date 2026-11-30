@@ -30378,3 +30378,5 @@ Library search discards settings matches when its settings root changes and inde
 Settings search indexes a link back to an earlier page as a row and skips revisiting that page on the same search route.
 
 The keyboard Search action opens the selected settings result, using the same result as the controller confirmation button.
+
+Home and PC Games discard cached folded cards when the kids-only filter changes. Temporary empty provider results can retain cards only within the same filter.
