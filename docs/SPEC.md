@@ -26354,31 +26354,15 @@ counter resets on any start that lives for a minute. Implementation: one
 counter in a private preferences file (`droidtop_crash_state`), written with
 a synchronous commit by the crash handler and incremented only when the
 process died less than a minute after starting; `MainActivity` (the entry of
-every non-Mobile shell) sends a start to Global settings when it reads
-three and backs the counter off to two, so the start after that is the
-unthemed Gaming shell rather than settings again. Safe mode is
+Gaming and Desktop) or the Standard Games grid sends a start to Global settings when it reads
+three and backs the counter off to two, so the next start can open a recovery surface. Safe mode is
 `ThemeSafeMode`: `ThemeAssets` resolves no active theme while it is on, which
-is the state the shell already draws its unthemed surface for. The banner and
-its "Use the theme again" action are drawn by `MainActivity` over the Gaming
-shell. The action is droidtop's own pad-first button (`PadButton` on
-`padSelectable`, the idiom the rest of droidtop's chrome uses), not a Material
-button, which never answers the pad's A. And reachability needed the same
-treatment the rest of the pad's range already had: the system carousel, the
-unthemed game grid and the settings catalog no longer swallow Up at their
-true top edge, so the pad walks Up through the real rows above each list --
-the filter chips, a "Continue Playing" card -- and ends on the banner's
-action, the topmost row while safe mode is on; the tab bar it covers stays
-unfocusable (§7k), so Up still finds nothing above any list when no banner
-is up. A, Enter and a touch all press the action. When safe mode is on,
-`MainActivity` requests focus on the banner's `PadButton` (`FocusRequester`),
-so the action is immediately reachable by A even before any Up press reaches
-it. Sub-screens that own
-their whole surface (Settings' choice pickers and search results) keep
-their own edges. The Mobile launcher entry is routed through safe mode
-(`HomeTrampolineActivity`: when `ThemeSafeMode.active`, the trampoline
-redirects to Gaming so the banner is reachable and the recovery action works);
-it does not render themes itself, but the safe-mode banner must still be
-reachable from it.
+is the state the shell already draws its unthemed surface for. The "Use theme" recovery notice starts focused in Gaming and the Standard Games grid
+(mytop-project/tracker#131). Its action accepts gamepad confirm, Enter and touch.
+Home opens unthemed Gaming during crash recovery when Gaming is enabled. With
+Gaming disabled, Home opens the Games grid, which also shows the notice and
+honors the third-crash redirect to Global settings. Recovery keeps the saved
+theme and enabled modes.
 
 **Storage full (mytop-project/tracker#849, 2026-10-31).** The bar is "a plain message that storage is full, no ANR, no
 stuck state". With about 12 MB free on /data, `am start -n dev.droidtop.app/.MainActivity` ended twice on an
