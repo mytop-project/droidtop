@@ -232,6 +232,7 @@ fun CatalogNavigator(
     val columnState = rememberLazyListState()
     // Live status text per item id (async progress/outcomes, pick errors).
     val statusById = remember { mutableStateMapOf<String, String>() }
+    val runningAsyncActions = remember { mutableSetOf<String>() }
     // The button under the cursor on a page's bar (docs/SPEC.md 7k, "Page anatomy"), per depth like the row.
     val barSlotByDepth = remember { mutableStateMapOf<Int, Int>() }
     // A page's "More": its overflow buttons as a picker; and a button that asks first, as Cancel-first choices.
@@ -643,6 +644,7 @@ fun CatalogNavigator(
                 if (item.leaves) pop() else refresh()
             }
             is AsyncActionItem -> {
+                if (item.id in runningAsyncActions) return
                 val gate = item.gate
                 if (gate != null && readGates[gate] != true) {
                     EsDeNavigationSounds.play(UiSound.BUMP)
@@ -653,11 +655,20 @@ fun CatalogNavigator(
                     return
                 }
                 confirmArmedId = null
+                runningAsyncActions.add(item.id)
                 statusById[item.id] = "Working..."
                 scope.launch {
-                    statusById[item.id] = withContext(Dispatchers.IO) {
-                        runCatching { item.run(context) { status -> statusById[item.id] = status } }
-                            .getOrElse { "Failed: ${FailureText.of("Settings", it)}" }
+                    try {
+                        statusById[item.id] = withContext(Dispatchers.IO) {
+                            item.run(context) { status -> statusById[item.id] = status }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        statusById.remove(item.id)
+                        throw cancelled
+                    } catch (error: Exception) {
+                        statusById[item.id] = "Failed: ${FailureText.of("Settings", error)}"
+                    } finally {
+                        runningAsyncActions.remove(item.id)
                     }
                     refresh()
                 }
