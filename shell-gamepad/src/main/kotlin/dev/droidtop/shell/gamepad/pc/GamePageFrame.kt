@@ -1,6 +1,8 @@
 package dev.droidtop.shell.gamepad.pc
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import dev.droidtop.ui.shared.holdKeyFocus
 import androidx.compose.foundation.horizontalScroll
@@ -867,12 +869,23 @@ private fun PageActionBand(
     runWithModifier: Modifier,
     onPress: (PageButton) -> Unit,
 ) {
+    val actionVisibility = remember { BringIntoViewRequester() }
+    fun Modifier.revealAction(action: PageButton): Modifier =
+        if (portrait && action == selectedButton) bringIntoViewRequester(actionVisibility) else this
+
+    LaunchedEffect(portrait, selectedButton) {
+        if (portrait && selectedButton != null) {
+            androidx.compose.runtime.withFrameNanos { }
+            actionVisibility.bringIntoView()
+        }
+    }
+
     // Play, and right beside it the arrow that opens how it runs (Steam's split Play button): one unit.
     val primary: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Hair), verticalAlignment = Alignment.CenterVertically) {
             ShellChip(
                 play.verb,
-                modifier = Modifier.onGloballyPositioned(onPlayPlaced),
+                modifier = Modifier.onGloballyPositioned(onPlayPlaced).revealAction(PageButton.PRIMARY),
                 primary = true,
                 large = true,
                 enabled = play.pressable,
@@ -886,7 +899,7 @@ private fun PageActionBand(
                     on = false,
                     selected = selectedButton == PageButton.RUN_WITH,
                     onClick = { onPress(PageButton.RUN_WITH) },
-                    modifier = runWithModifier,
+                    modifier = runWithModifier.revealAction(PageButton.RUN_WITH),
                 )
             }
         }
@@ -896,14 +909,14 @@ private fun PageActionBand(
             if (PageButton.EDIT_METADATA in buttons) {
                 ShellChip(
                     EDIT_METADATA,
-                    modifier = editModifier,
+                    modifier = editModifier.revealAction(PageButton.EDIT_METADATA),
                     selected = selectedButton == PageButton.EDIT_METADATA,
                     onClick = { onPress(PageButton.EDIT_METADATA) },
                 )
             }
             ShellChip(
                 OPTIONS,
-                modifier = optionsModifier,
+                modifier = optionsModifier.revealAction(PageButton.OPTIONS),
                 selected = selectedButton == PageButton.OPTIONS,
                 onClick = { onPress(PageButton.OPTIONS) },
             )
@@ -913,6 +926,7 @@ private fun PageActionBand(
                 on = favourite,
                 selected = selectedButton == PageButton.FAVOURITE,
                 onClick = { onPress(PageButton.FAVOURITE) },
+                modifier = Modifier.revealAction(PageButton.FAVOURITE),
             )
         }
     }
