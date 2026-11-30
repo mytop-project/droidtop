@@ -61,6 +61,7 @@ import dev.droidtop.library.social.SocialContact
 import dev.droidtop.library.social.SocialHub
 import dev.droidtop.library.social.SocialOrder
 import dev.droidtop.library.social.SocialState
+import dev.droidtop.pluginhost.JobState
 import dev.droidtop.pluginhost.PluginJobsCenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -402,8 +403,13 @@ internal fun CompanionActivitySection(layout: CompanionHomeLayout) {
     val updates by dev.droidtop.library.settings.UpdatesWaiting.count.collectAsState()
     LaunchedEffect(Unit) { dev.droidtop.library.settings.UpdatesWaiting.refresh?.invoke(context) }
     if (active.isEmpty() && updates == 0) return
+    val running = active.count { it.state == JobState.RUNNING }
+    val paused = active.count { it.state == JobState.PAUSED }
+    val waiting = active.size - running - paused
     val summary = listOfNotNull(
-        active.size.takeIf { it > 0 }?.let { "$it running" },
+        running.takeIf { it > 0 }?.let { "$it running" },
+        waiting.takeIf { it > 0 }?.let { "$it waiting" },
+        paused.takeIf { it > 0 }?.let { "$it paused" },
         updates.takeIf { it > 0 }?.let { if (it == 1) "1 update" else "$it updates" },
     ).joinToString("  ·  ")
     CompanionHomeSectionFrame(CompanionHomeSection.ACTIVITY, layout, summary = summary) {
