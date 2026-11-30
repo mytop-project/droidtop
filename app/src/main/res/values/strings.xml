@@ -61,8 +61,8 @@
     <string name="pair_computer_getting_a_code">Getting a code…</string>
     <string name="pair_computer_keep_this_screen_open_until">Keep this screen open until pairing finishes. Connect both devices to the same network.</string>
     <string name="pair_computer_on_the_computer_open_droidtop">On the computer, open Devices in Pythia or Pair a handheld in droidtop-agent, then enter this code.</string>
-    <string name="pair_computer_show_handheld_instructions">On the other Droidtop device, open Settings → Accounts and sources → Computers and handhelds → Pair a handheld. Enter the address and code shown here.</string>
-    <string name="pair_computer_use_handheld_instructions">Open Pair a handheld on the other Droidtop device and enter the address and code it shows.</string>
+    <string name="pair_computer_show_handheld_instructions">On the other Droidtop device, open Settings → Accounts and sources → Computers and handhelds → Pair a handheld. In “Use a code from the other handheld,” enter the address and code below.</string>
+    <string name="pair_computer_use_handheld_instructions">Open Pair a handheld on the other Droidtop device. Copy its address and six-digit code into the fields below.</string>
     <string name="pair_computer_reverse_instructions">In Pythia, open Devices and select Show a code for a handheld. In droidtop-agent, open Pair a handheld and select Show a code. Enter the address and code from your computer below.</string>
     <string name="qr_code_description">QR code</string>
     <string name="qr_code_unavailable">QR code unavailable</string>
