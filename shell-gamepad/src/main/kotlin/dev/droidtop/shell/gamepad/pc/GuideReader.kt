@@ -292,6 +292,10 @@ private fun TextGuide(
     ) {
         Text(guide.title, color = MenuTokens.OnSurface, style = MaterialTheme.typography.titleMedium)
         LazyColumn(state = state, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (list.isEmpty()) item {
+                val status = if (paragraphs == null) R.string.guide_opening_page else R.string.guide_empty
+                Text(stringResource(status), color = MenuTokens.OnSurfaceMuted)
+            }
             itemsIndexed(list) { _, paragraph ->
                 Text(paragraph, color = MenuTokens.OnSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(max = 760.dp))
             }

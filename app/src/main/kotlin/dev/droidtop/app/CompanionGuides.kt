@@ -201,14 +201,19 @@ private fun CompanionTextGuide(
     suspend fun scrollTo(at: GuidePosition) {
         if (list.isNotEmpty()) state.scrollToItem((at.fraction * list.size).toInt().coerceIn(0, list.size - 1))
     }
-    LaunchedEffect(paragraphs) { if (paragraphs != null) scrollTo(start) }
-    LaunchedEffect(goTo) {
+    LaunchedEffect(paragraphs) { if (paragraphs != null && goTo == null) scrollTo(start) }
+    LaunchedEffect(goTo, paragraphs) {
         val target = goTo ?: return@LaunchedEffect
+        if (paragraphs == null) return@LaunchedEffect
         scrollTo(target)
         onWent()
     }
     if (paragraphs == null) {
         CompanionNote(stringResource(GamepadR.string.guide_opening_page))
+        return
+    }
+    if (list.isEmpty()) {
+        CompanionNote(stringResource(GamepadR.string.guide_empty))
         return
     }
     LazyColumn(state = state, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

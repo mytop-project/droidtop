@@ -49,6 +49,7 @@
     <string name="guides_none_in_folder">None in the game\'s folder</string>
     <string name="guide_unreadable">Couldn\'t read this guide.</string>
     <string name="guide_opening_page">Opening the page</string>
+    <string name="guide_empty">This guide has no text.</string>
     <string name="guide_pdf_heading">%1$s  ·  page %2$d of %3$d</string>
     <string name="guide_notes">Notes</string>
     <string name="guide_notes_none">None yet</string>
