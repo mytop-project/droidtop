@@ -23,7 +23,6 @@ internal object EaInstaller {
         .put("url", url).put("gameDir", folder.absolutePath).put("maxWorkers", 8).put("processWorkers", 2).put("caBundle", "")
 
     suspend fun download(context: Context, row: EaInstall, url: String, progress: StoreProgress): Long {
-        check(EaNative.ready()) { "The EA store engine is not available in this build" }
         val folder = EaInstalls.ownedFolder(row)
         val done = CountDownLatch(1)
         data class Outcome(val success: Boolean, val cancelled: Boolean, val error: String, val result: String)

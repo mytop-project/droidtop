@@ -1,6 +1,7 @@
 package dev.droidtop.stores.ea
 
 import android.content.Context
+import com.droiddeck.launcher.stores.ea.EaNative
 import dev.droidtop.library.stores.StoreGame
 import dev.droidtop.library.stores.StoreLibrary
 import dev.droidtop.library.stores.StoreProgress
@@ -198,6 +199,7 @@ class EAStore : StoreLibrary {
     override suspend fun install(context: Context, gameId: String, root: File, progress: StoreProgress): String = withContext(Dispatchers.IO) {
         installLock(gameId).withLock {
         ensureActive()
+        check(EaNative.ready()) { "The EA store engine is not available in this build" }
         val owner = EaAuth.libraryOwner(context) ?: error("Sign in to EA before installing this game")
         fun checkAccount() {
             check(EaAuth.libraryOwner(context) == owner) {
