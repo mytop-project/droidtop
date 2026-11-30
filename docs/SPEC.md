@@ -17422,6 +17422,7 @@ and Rockstar games without their own launchers. droidtop takes it as follows:
   root. Cancelling an update never discards the previously installed game. The completed record is saved after the
   engine succeeds and before the scan marker is removed. Installed-path lookup can clear a leftover marker for a
   completed build when the install is idle and both the folder proof and marker match the game id.
+  The library reports an installed version only when the completed folder is available.
   Its bounded installer XML supplies the executable, arguments,
   version, content ids, registry paths and touchup command; parent paths, escaping symlinks and XML declarations
   cannot escape the game's folder. EA activation, the local LSX service and Wine touchup/registry preparation are

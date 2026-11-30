@@ -148,7 +148,8 @@ class EAStore : StoreLibrary {
             val folder = install?.let { completedFolder(context, it) }
             StoreGame(store = id, gameId = gameId, title = game?.title ?: install!!.title,
                 installed = folder != null, installPath = folder?.absolutePath, sizeBytes = install?.sizeBytes ?: 0,
-                artUrl = game?.artUrl ?: install?.art, installedVersion = install?.version?.takeIf { it.isNotBlank() },
+                artUrl = game?.artUrl ?: install?.art,
+                installedVersion = install?.version?.takeIf { folder != null && it.isNotBlank() },
                 holding = if (game != null) StoreHolding.OWNED else StoreHolding.NOT_OWNED)
         }
     }
