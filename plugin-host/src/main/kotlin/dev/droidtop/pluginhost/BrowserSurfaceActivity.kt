@@ -40,6 +40,7 @@ class BrowserSurfaceActivity : Activity() {
     private var pageLoading = false
     private var canGoBack = false
     private var backInFlight = false
+    private var backNavigation: CompletableDeferred<Unit>? = null
     private data class SurfaceSize(val width: Int, val height: Int, val density: Int)
     private val sizes = kotlinx.coroutines.channels.Channel<SurfaceSize>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private val events = kotlinx.coroutines.channels.Channel<WebSurfaceEvents.Event>(32)
@@ -114,6 +115,7 @@ class BrowserSurfaceActivity : Activity() {
             for (event in events) {
                 when (event.kind) {
                     "navigation" -> {
+                        backNavigation?.complete(Unit)
                         downloadStatus.visibility = View.GONE
                         val url = event.url?.takeIf { it.isNotBlank() }
                         pageLabel = url?.let {
@@ -136,6 +138,7 @@ class BrowserSurfaceActivity : Activity() {
                         refreshLoadingIndicator()
                     }
                     "error" -> {
+                        backNavigation?.complete(Unit)
                         pageLoading = false
                         refreshLoadingIndicator()
                         refreshBackButton()
@@ -343,15 +346,22 @@ class BrowserSurfaceActivity : Activity() {
         if (!receivedSurface || !canGoBack) return false
         val p = provider ?: return false
         val asked = session ?: return false
+        val navigation = CompletableDeferred<Unit>()
+        backNavigation = navigation
         backInFlight = true
         refreshBackButton()
         refreshLoadingIndicator()
         scope.launch {
-            try { remote { p.back(asked.token) } }
+            try {
+                remote { p.back(asked.token) }
+                // The Binder reply can arrive before Gecko commits the history change.
+                withTimeoutOrNull(BACK_NAVIGATION_WAIT_MS) { navigation.await() }
+            }
             catch (_: TimeoutCancellationException) { failed() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed() }
             finally {
+                backNavigation = null
                 backInFlight = false
                 if (!isFinishing && !isDestroyed) {
                     refreshBackButton()
@@ -418,6 +428,7 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     companion object {
+        private const val BACK_NAVIGATION_WAIT_MS = 1_500L
         const val RELAY = "web.view.surface.v2"
         const val LEGACY_RELAY = "web.view.surface.v1"
         private class Session(val token: String, val pluginId: String, val label: String, val browse: Boolean, val fallback: () -> Unit) {
