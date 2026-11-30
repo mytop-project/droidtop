@@ -125,8 +125,12 @@ class BrowserSurfaceActivity : Activity() {
                         refreshLoadingIndicator()
                         back.isEnabled = canGoBack && !backInFlight
                         location.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                        location.text = event.message?.takeIf { it.isNotBlank() }
-                            ?: getString(R.string.browser_surface_page_failed)
+                        val reason = event.message?.takeIf { it.isNotBlank() }
+                        location.text = if (reason == null) {
+                            getString(R.string.browser_page_load_failed)
+                        } else {
+                            getString(R.string.browser_surface_error_recovery, reason)
+                        }
                     }
                 }
             }
