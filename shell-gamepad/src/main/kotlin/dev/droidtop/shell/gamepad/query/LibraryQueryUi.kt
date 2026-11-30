@@ -45,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.asImageBitmap
@@ -90,6 +92,7 @@ import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.theme.EsDeNavigationSounds
 import dev.droidtop.ui.shared.holdKeyFocus
+import dev.droidtop.shell.gamepad.hosted.typedText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -524,6 +527,7 @@ internal fun LibrarySearchDialog(
     }
     val text = field.text
     val fieldFocus = remember { FocusRequester() }
+    var fieldFocused by remember { mutableStateOf(false) }
     // The panel's own focus, which it takes back whenever the field gives focus up (mytop-project/tracker#747).
     val panelFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -1074,6 +1078,16 @@ internal fun LibrarySearchDialog(
                 // Under the handler, so it always hears the pad: Back hiding the on-screen keyboard clears the
                 // field's focus, and with no focus inside the panel D-pad Up and A did nothing while a tap still
                 // worked (console, mytop-project/tracker#747). The rows take no focus (padRow), so the panel holds it.
+                .onPreviewKeyEvent { event ->
+                    if (fieldFocused || focusKey != null || choosing != null) return@onPreviewKeyEvent false
+                    val typed = typedText(event.nativeKeyEvent) ?: return@onPreviewKeyEvent false
+                    val selection = field.selection
+                    val updated = field.text.replaceRange(selection.min, selection.max, typed)
+                    field = TextFieldValue(updated, selection = TextRange(selection.min + typed.length))
+                    typing = true
+                    onTextChange(updated)
+                    true
+                }
                 .holdKeyFocus(panelFocus)
                 .clip(MenuTokens.OverlayShape)
                 .background(MenuTokens.OverlaySurface)
@@ -1136,6 +1150,7 @@ internal fun LibrarySearchDialog(
                         }
                     }
                     .focusRequester(fieldFocus)
+                    .onFocusChanged { fieldFocused = it.isFocused }
                     .clip(dev.droidtop.shell.gamepad.Corners.Crisp)
                     .background(MenuTokens.SurfaceSelected)
                     .padding(12.dp),
