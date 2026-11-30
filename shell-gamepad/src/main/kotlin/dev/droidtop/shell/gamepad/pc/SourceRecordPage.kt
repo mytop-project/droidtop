@@ -342,10 +342,10 @@ internal fun SourceRecordPage(
         }
         return if (working) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
     }
-    // A build's host list, open over the page (mytop-project/tracker#859): Try in order first, focused, then each host.
-    var hostsOf by remember(source.key, externalId, tab) { mutableStateOf<RecordAction.Group?>(null) }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val record = answer?.record
+    // The host chooser belongs to the record that supplied its mirror list.
+    var hostsOf by remember(source.key, externalId, tab, record) { mutableStateOf<RecordAction.Group?>(null) }
     var armed by remember(source.key, externalId, tab, record) {
         mutableStateOf<Pair<Int, RecordAction>?>(null)
     }
