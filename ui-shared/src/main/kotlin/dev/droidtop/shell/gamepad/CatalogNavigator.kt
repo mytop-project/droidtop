@@ -2101,9 +2101,12 @@ private fun SettingsSearchOverlay(
     // is pure and in-memory, and a null index (still building) filters to
     // nothing so the loading line below is what shows.
     val results = remember(index, query) { SettingsSearchIndex.search(index ?: emptyList(), query) }
-    var selected by remember { mutableStateOf(0) }
-    LaunchedEffect(results.size) {
-        selected = selected.coerceIn(0, (results.size - 1).coerceAtLeast(0))
+    var selected by remember(query, index) { mutableStateOf(0) }
+    val resultsList = rememberLazyListState()
+    LaunchedEffect(results, selected) {
+        if (selected in results.indices && resultsList.layoutInfo.visibleItemsInfo.none { it.index == selected }) {
+            resultsList.scrollToItem(selected)
+        }
     }
     Column(modifier = Modifier.fillMaxSize()) {
         MenuHeader("Search settings", "Type a setting's name")
@@ -2190,6 +2193,7 @@ private fun SettingsSearchOverlay(
                 )
             else -> {
                 LazyColumn(
+                    state = resultsList,
                     modifier = Modifier
                         .fillMaxSize()
                         .focusable()
