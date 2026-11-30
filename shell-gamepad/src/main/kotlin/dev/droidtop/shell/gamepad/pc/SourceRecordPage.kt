@@ -30,6 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.droidtop.library.GameUpdates
@@ -331,6 +334,15 @@ internal fun SourceRecordPage(
     var focusIndex by remember(source.key, externalId, tab) { mutableIntStateOf(0) }
     var armed by remember(source.key, externalId, tab) { mutableStateOf<Int?>(null) }
     var runningControls by remember(source.key, externalId) { mutableStateOf(emptySet<String>()) }
+    fun progressSemantics(action: RecordAction?): Modifier {
+        val working = when (action) {
+            RecordAction.SignIn, RecordAction.PassCheck -> openingAccountBrowser
+            RecordAction.Retry -> retrying
+            is RecordAction.Control -> action.control.id in runningControls
+            else -> false
+        }
+        return if (working) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    }
     // A build's host list, open over the page (mytop-project/tracker#859): Try in order first, focused, then each host.
     var hostsOf by remember(source.key, externalId, tab) { mutableStateOf<RecordAction.Group?>(null) }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
@@ -594,6 +606,7 @@ internal fun SourceRecordPage(
                             title = row.title,
                             value = row.value,
                             switchOn = row.on,
+                            modifier = progressSemantics(row.action),
                             subtitle = row.subtitle,
                             selected = index == focusIndex,
                             chevron = row.action != null,
@@ -619,6 +632,7 @@ internal fun SourceRecordPage(
                             title = row.title,
                             value = row.value,
                             switchOn = row.on,
+                            modifier = progressSemantics(row.action),
                             subtitle = when {
                                 control != null && control.id in runningControls -> context.getString(R.string.record_control_working)
                                 armed == index -> armedWords(row.action) ?: row.subtitle
