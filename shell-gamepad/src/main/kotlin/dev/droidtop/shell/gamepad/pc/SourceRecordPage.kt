@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -308,13 +307,20 @@ internal fun SourceRecordPage(
     // droidtop's saved copy first, so the page shows at once, then the source's answer (mytop-project/tracker#599).
     // Asked again after a sign-in, which gives the source's download links.
     var asked by remember(source.key, externalId) { mutableIntStateOf(0) }
-    val answer by produceState<UpdateSources.RecordAnswer?>(null, source.key, externalId, asked) {
-        if (value == null) value = library.savedSourceRecord(source.key, externalId)
-        value = library.sourceRecord(source.key, externalId)
+    var answer by remember(source.key, externalId) { mutableStateOf<UpdateSources.RecordAnswer?>(null) }
+    androidx.compose.runtime.LaunchedEffect(library, source.key, externalId, asked) {
+        if (answer == null) answer = library.savedSourceRecord(source.key, externalId)
+        answer = library.sourceRecord(source.key, externalId)
     }
-    val signedOut by produceState(false, source.key, asked) { value = library.sourceSignedOut(source.key) }
+    var signedOut by remember(source.key) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(library, source.key, asked) {
+        signedOut = library.sourceSignedOut(source.key)
+    }
     // Asked after the record: the record's own call is what meets a site's check.
-    val needsCheck by produceState(false, source.key, asked, answer) { value = library.sourceNeedsCheck(source.key) }
+    var needsCheck by remember(source.key) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(library, source.key, asked, answer) {
+        needsCheck = library.sourceNeedsCheck(source.key)
+    }
     var tab by remember(source.key, externalId) { mutableStateOf(startTab) }
     var focusIndex by remember(source.key, externalId, tab) { mutableIntStateOf(0) }
     var armed by remember(source.key, externalId, tab) { mutableStateOf<Int?>(null) }
