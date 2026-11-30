@@ -94,11 +94,12 @@ class ComputerEntriesProvider(private val context: Context) : LibraryProvider {
     private fun answerFor(entry: LibraryEntry): String {
         val (computerId, key) = entry.id.removePrefix("computer:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
         val computer = Computers.list(context).firstOrNull { it.id == computerId }
-        val name = computer?.name ?: "one of your computers"
+            ?: return "The computer for ${entry.title} is no longer paired. Pair it again in Computers and handhelds."
+        val name = computer.name
         return when {
-            computer != null && entry.kind == LibraryEntryKind.REMOTE_STREAM ->
+            entry.kind == LibraryEntryKind.REMOTE_STREAM ->
                 ComputerLaunch.openWindowcast(context, computer, null, entry.title, "${entry.title} is installed on $name; its window is shown if it is open there.", entry.id)
-            computer == null || entry.kind != LibraryEntryKind.COMPUTER_GAME -> "${entry.title} is installed on $name, not on this device"
+            entry.kind != LibraryEntryKind.COMPUTER_GAME -> "${entry.title} is installed on $name, not on this device"
             // Opening a computer's game streams it from there (mytop-project/tracker#860): Steam's too, through windowcast.
             else -> ComputerLaunch.stream(context, computer, key, entry.title, entry.id)
         }
