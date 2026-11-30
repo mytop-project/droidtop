@@ -445,7 +445,7 @@ object PluginJobsScreen {
         val own = entry.statusLine.takeIf { entry.numbers == null && it.isNotBlank() }
         val first = when {
             entry.hold != null -> entry.hold!!
-            entry.paused -> "Paused"
+            entry.paused -> pausedStatus(entry)
             entry.state == JobState.WAITING_FOR_NETWORK -> "Waiting for the connection"
             entry.state == JobState.WAITING_TO_RETRY -> "Waiting to try again"
             moving && timeLeft != null -> timeLeft
@@ -522,13 +522,16 @@ object PluginJobsScreen {
      */
     internal fun standingLine(entry: PluginJobsCenter.Entry): String? = when {
         entry.hold != null -> entry.hold
-        entry.paused -> "Paused"
+        entry.paused -> pausedStatus(entry)
         entry.state == JobState.WAITING_FOR_NETWORK -> "Waiting for the connection"
         entry.state == JobState.WAITING_TO_RETRY -> "Waiting to try again"
         // A job with nothing to count says its own line, as the only sign of what it does.
         compactValue(entry) == null -> entry.statusLine.takeIf { it.isNotBlank() }
         else -> null
     }
+
+    private fun pausedStatus(entry: PluginJobsCenter.Entry): String =
+        if (entry.statusLine == "Plugin is unavailable" || entry.statusLine == "Resume failed") entry.statusLine else "Paused"
 
     /** How many parts [entry] is counted in, for a segmented bar: its things to do when it counts 2 or more, else 0. Pure. */
     fun partsOf(entry: PluginJobsCenter.Entry): Int = entry.numbers?.itemsTotal?.takeIf { it >= 2 } ?: 0
