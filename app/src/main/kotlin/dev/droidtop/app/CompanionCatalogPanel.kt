@@ -554,21 +554,38 @@ private fun CatalogActionRow(item: CatalogItem, onChanged: () -> Unit, asksFirst
     // nothing at all (rig, build 1809). The gamepad's Settings keeps statusById the same way.
     var status by remember(item.id) { mutableStateOf<String?>(null) }
     var asking by remember(item.id) { mutableStateOf(false) }
+    var running by remember(item.id) { mutableStateOf(false) }
     val state = (item as? ActionItem)?.state
     val value = status ?: item.value
     fun run() {
+        if (running) return
         asking = false
         when (item) {
             is ActionItem -> { item.run(context); onChanged() }
-            is AsyncActionItem -> scope.launch {
+            is AsyncActionItem -> {
+                running = true
                 status = "Working…"
-                status = withContext(Dispatchers.IO) { item.run(context) { line -> status = line } }.ifBlank { null }
-                onChanged()
+                scope.launch {
+                    try {
+                        status = withContext(Dispatchers.IO) { item.run(context) { line -> status = line } }.ifBlank { null }
+                        onChanged()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        status = FailureText.of("Settings", error)
+                    } finally {
+                        running = false
+                    }
+                }
             }
             else -> Unit
         }
     }
-    CatalogRow(item.title, item.subtitle, value, progress = item.progress, look = item.progressLook, statusMark = item.statusMark, switchOn = state) { if (asksFirst) asking = true else run() }
+    CatalogRow(
+        item.title, item.subtitle, value,
+        progress = item.progress, look = item.progressLook, statusMark = item.statusMark, switchOn = state,
+        onClick = if (running) null else { { if (asksFirst) asking = true else run() } },
+    )
     if (asking) {
         CompanionAsk(item.confirmText ?: "${item.title}?", "Cancel", item.title, onSafe = { asking = false }, onAction = { run() })
     }
