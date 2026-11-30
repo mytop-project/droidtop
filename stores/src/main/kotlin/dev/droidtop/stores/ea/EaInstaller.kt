@@ -7,6 +7,10 @@ import dev.droidtop.library.stores.StoreInstallJob
 import dev.droidtop.library.stores.StoreProgress
 import dev.droidtop.stores.util.StoreDiskSpace
 import java.io.File
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -57,7 +61,15 @@ internal object EaInstaller {
             override fun beforeReplace(): Boolean {
                 if (!coroutine.isActive || failure.get() != null) return false
                 return try {
-                    File(folder, StoreInstallJob.IN_PROGRESS_MARKER).writeText(row.id)
+                    val marker = File(folder, StoreInstallJob.IN_PROGRESS_MARKER).toPath()
+                    try {
+                        Files.write(marker, row.id.toByteArray(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+                    } catch (_: FileAlreadyExistsException) {
+                        if (!Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS) || marker.toFile().readText() != row.id) {
+                            failure.compareAndSet(null, "Another operation owns the EA install progress marker.")
+                            return false
+                        }
+                    }
                     EaInstalls.put(context, row.copy(complete = false))
                     true
                 } catch (_: Exception) {

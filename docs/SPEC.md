@@ -30417,4 +30417,4 @@ The embedded browser sets Back and Close touch targets to at least 48 dp and sca
 
 The embedded browser shows a connection status until the provider view attaches. After attachment, the progress bar identifies page loading and history navigation for accessibility services.
 
-EA install completion and recovery verify that the progress marker belongs to the game before clearing it. A mismatched marker leaves the directory excluded from scanning.
+EA install completion and recovery verify that the progress marker belongs to the game before clearing it. A mismatched marker leaves the directory excluded from scanning. Before replacing files, an EA resume or update creates its own marker or verifies the existing one belongs to the game.
