@@ -449,6 +449,16 @@ internal fun CompanionActivitySection(layout: CompanionHomeLayout) {
                     }
                 }
             }
+            if (active.size > MAX_JOB_ROWS) {
+                PillRow {
+                    CompanionPill("View all downloads") {
+                        context.startActivity(
+                            PlaceLinks.intent(context, dev.droidtop.library.settings.Place.DOWNLOADS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+            }
             if (updates > 0) {
                 Text(
                     "Updates · " + dev.droidtop.library.settings.UpdatesWaiting.line(updates),
