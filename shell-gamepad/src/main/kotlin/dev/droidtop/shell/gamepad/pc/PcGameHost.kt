@@ -173,6 +173,7 @@ fun PcGameStandalone(
                 entry = game,
                 siblings = fold.siblings[game.id] ?: listOf(game),
                 onPlay = { launch.launch(game) },
+                onOpenDownloads = onOpenDownloads,
                 onPlayCopy = { copy -> launch.launch(copy) },
                 onToggleFavorite = { scope.launch { library.toggleFavorite(game) } },
                 onOpenOptions = {

@@ -96,6 +96,7 @@ internal fun PcGamePage(
     // nothing to group with.
     siblings: List<LibraryEntry>,
     onPlay: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenOptions: () -> Unit,
     // "Choose a runner" on a game no runner offers: opens the Engine picker (mytop-project/tracker#287).
@@ -573,6 +574,16 @@ internal fun PcGamePage(
         } else if (play.chooseEngine) {
             onChooseEngine()
         } else if (play.pressable) {
+            when (val storeStage = play.store) {
+                StoreStage.DOWNLOADING, StoreStage.PAUSED, StoreStage.WAITING, StoreStage.FAILED -> {
+                    setupLine = continueStoreDownload(context, entry, checkNotNull(storeStage)) {
+                        onClose()
+                        onOpenDownloads()
+                    }
+                    return
+                }
+                else -> Unit
+            }
             // The setup step runs over the page, which stays: closing it
             // hid the page behind the offer (mytop-project/tracker#293).
             if (play.ready) playAt?.takeIf { it.isAttached }?.let { FloodOrigin.markLaunch(screenRect(it, view)) }

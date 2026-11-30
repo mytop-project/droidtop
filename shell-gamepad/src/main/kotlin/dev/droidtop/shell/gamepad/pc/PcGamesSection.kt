@@ -1590,6 +1590,7 @@ internal fun PcGamesSection(
             entry = pageEntry,
             siblings = folded?.siblings?.get(pageEntry.id) ?: listOf(pageEntry),
             onPlay = { launch(pageEntry) },
+            onOpenDownloads = { onOpenSection(GamingSection.DOWNLOADS) },
             // A copy's own row on Versions: its Install, Update or Play.
             onPlayCopy = { copy -> launch(copy) },
             onToggleFavorite = { onToggleFavorite(pageEntry) },
