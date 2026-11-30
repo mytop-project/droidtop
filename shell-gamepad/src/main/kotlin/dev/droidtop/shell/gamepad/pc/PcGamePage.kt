@@ -264,18 +264,21 @@ internal fun PcGamePage(
         }
     }
     // The game's versions on the person's other devices (docs/SPEC.md 7o, "Versions").
-    val elsewhere by produceState(emptyList<dev.droidtop.library.computers.ComputerLibrary.VersionElsewhere>(), entry.id) {
+    val remoteLibrary = dev.droidtop.library.computers.ComputerLibrary
+    val remoteRevision by remoteLibrary.changes.collectAsState()
+    val remoteKeys = remember(entry) { remoteLibrary.keysOf(entry) }
+    val elsewhere by produceState(emptyList<dev.droidtop.library.computers.ComputerLibrary.VersionElsewhere>(), remoteKeys, remoteRevision) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                dev.droidtop.library.computers.ComputerLibrary.versionsElsewhere(
+                remoteLibrary.versionsElsewhere(
                     context,
-                    dev.droidtop.library.computers.ComputerLibrary.keysOf(entry),
+                    remoteKeys,
                     dev.droidtop.net.peer.DeviceIdentity.id(context),
                 )
             }.getOrDefault(emptyList())
         }
     }
-    val pairedComputers by produceState(emptyList<dev.droidtop.net.peer.Computer>(), entry.id) {
+    val pairedComputers by produceState(emptyList<dev.droidtop.net.peer.Computer>(), entry.id, remoteRevision) {
         value = withContext(Dispatchers.IO) { runCatching { dev.droidtop.net.peer.Computers.list(context) }.getOrDefault(emptyList()) }
     }
     val originText by produceState<String?>(null, entry.id) {

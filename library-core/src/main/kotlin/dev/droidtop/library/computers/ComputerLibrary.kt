@@ -11,6 +11,9 @@ import dev.droidtop.library.consoles.RomDatabase
 import dev.droidtop.net.peer.AgentNative
 import dev.droidtop.net.peer.Computer
 import dev.droidtop.net.peer.Computers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -25,6 +28,9 @@ import java.io.File
  * device's games, is the agent core's file `files/agent/library.json`.
  */
 object ComputerLibrary {
+    private val receivedChanges = MutableStateFlow(0)
+    val changes: StateFlow<Int> get() = receivedChanges
+
     fun stateFile(context: Context): File = File(Computers.folder(context), "library.json")
 
     /**
@@ -226,6 +232,7 @@ object ComputerLibrary {
             }
         Computers.noteSync(context, computer.id, line)
         val arrived = AgentNative.failure(reply) == null && (written > 0 || reply.optInt("pulled") > 0 || reply.optInt("applied") > 0)
+        if (arrived) receivedChanges.update { it + 1 }
         return Synced(line, arrived)
     }
 
