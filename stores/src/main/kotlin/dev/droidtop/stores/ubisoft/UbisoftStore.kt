@@ -72,7 +72,7 @@ class UbisoftStore : StoreLibrary {
             val signedIn = renewed(fromPage, open(fromPage))
             synchronized(accountLock) {
                 requireCurrentAccount(generation)
-                if (readSession(context)?.userId != signedIn.userId) {
+                if (signedIn.userId.isBlank() || readSession(context)?.userId != signedIn.userId) {
                     java.nio.file.Files.deleteIfExists(libraryFile(context).toPath())
                 }
                 write(context, signedIn)
@@ -345,9 +345,12 @@ class UbisoftStore : StoreLibrary {
         fun encode(games: List<Game>): String =
             JSONArray(games.map { JSONObject().put("id", it.id).put("title", it.title).put("art", it.artUrl ?: "") }).toString()
 
-        fun decode(text: String): List<Game> = runCatching {
+        fun decode(text: String): List<Game> {
             val array = JSONArray(text)
-            (0 until array.length()).map { i -> array.getJSONObject(i).let { Game(it.getString("id"), it.getString("title"), it.optString("art", "").ifBlank { null }) } }
-        }.getOrDefault(emptyList())
+            return (0 until array.length()).map { i ->
+                val row = array.getJSONObject(i)
+                Game(row.getString("id"), row.getString("title"), row.optString("art", "").ifBlank { null })
+            }
+        }
     }
 }
