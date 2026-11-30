@@ -95,6 +95,14 @@ class EAStore : StoreLibrary {
         runCatchingCancellable {
             val owner = EaAuth.libraryOwner(context) ?: error("Sign in to the EA app again")
             var token = EaAuth.accessToken(context) ?: error("Sign in to the EA app again")
+            fun queryLibrary(query: String, variables: JSONObject): String =
+                try {
+                    graphql(token, query, variables)
+                } catch (_: SignedOut) {
+                    token = EaAuth.refreshNow(context, token) ?: error("Sign in to the EA app again")
+                    graphql(token, query, variables)
+                }
+
             val offers = ArrayList<String>()
             val seenCursors = HashSet<String>()
             var next: String? = null
@@ -103,10 +111,7 @@ class EAStore : StoreLibrary {
                 check(seenCursors.size < MAX_LIBRARY_PAGES - 1) { "EA returned too many library pages. Try refreshing again." }
                 next?.let { check(seenCursors.add(it)) { "EA sent the same library page twice. Try refreshing again." } }
                 val variables = JSONObject().put("limit", 100).apply { next?.let { put("next", it) } }
-                val body = try { graphql(token, ENTITLEMENTS, variables) } catch (_: SignedOut) {
-                    token = EaAuth.refreshNow(context, token) ?: error("Sign in to the EA app again")
-                    graphql(token, ENTITLEMENTS, variables)
-                }
+                val body = queryLibrary(ENTITLEMENTS, variables)
                 val page = entitlementsOf(body)
                 offers += page.first
                 next = page.second
@@ -114,7 +119,7 @@ class EAStore : StoreLibrary {
             val installedOffers = EaInstalls.read(context).associate { it.id to it.offerId }
             val games = offers.distinct().chunked(100).flatMap { chunk ->
                 ensureActive()
-                productsOf(graphql(token, OFFERS, JSONObject().put("offerIds", JSONArray(chunk))))
+                productsOf(queryLibrary(OFFERS, JSONObject().put("offerIds", JSONArray(chunk))))
             }.groupBy { it.id }.map { (gameId, candidates) ->
                 candidates.firstOrNull { it.offerId == installedOffers[gameId] } ?: candidates.first()
             }
