@@ -72,7 +72,7 @@ class BrowserSurfaceActivity : Activity() {
             text = asked.label
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(16, 12, 16, 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
@@ -81,13 +81,18 @@ class BrowserSurfaceActivity : Activity() {
         }
         downloadStatus = TextView(this).apply {
             setText(R.string.browser_download_offer_rejected)
-            setPadding(16, 12, 16, 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = View.GONE
         }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
-        val close = Button(this).apply { setText(R.string.browser_surface_close); setOnClickListener { end() } }
+        val close = Button(this).apply {
+            minimumHeight = dp(48)
+            setText(R.string.browser_surface_close)
+            setOnClickListener { end() }
+        }
         back = Button(this).apply {
+            minimumHeight = dp(48)
             setText(R.string.browser_surface_back)
             isEnabled = false
             setOnClickListener { navigateBack() }
@@ -346,6 +351,8 @@ class BrowserSurfaceActivity : Activity() {
     private fun refreshLoadingIndicator() {
         loading.visibility = if (pageLoading || backInFlight || !receivedSurface) View.VISIBLE else View.INVISIBLE
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun refreshBackButton() {
         back.isEnabled = receivedSurface && canGoBack && !backInFlight
