@@ -1,5 +1,7 @@
 <resources>
-    <string name="browser_surface_loading">Loading browser</string>
+    <string name="browser_surface_loading">Loading page</string>
+    <string name="browser_surface_connecting">Connecting to Droidtop Browser…</string>
+    <string name="browser_surface_loading_previous">Loading previous page</string>
     <string name="browser_surface_close">Close</string>
     <string name="browser_surface_back">Back</string>
     <string name="browser_surface_back_pending">The previous page hasn\'t opened yet.</string>

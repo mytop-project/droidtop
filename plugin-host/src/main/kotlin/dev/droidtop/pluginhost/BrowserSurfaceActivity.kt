@@ -51,6 +51,7 @@ class BrowserSurfaceActivity : Activity() {
     private lateinit var downloadStatus: TextView
     private var pageGeneration = 0L
     private lateinit var loading: ProgressBar
+    private lateinit var connecting: TextView
     private lateinit var back: Button
     /** SurfaceView owns this package; this reference only forwards API 33+ configuration. */
     private var embeddedSurface: android.view.SurfaceControlViewHost.SurfacePackage? = null
@@ -76,7 +77,11 @@ class BrowserSurfaceActivity : Activity() {
         }
         loading = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
-            contentDescription = getString(R.string.browser_surface_loading)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        connecting = TextView(this).apply {
+            setText(R.string.browser_surface_connecting)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         downloadStatus = TextView(this).apply {
@@ -101,6 +106,7 @@ class BrowserSurfaceActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(location)
             addView(loading, LinearLayout.LayoutParams(-1, -2))
+            addView(connecting)
             addView(downloadStatus)
             addView(surfaceView, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(LinearLayout(this@BrowserSurfaceActivity).apply {
@@ -349,7 +355,20 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     private fun refreshLoadingIndicator() {
-        loading.visibility = if (pageLoading || backInFlight || !receivedSurface) View.VISIBLE else View.INVISIBLE
+        connecting.visibility = if (receivedSurface) View.GONE else View.VISIBLE
+        val loadingLabel = when {
+            !receivedSurface -> null
+            backInFlight -> getString(R.string.browser_surface_loading_previous)
+            pageLoading -> getString(R.string.browser_surface_loading)
+            else -> null
+        }
+        loading.importantForAccessibility = if (loadingLabel == null) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        if (loading.contentDescription != loadingLabel) loading.contentDescription = loadingLabel
+        loading.visibility = if (!receivedSurface || loadingLabel != null) View.VISIBLE else View.INVISIBLE
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

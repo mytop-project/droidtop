@@ -30414,3 +30414,5 @@ The embedded browser keeps the page open if Back is acknowledged without a promp
 Embedded browser sessions that require isolated browsing or download-body handoff wait for the capability-aware relay. A legacy relay cannot supply either capability.
 
 The embedded browser sets Back and Close touch targets to at least 48 dp and scales status padding with display density.
+
+The embedded browser shows a connection status until the provider view attaches. After attachment, the progress bar identifies page loading and history navigation for accessibility services.
