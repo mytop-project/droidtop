@@ -140,11 +140,12 @@ object JobHistory {
     }
 
     /** Forgets the archived jobs of [kind], or every one when it is null. */
-    fun clear(context: Context, kind: Kind? = null) {
-        if (!exists(context)) return
-        val db = db(context) ?: return
-        if (kind == null) db.delete("jobs", null, null) else db.delete("jobs", "kind = ?", arrayOf(kind.name))
+    fun clear(context: Context, kind: Kind? = null): Int {
+        if (!exists(context)) return 0
+        val db = db(context) ?: throw SQLiteException("Could not open job history")
+        val removed = if (kind == null) db.delete("jobs", "1", null) else db.delete("jobs", "kind = ?", arrayOf(kind.name))
         refreshCount(context)
+        return removed
     }
 
     /** Drops what is older than [keepDays] allows, at [nowMs]; nothing when history is kept until cleared. */

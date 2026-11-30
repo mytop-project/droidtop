@@ -266,9 +266,19 @@ object PluginJobsScreen {
                                 title = if (kind == null) "Clear older jobs" else "Clear older ${kind.label.lowercase()}",
                                 confirmTitle = "Clear them?",
                                 run = { ctx, _ ->
-                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { JobHistory.clear(ctx, kind) }
+                                    val removed = try {
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { JobHistory.clear(ctx, kind) }
+                                    } catch (error: android.database.sqlite.SQLiteException) {
+                                        android.util.Log.w("droidtop.jobs", "Could not clear older jobs", error)
+                                        null
+                                    }
                                     historyChanges.value++
-                                    "Cleared"
+                                    when (removed) {
+                                        null -> "Could not clear older jobs. Try again."
+                                        0 -> "No older jobs to clear."
+                                        1 -> "Cleared 1 older job."
+                                        else -> "Cleared $removed older jobs."
+                                    }
                                 },
                             ),
                         )
