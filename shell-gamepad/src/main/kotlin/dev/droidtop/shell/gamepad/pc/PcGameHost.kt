@@ -79,7 +79,11 @@ fun rememberPcLaunch(onLaunch: (LibraryEntry) -> Unit, onOpenDownloads: () -> Un
             offer = offer,
             launch = { entry ->
                 when (val stage = storeStageOf(entry, entry.downloadKey()?.let { downloads[it] })) {
-                    StoreStage.INSTALL, StoreStage.UPDATE -> offer.value = StoreInstallOffer(entry, stage)
+                    StoreStage.INSTALL, StoreStage.UPDATE -> {
+                        val unavailable = entry.ownStore()?.installUnavailableReason
+                        if (unavailable != null) say(context, unavailable)
+                        else offer.value = StoreInstallOffer(entry, stage)
+                    }
                     StoreStage.WISHLIST -> say(context, openOnStore(context, entry))
                     null -> currentLaunch(entry)
                     else -> say(context, continueStoreDownload(context, entry, stage) { currentOpenDownloads() })

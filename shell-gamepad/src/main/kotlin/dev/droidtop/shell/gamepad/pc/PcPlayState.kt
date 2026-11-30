@@ -129,6 +129,9 @@ internal fun storePlayState(stage: StoreStage, entry: LibraryEntry, download: Pl
     val own = entry.ownStore() != null
     return when (stage) {
         StoreStage.INSTALL -> {
+            entry.ownStore()?.installUnavailableReason?.let {
+                return PcPlayState("Install unavailable", it, pressable = false, ready = false, store = stage)
+            }
             val size = (entry.pcInfo?.sizeBytes ?: 0L).takeIf { it > 0 }?.let { "Downloads ${dev.droidtop.library.format.ValueFormat.size(it)}" }
             PcPlayState(
                 "Install",
@@ -370,6 +373,7 @@ internal fun LibraryEntry.ownStore(): StoreLibrary? = StoreLibraries.forKey(pcIn
  * Returns the line to show.
  */
 internal suspend fun startOwnStoreInstall(context: Context, entry: LibraryEntry, store: StoreLibrary, folderPath: String): String {
+    store.installUnavailableReason?.let { return it }
     val key = entry.pcInfo?.storeId ?: entry.id
     val folder = folderPath.ifBlank {
         withContext(Dispatchers.IO) {

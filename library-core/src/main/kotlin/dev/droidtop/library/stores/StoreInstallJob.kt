@@ -104,6 +104,7 @@ object StoreInstallJob {
      */
     fun start(context: Context, key: String, title: String, root: File, sizeBytes: Long = 0L, automatic: Boolean = false): String? {
         val store = StoreLibraries.forKey(key) ?: return null
+        if (store.installUnavailableReason != null) return null
         return PluginJobsCenter.startNative(
             context = context,
             kind = KIND,

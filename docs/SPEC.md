@@ -16917,7 +16917,9 @@ follows:
   Ubisoft's GraphQL service (`AllGames`, `games(filterBy: {isOwned: true})`:
   space id, name, cover). A missing owned-games list fails the refresh and keeps
   the previous library. An explicit empty list clears it. Ubisoft serves games only through Ubisoft Connect, so
-  this store lists them and its Install says so; running Ubisoft Connect in a
+  this store lists them. For Ubisoft, Battle.net, and Xbox, the game page
+  explains where to install and droidtop does not queue a download.
+  Running Ubisoft Connect in a
   Wine prefix (`uplay://launch/<id>`) is the next Ubisoft step on
   mytop-project/tracker#335.
 - **Xbox** (`XboxStore`; mytop-project/tracker#335, built to the recommendation of its
