@@ -46,8 +46,9 @@ internal object BodyDownloadRelay {
                     check(allowed(app, record))
                     WebViewProviders.bodyReady(token, transport)
                 }
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 release()
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
                 withContext(Dispatchers.Main) { unavailable() }
                 false
             }
@@ -75,8 +76,9 @@ internal object BodyDownloadRelay {
                     plugin.attachRelay(record.manifest.id, CAPABILITY, host.asBinder())
                 }
                 withTimeout(5_000) { ready.await() }
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 synchronized(this) { failConnection() }
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
             }
         }
 
@@ -118,7 +120,11 @@ internal object BodyDownloadRelay {
                         // Keep the browser-owned window's offer protocol consistent with the embedded surface.
                         false
                     }
-                    runCatching { call { endpoint.acknowledge(token, offerId, accepted) } }
+                    try {
+                        call { endpoint.acknowledge(token, offerId, accepted) }
+                    } catch (error: Exception) {
+                        if (error is CancellationException && error !is TimeoutCancellationException) throw error
+                    }
                 }
             }
         }
