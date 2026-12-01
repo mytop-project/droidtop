@@ -108,6 +108,7 @@ case "${1:-}" in
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
             user_autostart=${XDG_CONFIG_HOME:-${HOME:-}/.config}/autostart
             if panel=$(command -v lxqt-panel) &&
+                printf '%s\n' "$compositor_help" | grep -Fq -- '--shell-panel PATH' &&
                 [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
                 [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
                 if [ -e "$user_autostart/lxqt-panel_wayland.desktop" ] ||

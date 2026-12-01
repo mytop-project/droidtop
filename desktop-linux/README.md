@@ -44,7 +44,9 @@ chooser when the LXQt backend is absent.
 
 With a current `mytop-compositor` installed, the native LXQt preview starts
 the LXQt panel on a private Wayland connection for window and workspace
-controls. It masks LXQt's standard panel autostart entries for this session.
+controls. It masks LXQt's standard panel autostart entries only when the
+installed compositor supports a managed panel. Older versions leave startup
+to LXQt.
 If you already have a user override for either entry, LXQt handles panel
 startup and the private controls are unavailable. After a managed panel
 exits, **Super+Shift+P** restarts it.
