@@ -320,7 +320,14 @@ class RemoteStreamActivity : Activity() {
     }
 
     private fun send(input: Input) {
-        inputWorker.execute { sessions.session?.send(input) }
+        val session = sessions.session ?: return
+        try {
+            inputWorker.execute {
+                if (sessions.session === session) session.send(input)
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // A late input event can arrive after the activity shuts down the queue.
+        }
     }
 
     private fun touch(view: View, event: MotionEvent): Boolean {
