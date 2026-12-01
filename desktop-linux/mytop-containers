@@ -34,19 +34,21 @@ if [ -z "$id" ]; then
     error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
 fi
 
-while action=$(kdialog --title 'Mytop Containers' --menu 'Manage the configured Podman container' \
-    inspect 'Check status' start 'Start container' stop 'Stop container'); do
+while :; do
+    status='Unavailable'
+    if reply=$("$agent" inspect "$id"); then
+        status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
+    fi
+    action=$(kdialog --title 'Mytop Containers' --menu "Container status: $status" \
+        inspect 'Refresh status' start 'Start container' stop 'Stop container') || break
     case "$action" in
-        inspect|start) ;;
+        inspect) continue ;;
+        start) ;;
         stop) kdialog --title 'Mytop Containers' --yesno 'Stop the configured container?' || continue ;;
         *) exit 1 ;;
     esac
-    if reply=$("$agent" "$action" "$id"); then
+    if "$agent" "$action" "$id" >/dev/null; then
         case "$action" in
-            inspect)
-                status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
-                message="Container status: $status"
-                ;;
             start) message='Container start completed.' ;;
             stop) message='Container stop completed.' ;;
         esac
