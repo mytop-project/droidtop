@@ -22,7 +22,8 @@
         "tooltip-format": "{title}",
         "all-outputs": true,
         "on-click": "minimize-raise",
-        "on-click-middle": "close"
+        "on-click-middle": "close",
+        "on-click-right": "maximize"
     },
     "network": {
         "format-wifi": "Wi-Fi {signalStrength}%",
