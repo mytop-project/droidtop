@@ -5,7 +5,8 @@ SESSIONDIR ?= $(DATADIR)/wayland-sessions
 
 .PHONY: install
 install:
-	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)"
+	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(DATADIR)/xdg-desktop-portal"
+	install -m 644 mytop-portals.conf "$(DESTDIR)$(DATADIR)/xdg-desktop-portal/mytop-portals.conf"
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
 	set -e; for session in mytop mytop-lxqt mytop-native; do \

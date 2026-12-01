@@ -20,6 +20,8 @@ For the custom compositor, LXQt lists layer shell and wlr foreign toplevel manag
 
 Install Mako to receive desktop notifications in a direct native session. A nested preview leaves notifications with the parent desktop.
 
+For portal dialogs such as file selection, install `xdg-desktop-portal`, its GTK backend, and `dbus-update-activation-environment`. A direct native session publishes its Wayland display to newly activated desktop services. The installed Mytop portal configuration selects the GTK backend. [XDG Desktop Portal system integration](https://flatpak.github.io/xdg-desktop-portal/docs/system-integration.html)
+
 With `mytop-compositor`, Swaylock, Foot, and Fuzzel installed, select
 **Mytop (Native Preview)** in the display manager, or run
 `mytop-session --native` from a Linux TTY. The display manager shows
