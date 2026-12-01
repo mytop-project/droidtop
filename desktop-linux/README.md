@@ -34,7 +34,16 @@ Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file
 chooser when the LXQt backend is absent.
 
-The native LXQt preview still needs live validation. LXQt uses layer shell for panel placement. Its taskbar and workspace switcher expect protocols beyond the compositor's private Waybar integration. Use the regular LXQt session with Labwc or Sway for the upstream-supported path. [LXQt Wayland session documentation](https://lxqt-project.org/wiki/Wayland-Session)
+With a current `mytop-compositor` installed, the native LXQt preview starts
+the LXQt panel on a private Wayland connection for window and workspace
+controls. It masks LXQt's standard panel autostart entries for this session.
+If you already have a user override for either entry, LXQt handles panel
+startup and the private controls are unavailable. After a managed panel
+exits, **Super+Shift+P** restarts it.
+
+The native LXQt preview still needs live validation of taskbar, workspace and
+session behavior. The regular LXQt session with Labwc or Sway is the
+upstream-supported path. [LXQt Wayland session documentation](https://lxqt-project.org/wiki/Wayland-Session)
 
 ## Mytop compositor preview
 

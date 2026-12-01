@@ -7,6 +7,8 @@ SESSIONDIR ?= $(DATADIR)/wayland-sessions
 install:
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(DATADIR)/xdg-desktop-portal"
 	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf "$(DESTDIR)$(DATADIR)/xdg-desktop-portal/"
+	install -d "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart"
+	install -m 644 lxqt-managed-panel/autostart/*.desktop "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart/"
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
 	set -e; for session in mytop mytop-lxqt mytop-native mytop-native-lxqt; do \
