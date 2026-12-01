@@ -3,6 +3,9 @@ package dev.droidtop.library
 import android.content.Context
 import dev.droidtop.library.integrations.CoreVerdict
 import dev.droidtop.library.integrations.EngineCoreList
+import dev.droidtop.shared.containers.ContainerArch
+import dev.droidtop.shared.runners.ElfHeader
+import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import java.io.File
 
 /**
@@ -288,18 +291,22 @@ object PcRunnerOptions {
 
     /**
      * Whether this folder's native Linux build can run here (docs/SPEC.md 3c). An x86 build on an arm64 device runs
-     * through FEX in the game's Linux games container, so it runs once that is set up; a build for this device's own
-     * architecture needs nothing. A Ren'Py game is an x86 build unless it ships `linux-aarch64` binaries (`py3-linux-aarch64`, or unprefixed in older builds); another game
-     * is one when its launcher is `<Game>.x86_64` or `.x86`, or an ELF built for x86.
+     * through translation in the game's Linux games container. Check the same launcher the runtime
+     * selects, so x86 tools beside an ARM64 launcher do not make it require translation.
      */
     private fun linuxBuildRunsHere(gameRoot: File, entryId: String): Boolean {
-        val host = dev.droidtop.shared.containers.ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
-        if (host != dev.droidtop.shared.containers.ContainerArch.ARM64) return true
-        val renPy = File(gameRoot, "lib").list()?.filter(dev.droidtop.shared.runners.RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
+        val host = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+        if (host != ContainerArch.ARM64) return true
+        val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot) ?: return true
+        val renPy = if (launcher.extension.equals("sh", ignoreCase = true)) {
+            File(gameRoot, "lib").list()?.filter(RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
+        } else emptyList()
         val needsTranslation = if (renPy.isNotEmpty()) {
             renPy.none { it.endsWith("-aarch64") }
         } else {
-            gameRoot.listFiles()?.any { it.isFile && it.extension.lowercase() in setOf("x86_64", "x86") } == true
+            val arch = runCatching { launcher.inputStream().use { ElfHeader.arch(it.readHeadBytes(ElfHeader.SIZE)) } }.getOrNull()
+            if (arch == null) launcher.extension.lowercase() in setOf("x86_64", "x86")
+            else arch == ContainerArch.X86_64 || arch == ContainerArch.X86
         }
         if (!needsTranslation) return true
         return PcGameRuntimeRegistry.runtime?.linuxGameReady(entryId) == true
