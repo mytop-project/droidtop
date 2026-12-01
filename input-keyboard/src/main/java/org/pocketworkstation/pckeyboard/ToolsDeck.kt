@@ -53,7 +53,9 @@ class ToolsDeck private constructor(
     private val remoteRow = LinearLayout(context)
     private val remoteLine = TextView(context)
     private val remoteNotice = TextView(context)
-    private val remoteListener: (RemoteStrip) -> Unit = { state -> post { showRemote(state) } }
+    private val remoteListener: (RemoteStrip) -> Unit = {
+        post { if (isAttachedToWindow) showRemote(RemoteTyping.strip.state) }
+    }
 
     // Emoji for the word just typed (mytop-project/tracker#903 H4), above the strip; hidden while there are none.
     private val emojiRow = LinearLayout(context)
@@ -98,6 +100,7 @@ class ToolsDeck private constructor(
             textSize = 12f
             setTextColor(colors.text)
             setTypeface(typeface, Typeface.BOLD)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = GONE
         }
         remoteRow.addView(remoteLine)
