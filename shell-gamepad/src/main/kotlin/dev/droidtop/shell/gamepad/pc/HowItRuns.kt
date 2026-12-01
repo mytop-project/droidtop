@@ -26,11 +26,11 @@ internal data class HowItRuns(
     val streams: List<Pair<dev.droidtop.net.peer.Computer, String>>,
     val storeOptions: List<dev.droidtop.library.stores.StorePlayOption>,
 ) {
-    /** Whether there is a choice to make: more than one way in all, so the dropdown is worth drawing. */
+    /** The menu also exposes launch actions that the main button cannot start. */
     fun hasChoice(primaryOutsideRunners: Boolean): Boolean {
-        val alternateCount = streams.size + storeOptions.size
-        return hasSavedOverride || runners.options.count { it.selectable } + alternateCount > 1 ||
-            (primaryOutsideRunners && alternateCount > 0)
+        val localCount = runners.options.count { it.selectable }
+        return hasSavedOverride || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
+            localCount > 1 || (primaryOutsideRunners && localCount > 0)
     }
 
     companion object {
@@ -76,8 +76,8 @@ internal data class HowItRuns(
 
 /**
  * The dropdown's rows. A runner on this device: pressing it makes it the game's runner, which Play then uses and which
- * stays until changed (Steam remembers a launch choice too); a runner that needs setup runs its setup first. A store's
- * other way to play and each "Stream from <computer>" start at once. [say] reports what happened, [onChanged] tells the
+ * stays until changed (Steam remembers a launch choice too); Play offers setup if the chosen runner needs it. A store's
+ * other way to play and each "Stream from <computer>" start at once. [launch] runs those actions, [onChanged] tells the
  * page to read the runner again, [close] closes the dropdown. Pure but for the actions.
  */
 internal fun howItRunsRows(
