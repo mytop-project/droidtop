@@ -121,6 +121,7 @@ object Computers {
         val current = devices(context)
         val previous = current.firstOrNull { it.id == computer.id && it.kind == computer.kind }
         val paired = if (previous == null) computer else computer.copy(
+            addresses = (computer.addresses + previous.addresses).distinct().take(MAX_ADDRESSES),
             showGames = previous.showGames,
             showApps = previous.showApps,
         )
