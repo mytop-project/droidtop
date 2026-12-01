@@ -32,7 +32,8 @@ If the launcher asks you to update the compositor, you can still choose
 Start the LXQt preview as a direct login. LXQt updates the user's D-Bus activation environment, which a nested preview would share with the parent desktop. For a nested compositor preview, use `--native`.
 
 **Super+Enter** opens QTerminal when it is installed in the LXQt preview,
-with Foot as the fallback.
+with Foot as the fallback. The LXQt application menu works independently of
+Fuzzel. Install Fuzzel to also open it with **Super+D**.
 **Super+Shift+E** opens the LXQt session menu when `lxqt-leave` is installed and
 the compositor supports `--session-menu`, including if the panel has exited.
 With an older compositor, the shortcut keeps its existing exit behavior.

@@ -49,7 +49,7 @@ case "${1:-}" in
                 exit 1
             fi
         fi
-        for dependency in mytop-compositor swaylock fuzzel; do
+        for dependency in mytop-compositor swaylock; do
             if ! command -v "$dependency" >/dev/null 2>&1; then
                 printf 'The native Mytop session needs %s.\n' "$dependency" >&2
                 exit 1
@@ -71,8 +71,13 @@ case "${1:-}" in
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" \
-            --terminal "$terminal" --launcher "$(command -v fuzzel)" \
-            --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
+            --terminal "$terminal" --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
+        if launcher=$(command -v fuzzel); then
+            set -- "$@" --launcher "$launcher"
+        elif [ "$desktop_mode" = --native ]; then
+            printf '%s\n' 'The native Mytop session needs fuzzel.' >&2
+            exit 1
+        fi
         if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
             set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
         fi

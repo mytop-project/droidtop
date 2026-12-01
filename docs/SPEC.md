@@ -128,7 +128,8 @@ is extracted. Its first milestone is a Linux login session for everyday developm
 - The native LXQt preview requires the extracted compositor to support launching
   a desktop session. It checks this before starting. The compositor manages
   the LXQt panel by default when supported. With MYTOP_NATIVE_PANEL=0, LXQt
-  manages panel startup using its own autostart settings.
+  manages panel startup using its own autostart settings. The LXQt application
+  menu is available without Fuzzel. Installing Fuzzel enables Super+D.
 
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
