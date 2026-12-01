@@ -29,9 +29,9 @@ Start the LXQt preview as a direct login. LXQt updates the user's D-Bus activati
 
 **Super+Enter** opens QTerminal when it is installed in the LXQt preview,
 with Foot as the fallback.
-**Super+Shift+E** opens the LXQt session menu when `lxqt-leave` is installed,
-including if the panel has exited. Update `mytop-compositor` alongside the
-session launcher for `--session-menu` support.
+**Super+Shift+E** opens the LXQt session menu when `lxqt-leave` is installed and
+the compositor supports `--session-menu`, including if the panel has exited.
+With an older compositor, the shortcut keeps its existing exit behavior.
 
 **Mytop Containers** in the application menu checks the configured rootless
 Podman container's status and lets you start or stop it. Install KDialog, jq,
