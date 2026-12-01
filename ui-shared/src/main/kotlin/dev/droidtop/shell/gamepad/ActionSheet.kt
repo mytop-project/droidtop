@@ -3,6 +3,7 @@ package dev.droidtop.shell.gamepad
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -114,6 +115,11 @@ internal fun ActionSheetBody(
 ) {
     var focusIndex by focus
     val choices = rows.filter { it is ActionRow || it is ActionTextRow }
+    val lastChoice = choices.lastIndex.coerceAtLeast(0)
+    val selectedIndex = focusIndex.coerceIn(0, lastChoice)
+    LaunchedEffect(focus, lastChoice) {
+        focusIndex = focusIndex.coerceIn(0, lastChoice)
+    }
     // The text row being typed in: while it is, the pad belongs to its field.
     var typing by remember(rows) { mutableStateOf<ActionTextRow?>(null) }
     MenuPanel(
@@ -124,8 +130,8 @@ internal fun ActionSheetBody(
         onPad = { press ->
             if (typing != null) return@MenuPanel false
             when (press.action) {
-                GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex, choices.size, press)
-                GamepadAction.A -> when (val chosen = choices.getOrNull(focusIndex)) {
+                GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex.coerceIn(0, lastChoice), choices.size, press)
+                GamepadAction.A -> when (val chosen = choices.getOrNull(focusIndex.coerceIn(0, lastChoice))) {
                     is ActionRow -> chosen.onSelect?.invoke()
                     is ActionTextRow -> typing = chosen
                     else -> Unit
@@ -164,7 +170,7 @@ internal fun ActionSheetBody(
                             subtitle = item.detail?.ifBlank { null },
                             value = if (item.secret && item.value.isNotEmpty()) "••••" else item.value.ifBlank { item.hint },
                             placeholder = item.value.isBlank(),
-                            selected = index == focusIndex,
+                            selected = index == selectedIndex,
                             onClick = {
                                 focusIndex = index
                                 typing = item
@@ -178,7 +184,7 @@ internal fun ActionSheetBody(
                         title = item.title,
                         subtitle = item.detail?.ifBlank { null },
                         danger = item.danger,
-                        selected = index == focusIndex,
+                        selected = index == selectedIndex,
                         progress = item.progress,
                         progressLook = item.look,
                         switchOn = item.switchOn,
