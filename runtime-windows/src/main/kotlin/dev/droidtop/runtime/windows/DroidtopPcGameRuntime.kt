@@ -742,8 +742,7 @@ class DroidtopPcGameRuntime(
     /** The device's own architecture. */
     private fun hostArch(): ContainerArch? = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
 
-    private fun unsupportedLinuxHost() =
-        PcLaunchResult(false, "This device does not report a supported architecture for Linux games.")
+    private fun unsupportedLinuxHost() = PcLaunchResult(false, UNSUPPORTED_LINUX_HOST)
 
     /**
      * The command and extra variables that run [program] here, through the container's [chosen] translator (FEX
@@ -809,6 +808,10 @@ class DroidtopPcGameRuntime(
         needsTranslation: Boolean,
         onStatus: (String) -> Unit,
     ): PcProvisionResult = linuxSetup.withLock {
+        val host = hostArch() ?: return@withLock PcProvisionResult(false, UNSUPPORTED_LINUX_HOST)
+        if (needsTranslation && host != ContainerArch.ARM64) {
+            return@withLock PcProvisionResult(false, "FEX translation for Linux games requires an ARM64 device.")
+        }
         val runtime = try {
             containerRuntime()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -925,6 +928,7 @@ class DroidtopPcGameRuntime(
         const val REDISTS_OVERRIDE = "droidtopRedists"
 
         private const val TAG = "droidtop.WineSetup"
+        private const val UNSUPPORTED_LINUX_HOST = "This device does not report a supported architecture for Linux games."
 
         /** gamenative's id for Wine's own Direct3D, the one wrapper that is not DXVK-based. */
         private const val WINED3D = "wined3d"
