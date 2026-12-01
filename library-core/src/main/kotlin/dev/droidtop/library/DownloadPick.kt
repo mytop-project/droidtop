@@ -79,7 +79,11 @@ object DownloadPick {
         if (served(d)) return -1
         // By the host's one name, so BZZHR ranks as BuzzHeavier (HostNames, mytop-project/tracker#859).
         val host = HostNames.key(d.host)
-        return order.indexOfFirst { host.contains(HostNames.key(it)) }.let { if (it < 0) order.size else it }
+        val preferred = order.indexOfFirst {
+            val key = HostNames.key(it)
+            key.isNotEmpty() && host.contains(key)
+        }
+        return if (preferred < 0) order.size else preferred
     }
 }
 
