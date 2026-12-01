@@ -31,6 +31,8 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Search and launch a desktop application | **Super+D** |
 | Cycle through open windows | **Super+Tab** |
 | Ask the focused window to close | **Super+Shift+Q** |
+| Minimize the focused window | **Super+M** |
+| Restore the most recently minimized window on this workspace | **Super+Shift+M** |
 | Switch to workspace 1–5 | **Super+1–5** |
 | Move the focused window and follow it | **Super+Shift+1–5** |
 | Lock, or retry the locker if it has stopped | **Super+Escape** |
