@@ -102,10 +102,15 @@ internal fun howItRunsRows(
         })
     }
     how.runners.options.filter { it.selectable }.forEach { option ->
-        val current = option.strategy == how.current
+        val selection = when {
+            option.strategy != how.current -> ""
+            option.strategy == how.savedOverride -> " (saved)"
+            how.savedOverride == null -> " (automatic)"
+            else -> " (fallback)"
+        }
         add(
             ActionRow(
-                option.strategy.displayName(how.runners.engine) + if (current) " (current)" else "",
+                option.strategy.displayName(how.runners.engine) + selection,
                 when (option.state) {
                     RunnerState.READY -> option.caveat ?: "Ready"
                     else -> option.reason ?: "Needs setup"
