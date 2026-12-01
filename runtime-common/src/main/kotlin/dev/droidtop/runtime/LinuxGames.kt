@@ -235,6 +235,8 @@ object LinuxGames {
      */
     const val XXH3_PARSE = "s/^.*= //; s/^XXH3_//; s/[[:space:]].*\$//; s/^0*//"
 
+    const val ROOTFS_CHECKSUM_MISMATCH = 65
+
     /**
      * Checks the downloaded image against FEX's published [hash] (its XXH3, which droidtop's download system does
      * not check), unpacks it into a folder of this run's own beside the rootfs, checks the loader is there, puts it in
@@ -249,8 +251,9 @@ object LinuxGames {
             set -eu
             # FEX's list gives the image's XXH3 (64-bit) as a number, leading zeros dropped.
             want="${hash.lowercase().trimStart('0')}"
-            got=${'$'}(xxhsum -H3 "$image" | sed -E '$XXH3_PARSE')
-            [ "${'$'}got" = "${'$'}want" ] || { echo "FEX's rootfs does not match its published checksum (${'$'}got)" >&2; exit 1; }
+            checksum=${'$'}(xxhsum -H3 "$image")
+            got=${'$'}(printf '%s\n' "${'$'}checksum" | sed -E '$XXH3_PARSE')
+            [ "${'$'}got" = "${'$'}want" ] || { echo "FEX's rootfs does not match its published checksum (${'$'}got)" >&2; exit ${ROOTFS_CHECKSUM_MISMATCH}; }
             tmp="$dest.unpacking.${'$'}${'$'}"
             trap 'rm -rf "${'$'}tmp"' EXIT
             unsquashfs -q -n -d "${'$'}tmp" "$image"

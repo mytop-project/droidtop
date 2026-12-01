@@ -828,13 +828,22 @@ class DroidtopPcGameRuntime(
                 withContext(Dispatchers.IO) { LinuxGames.recordLauncher(files, container.id, launcher) }
             }
             if (!withContext(Dispatchers.IO) { LinuxGames.rootfsReady(files) }) {
-                onStatus("Getting FEX's x86 system files")
+                onStatus("Checking FEX's x86 system files")
                 val list = withContext(Dispatchers.IO) { dev.droidtop.net.Http.get(LinuxGames.ROOTFS_LIST).text() }
                 val (url, hash) = LinuxGames.rootfsFromList(list) ?: error("FEX's list has no Ubuntu 24.04 system files")
-                val image = LinuxGames.rootfsImage(files).also { it.parentFile?.mkdirs() }
-                RuntimeDownloads.fetchUrl(context, url, image, title = "Linux games: FEX's x86 system files") { }
-                onStatus("Unpacking FEX's x86 system files")
-                val unpack = runtime.exec(container, listOf("sh", "-c", LinuxGames.unpackScript(hash)), emptyMap())
+                val image = LinuxGames.rootfsImage(files)
+                val command = listOf("sh", "-c", LinuxGames.unpackScript(hash))
+                suspend fun unpackRootfs(): dev.droidtop.runtime.ContainerExecResult {
+                    onStatus("Unpacking FEX's x86 system files")
+                    return runtime.exec(container, command, emptyMap())
+                }
+                val cached = if (withContext(Dispatchers.IO) { image.isFile }) unpackRootfs() else null
+                val unpack = if (cached == null || cached.exitCode == LinuxGames.ROOTFS_CHECKSUM_MISMATCH) {
+                    onStatus("Getting FEX's x86 system files")
+                    withContext(Dispatchers.IO) { image.parentFile?.mkdirs() }
+                    RuntimeDownloads.fetchUrl(context, url, image, title = "Linux games: FEX's x86 system files") { }
+                    unpackRootfs()
+                } else cached
                 check(unpack.succeeded) { lastLines(unpack).ifBlank { "FEX's x86 system files didn't unpack" } }
             }
             PcProvisionResult(true, "Linux games are set up")
