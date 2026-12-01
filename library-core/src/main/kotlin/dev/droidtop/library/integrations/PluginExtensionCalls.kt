@@ -519,18 +519,22 @@ class PluginUpdateSources(context: Context) : dev.droidtop.library.UpdateSources
         if (!reply.ok) throw java.io.IOException(reply.message ?: "The source did not answer")
         val answers = reply.data.optJSONArray("answers") ?: return emptyMap()
         val asked = externalIds.toSet()
+        val conflicts = mutableSetOf<String>()
         return buildMap {
             for (i in 0 until answers.length()) {
                 val row = answers.optJSONObject(i) ?: continue
                 val id = row.optString("id").takeIf { it in asked } ?: continue
-                put(
-                    id,
-                    if (row.optBoolean("gone", false)) {
-                        dev.droidtop.library.UpdateSources.Answer.Gone
-                    } else {
-                        dev.droidtop.library.UpdateSources.Answer.Version(row.optStringOrNull("version"), row.optStringOrNull("url"))
-                    },
-                )
+                if (id in conflicts) continue
+                val answer = if (row.optBoolean("gone", false)) {
+                    dev.droidtop.library.UpdateSources.Answer.Gone
+                } else {
+                    dev.droidtop.library.UpdateSources.Answer.Version(row.optStringOrNull("version"), row.optStringOrNull("url"))
+                }
+                val previous = put(id, answer)
+                if (previous != null && previous != answer) {
+                    remove(id)
+                    conflicts.add(id)
+                }
             }
         }
     }
