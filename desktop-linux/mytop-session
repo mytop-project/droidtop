@@ -109,7 +109,12 @@ case "${1:-}" in
             fi
         fi
         case "${HOME:-}" in
-            /*) if opener=$(command -v xdg-open); then set -- "$@" --open-home "$opener"; fi ;;
+            /*)
+                if opener=$(command -v xdg-open) ||
+                    { [ "$desktop_mode" = --native-lxqt ] && opener=$(command -v pcmanfm-qt); }; then
+                    set -- "$@" --open-home "$opener"
+                fi
+                ;;
         esac
         if [ "$desktop_mode" = --native-lxqt ]; then
             if ! desktop_session=$(command -v lxqt-session); then
