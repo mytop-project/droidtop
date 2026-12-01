@@ -21,6 +21,7 @@ internal data class HowItRuns(
     val runners: PcRunners,
     /** The runner Play uses now. */
     val current: dev.droidtop.library.GameLaunchStrategy?,
+    val hasSavedOverride: Boolean,
     /** Each paired computer that has the game, with the key it has it under. */
     val streams: List<Pair<dev.droidtop.net.peer.Computer, String>>,
     val storeOptions: List<dev.droidtop.library.stores.StorePlayOption>,
@@ -28,7 +29,7 @@ internal data class HowItRuns(
     /** Whether there is a choice to make: more than one way in all, so the dropdown is worth drawing. */
     fun hasChoice(primaryOutsideRunners: Boolean): Boolean {
         val alternateCount = streams.size + storeOptions.size
-        return runners.options.count { it.selectable } + alternateCount > 1 ||
+        return hasSavedOverride || runners.options.count { it.selectable } + alternateCount > 1 ||
             (primaryOutsideRunners && alternateCount > 0)
     }
 
@@ -41,7 +42,10 @@ internal data class HowItRuns(
             val storeOptions = store?.let {
                 runCatching { it.playOptions(context, (entry.pcInfo?.storeId ?: entry.id).substringAfter(':')) }.getOrNull()
             }.orEmpty()
-            return HowItRuns(runners, resolved?.option?.strategy, streamSources(context, entry), storeOptions)
+            return HowItRuns(
+                runners, resolved?.option?.strategy, LaunchStrategyOverridePrefs.get(context, entry.id) != null,
+                streamSources(context, entry), storeOptions,
+            )
         }
 
         /**
@@ -84,6 +88,13 @@ internal fun howItRunsRows(
     onChanged: () -> Unit,
     close: () -> Unit,
 ): List<ActionRow> = buildList {
+    if (how.hasSavedOverride) {
+        add(ActionRow("Use automatic runner", "Let Droidtop choose how to run this game") {
+            LaunchStrategyOverridePrefs.set(context, entry.id, null)
+            onChanged()
+            close()
+        })
+    }
     how.runners.options.filter { it.selectable }.forEach { option ->
         val current = option.strategy == how.current
         add(
