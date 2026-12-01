@@ -1,6 +1,7 @@
 package dev.droidtop.pluginhost
 
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /** A body offer describes bytes, never a file authority, page contents or replayable request. */
 internal data class BrowserBodyMetadata(val sourceUrl: String, val fileName: String, val mimeType: String?, val size: Long) {
@@ -8,7 +9,9 @@ internal data class BrowserBodyMetadata(val sourceUrl: String, val fileName: Str
         const val MAX_BYTES = 64L * 1024 * 1024 * 1024
         fun parse(text: String): BrowserBodyMetadata? = runCatching {
             require(text.length <= 8192)
-            val json = JSONObject(text)
+            val reader = JSONTokener(text)
+            val json = reader.nextValue() as? JSONObject ?: return null
+            require(reader.nextClean() == '\u0000')
             require(json.keys().asSequence().toSet().all { it in setOf("sourceUrl", "fileName", "mimeType", "size") })
             val url = json.get("sourceUrl") as? String ?: return null
             require(WebSurfaceEvents.safeUrl(url))
