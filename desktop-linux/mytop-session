@@ -189,7 +189,9 @@ case "${1:-}" in
                     esac
                     ;;
             esac
-            if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v lxqt-panel) &&
+            if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && ! panel=$(command -v lxqt-panel); then
+                printf '%s\n' 'Install lxqt-panel for the application menu, taskbar, and workspace controls. Starting LXQt without the panel.' >&2
+            elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '--shell-panel PATH' &&
                 [ -f "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
                 [ -f "$panel_mask/autostart/lxqt-panel.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
