@@ -48,8 +48,10 @@ controls. It masks LXQt's standard panel autostart entries only when the
 installed compositor supports a managed panel. Older versions leave startup
 to LXQt.
 If you already have a user override for either entry, LXQt handles panel
-startup and the private controls are unavailable. After a managed panel
-exits, **Super+Shift+P** restarts it.
+startup and the private controls are unavailable. If a managed panel crashes
+while the desktop is unlocked, the current compositor retries once. If the
+panel is still missing after that, or you closed it yourself, unlock the
+session and press **Super+Shift+P** to relaunch it.
 
 The native LXQt preview still needs live validation of taskbar, workspace and
 session behavior. The regular LXQt session with Labwc or Sway is the
@@ -83,7 +85,7 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Restore the most recently minimized window on this workspace | **Super+Shift+M** |
 | Switch to workspace 1–5 | **Super+1–5** |
 | Move the focused window and follow it | **Super+Shift+1–5** |
-| Relaunch the configured Waybar panel if it has exited | **Super+Shift+P** |
+| Relaunch the configured panel if it has exited | **Super+Shift+P** |
 | Lock, or retry the locker if it has stopped | **Super+Escape** |
 | End the session while unlocked | **Super+Shift+E** |
 
