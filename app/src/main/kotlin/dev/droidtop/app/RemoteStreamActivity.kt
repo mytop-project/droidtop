@@ -252,7 +252,27 @@ class RemoteStreamActivity : Activity() {
         val capturable = list.filter { it.width > 0 && it.height > 0 }
         dialog?.dismiss()
         when (capturable.size) {
-            0 -> say("This computer has no window to show.")
+            0 -> {
+                say("This computer has no window to show.")
+                dialog = AlertDialog.Builder(this)
+                    .setMessage("Open a window on the computer, then refresh the list.")
+                    .setPositiveButton("Refresh") { _, _ ->
+                        val session = sessions.session ?: return@setPositiveButton end("Disconnected")
+                        say("Looking for windows…")
+                        worker.execute {
+                            if (streamEnded) return@execute
+                            try {
+                                if (sessions.session !== session) throw IOException("Disconnected")
+                                session.requestWindows()
+                            } catch (error: IOException) {
+                                main.post { end("Could not refresh remote windows: ${error.message}") }
+                            }
+                        }
+                    }
+                    .setNegativeButton("Close") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            }
             1 -> watch(capturable.single())
             else -> dialog = AlertDialog.Builder(this)
                 .setTitle("Show which window?")
