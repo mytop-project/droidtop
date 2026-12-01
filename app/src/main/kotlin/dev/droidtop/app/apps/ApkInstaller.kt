@@ -171,7 +171,8 @@ object ApkInstaller {
                     requestOwnership = installed == null,
                 )
                 val outcome = awaitOutcome(session, OUTCOME_WAIT_MS)
-                if (outcome == null || outcome.startsWith("Installed")) file.delete()
+                if (outcome != null && !outcome.startsWith("Installed")) error(outcome)
+                file.delete()
                 outcome ?: "Android is asking you to confirm installing $label"
             }
         }
