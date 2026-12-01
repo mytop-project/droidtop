@@ -112,6 +112,7 @@ data class RunnerFacts(
     val x86TranslationRegistered: Boolean = true,
     /** The engines database's declared priority; ranks what is already available, never decides availability. */
     val preferredOrder: List<GameLaunchStrategy> = emptyList(),
+    val linuxContainerRegistered: Boolean = true,
 )
 
 /**
@@ -295,6 +296,14 @@ object RunnerAvailability {
                 strategy,
                 RunnerState.NEEDS_SETUP,
                 "This x86 build runs through FEX, which needs setting up once",
+                RunnerAction.SET_UP_LINUX_GAMES,
+            )
+        }
+        if (!facts.linuxContainerRegistered) {
+            return RunnerOption(
+                strategy,
+                RunnerState.NEEDS_SETUP,
+                "Set up a Linux games container to run this build",
                 RunnerAction.SET_UP_LINUX_GAMES,
             )
         }

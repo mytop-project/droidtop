@@ -778,6 +778,9 @@ class DroidtopPcGameRuntime(
         return LinuxGameHome.environment(runtime.hostStorageToContainerPath(home))
     }
 
+    override fun linuxContainerReady(entryId: String?): Boolean =
+        LinuxGames.recordedId(context.filesDir, LinuxGames.key(entryId, ownLinuxContainer(entryId))) != null
+
     override fun linuxGameReady(entryId: String?): Boolean =
         LinuxGames.translationReady(context.filesDir, LinuxGames.key(entryId, ownLinuxContainer(entryId)))
 
@@ -787,7 +790,15 @@ class DroidtopPcGameRuntime(
      * running it again finishes what an interrupted run left. One run at a time ([linuxSetup]): two overlapping runs
      * unpacked the rootfs over each other and left it partial with its ready mark (console, 2026-11-23).
      */
-    override suspend fun setUpLinuxGames(entryId: String?, gameTitle: String?, onStatus: (String) -> Unit): PcProvisionResult = linuxSetup.withLock {
+    override suspend fun setUpLinuxGames(entryId: String?, gameTitle: String?, onStatus: (String) -> Unit): PcProvisionResult =
+        setUpLinuxGames(entryId, gameTitle, needsTranslation = true, onStatus = onStatus)
+
+    override suspend fun setUpLinuxGames(
+        entryId: String?,
+        gameTitle: String?,
+        needsTranslation: Boolean,
+        onStatus: (String) -> Unit,
+    ): PcProvisionResult = linuxSetup.withLock {
         val runtime = runCatching { containerRuntime() }.getOrElse { return@withLock PcProvisionResult(false, "Couldn't start the container runtime: ${it.message ?: it}") }
         val files = context.filesDir
         val own = ownLinuxContainer(entryId)
@@ -796,6 +807,7 @@ class DroidtopPcGameRuntime(
             onStatus("Getting the Linux games container")
             val name = if (own && entryId != null) LinuxGames.ownName(gameTitle, entryId) else LinuxGames.SHARED_NAME
             val container = LinuxGames.container(runtime, files, key, name)
+            if (!needsTranslation) return@runCatching PcProvisionResult(true, "Linux games container is set up")
             if (withContext(Dispatchers.IO) { LinuxGames.recordedLauncher(files, container.id) } == null) {
                 onStatus("Installing FEX")
                 val install = runtime.exec(container, listOf("sh", "-c", LinuxGames.installScript), emptyMap())

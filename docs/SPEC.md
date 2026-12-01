@@ -16561,6 +16561,9 @@ each choice is made:
   qualify, the game can still offer Wine and let the user choose the executable.
   Native Linux detection and executable selection use the same ELF filename
   extensions, including .aarch64 and .arm64 (mytop-project/tracker#962).
+  The runner checks container registration separately from x86 translation.
+  Setup for a native build provisions its container without installing FEX
+  or downloading the x86 system files.
   The per-game override is
   `LaunchStrategyOverridePrefs`, set and cleared from that row's picker.
 - **A console game's emulator is decided in four levels, one function.**

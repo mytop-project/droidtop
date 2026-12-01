@@ -110,12 +110,22 @@ interface PcGameRuntime {
      */
     fun linuxGameReady(entryId: String?): Boolean = false
 
+    /** Whether this game has a registered container for native Linux programs. */
+    fun linuxContainerReady(entryId: String?): Boolean = linuxGameReady(entryId)
+
     /**
      * "Set up Linux games" (docs/SPEC.md 3c): makes [entryId]'s Linux games container, installs FEX in it and fetches
      * FEX's x86 rootfs, saying each step through [onStatus]. [gameTitle] names a game's own container.
      */
     suspend fun setUpLinuxGames(entryId: String?, gameTitle: String?, onStatus: (String) -> Unit): PcProvisionResult =
         PcProvisionResult(false, "this build cannot run Linux games")
+
+    suspend fun setUpLinuxGames(
+        entryId: String?,
+        gameTitle: String?,
+        needsTranslation: Boolean,
+        onStatus: (String) -> Unit,
+    ): PcProvisionResult = setUpLinuxGames(entryId, gameTitle, onStatus)
 
     /** Ends the processes in the container that were started from [gameRoot]; returns the line to show. */
     suspend fun stopLinuxProcesses(gameRoot: File): String = "this build cannot run Linux programs"

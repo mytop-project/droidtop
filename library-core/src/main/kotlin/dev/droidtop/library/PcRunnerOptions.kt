@@ -72,13 +72,7 @@ object PcRunnerOptions {
      */
     fun forEntry(context: Context, entry: LibraryEntry): PcRunners {
         val folder = gameFolderFor(entry) ?: return PcRunners(null, emptyList())
-        val detected = runCatching {
-            GameEngineDetector.detectGame(
-                folder,
-                EnginesDatabase.defs(context),
-                override = { candidate -> EngineOverridePrefs.engineFor(context, candidate.absolutePath) },
-            )
-        }.getOrNull()
+        val detected = detectGame(context, folder)
         val gameRoot = detected?.gameRoot ?: folder
         val engine = detected?.engine
         val target = engine?.let { EnginesDatabase.enginehostTargetFor(context, it) }
@@ -109,7 +103,8 @@ object PcRunnerOptions {
                 },
                 windowsEnvironmentReady = runtime?.isProvisioned == true,
                 wineRendererWired = RunnerAvailability.WINE_RENDERER_WIRED,
-                x86TranslationRegistered = linuxBuildRunsHere(gameRoot, entry.id),
+                x86TranslationRegistered = !linuxBuildNeedsTranslation(gameRoot) || runtime?.linuxGameReady(entry.id) == true,
+                linuxContainerRegistered = runtime?.linuxContainerReady(entry.id) == true,
                 preferredOrder = engine?.let { EnginesDatabase.priorityFor(context, it) },
             ),
         )
@@ -153,7 +148,11 @@ object PcRunnerOptions {
             if (runtime == null) {
                 "droidtop's PC runtime isn't registered in this process."
             } else {
-                val result = runtime.setUpLinuxGames(entry.id, entry.title, onStatus)
+                val needsTranslation = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val folder = gameFolderFor(entry)
+                    folder == null || linuxBuildNeedsTranslation(detectGame(context, folder)?.gameRoot ?: folder)
+                }
+                val result = runtime.setUpLinuxGames(entry.id, entry.title, needsTranslation, onStatus)
                 if (result.succeeded) null else result.detail
             }
         }
@@ -242,13 +241,7 @@ object PcRunnerOptions {
 
     private fun configureWithEnginehost(context: Context, entry: LibraryEntry): String? {
         val folder = gameFolderFor(entry) ?: return "This game has no folder on this device yet."
-        val detected = runCatching {
-            GameEngineDetector.detectGame(
-                folder,
-                EnginesDatabase.defs(context),
-                override = { candidate -> EngineOverridePrefs.engineFor(context, candidate.absolutePath) },
-            )
-        }.getOrNull() ?: return "droidtop can't tell which engine this game uses."
+        val detected = detectGame(context, folder) ?: return "droidtop can't tell which engine this game uses."
         val target = EnginesDatabase.enginehostTargetFor(context, detected.engine)
         return try {
             context.startActivity(EngineHost.configureIntent(detected.gameRoot, target))
@@ -295,14 +288,14 @@ object PcRunnerOptions {
      * through translation in the game's Linux games container. Check the same launcher the runtime
      * selects, so x86 tools beside an ARM64 launcher do not make it require translation.
      */
-    private fun linuxBuildRunsHere(gameRoot: File, entryId: String): Boolean {
+    private fun linuxBuildNeedsTranslation(gameRoot: File): Boolean {
         val host = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
-        if (host != ContainerArch.ARM64) return true
-        val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot) ?: return true
+        if (host != ContainerArch.ARM64) return false
+        val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot) ?: return false
         val renPy = if (launcher.extension.equals("sh", ignoreCase = true)) {
             File(gameRoot, "lib").list()?.filter(RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
         } else emptyList()
-        val needsTranslation = if (renPy.isNotEmpty()) {
+        return if (renPy.isNotEmpty()) {
             val build = RenPyLinuxLaunch.choose(renPy, host, Translator.DEFAULT)
             build?.translator != null
         } else {
@@ -310,9 +303,15 @@ object PcRunnerOptions {
             if (arch == null) launcher.extension.lowercase() in setOf("x86_64", "x86")
             else arch == ContainerArch.X86_64 || arch == ContainerArch.X86
         }
-        if (!needsTranslation) return true
-        return PcGameRuntimeRegistry.runtime?.linuxGameReady(entryId) == true
     }
+
+    private fun detectGame(context: Context, folder: File): DetectedGame? = runCatching {
+        GameEngineDetector.detectGame(
+            folder,
+            EnginesDatabase.defs(context),
+            override = { candidate -> EngineOverridePrefs.engineFor(context, candidate.absolutePath) },
+        )
+    }.getOrNull()
 }
 
 /** [PcRunnerOptions.forEntry]'s answer: the runner rows and the engine they were computed for. */
