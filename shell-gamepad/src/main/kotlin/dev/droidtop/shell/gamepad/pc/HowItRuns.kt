@@ -27,12 +27,9 @@ internal data class HowItRuns(
     val streams: List<Pair<dev.droidtop.net.peer.Computer, String>>,
     val storeOptions: List<dev.droidtop.library.stores.StorePlayOption>,
 ) {
-    /** The menu also exposes launch actions that the main button cannot start. */
-    fun hasChoice(primaryOutsideRunners: Boolean): Boolean {
-        val localCount = runners.options.count { it.selectable }
-        return savedOverride != null || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
-            localCount > 1 || (primaryOutsideRunners && localCount > 0)
-    }
+    /** The menu shows the current runner even when there is only one local option. */
+    fun hasRows(): Boolean = savedOverride != null || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
+        runners.options.any { it.selectable }
 
     companion object {
         /** Reads it all: runner checks, the store's files and the paired computers' libraries. Off the main thread. */

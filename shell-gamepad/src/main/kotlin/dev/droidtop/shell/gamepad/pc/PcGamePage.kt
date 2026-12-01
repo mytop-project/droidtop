@@ -121,8 +121,6 @@ internal fun PcGamePage(
         if (alternateLaunchRunning) "Waiting for the launch to start…" else setupLine,
         setupRunning || alternateLaunchRunning,
     )
-    val primaryOutsideRunners = resolvedPlay.pressable &&
-        (entry.id.startsWith("computer:") || resolvedPlay.store == StoreStage.INSTALL || resolvedPlay.store == StoreStage.UPDATE)
     val folderSize by produceState<Long?>(null, entry.id) {
         val path = entry.groupingPath() ?: return@produceState
         value = withContext(Dispatchers.IO) { folderSizeBytes(path) }
@@ -710,7 +708,7 @@ internal fun PcGamePage(
                     )
                 },
                 onPrimary = { pressPrimary() },
-                runWithRows = howItRuns?.takeIf { !setupRunning && !alternateLaunchRunning && it.hasChoice(primaryOutsideRunners) }?.let { how ->
+                runWithRows = howItRuns?.takeIf { !setupRunning && !alternateLaunchRunning && it.hasRows() }?.let { how ->
                     { close ->
                         howItRunsRows(
                             context,
