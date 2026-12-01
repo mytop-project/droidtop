@@ -35,9 +35,15 @@ while :; do
         error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
     fi
     short_id=$(printf '%.12s' "$id")
-    status='Unavailable'
     if reply=$("$agent" inspect "$id"); then
         status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
+    else
+        case $? in
+            1) status='Container service rejected the request or could not be reached' ;;
+            2) status='Local Podman is unavailable' ;;
+            3) status='Podman could not confirm the container state' ;;
+            *) status='The container client exited unexpectedly' ;;
+        esac
     fi
     action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" \
         inspect 'Refresh status' start 'Start container' stop 'Stop container') || break
