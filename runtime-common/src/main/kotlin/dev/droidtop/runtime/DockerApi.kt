@@ -271,16 +271,18 @@ object DockerApi {
         string(o, "Hostname")?.let { return refuse(501, EngineOptions.refusal("docker create", "--hostname", features)) }
         (o["Volumes"] as? JsonObject)?.takeIf { it.isNotEmpty() }?.let { return notYet("Volumes (volumes of droidtop's own)") }
         val rawEnv = o["Env"]
-        if (rawEnv != null && rawEnv !is JsonArray && rawEnv !is JsonPrimitive) {
+        if (rawEnv != null && rawEnv != kotlinx.serialization.json.JsonNull && rawEnv !is JsonArray) {
             return refuse(400, "Env must be an array of environment variable entries")
         }
-        val env = strings(rawEnv).orEmpty()
-        for (entry in env) {
+        val env = (rawEnv as? JsonArray).orEmpty().map { value ->
+            val entry = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: return refuse(400, "Env entries must be strings")
             // Preserve Docker create's bare names, but validate the name in either form.
             val assignment = if ('=' in entry) entry else "$entry="
             if (EngineOptionRules.environmentAssignment(assignment) == null) {
                 return refuse(400, "Env requires valid variable names and values without NUL bytes")
             }
+            entry
         }
         val cmd = strings(o["Cmd"])
         val labels = (o["Labels"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.content ?: "" }.orEmpty()
