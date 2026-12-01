@@ -46,8 +46,12 @@ With an older compositor, the shortcut keeps its existing exit behavior.
 
 **Mytop Containers** in the application menu checks the configured rootless
 Podman container's status and lets you start or stop it. Install KDialog, jq,
-and a Mytop container agent that supports `managed-container`. Configure the
-container ID in the agent's systemd user service before opening the launcher.
+and a Mytop container agent that supports `managed-container`. Run
+`systemctl --user edit mytop-container-agent.service` and add a `[Service]`
+section with `Environment=MYTOP_PODMAN_CONTAINER_ID=ID`, using the full
+64-character Podman container ID. Apply it with
+`systemctl --user restart mytop-container-agent.service` before opening the
+launcher.
 
 Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file

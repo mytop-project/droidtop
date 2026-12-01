@@ -36,8 +36,11 @@ while :; do
     configured=$("$agent" managed-container) || {
         case $? in
             4) message='The container service did not confirm which container is configured. Try again?' ;;
-            *) message='Could not reach the container service. Check that the Mytop container agent is running. Try again?' ;;
+            *) message='Could not read the container configuration. Check that mytop-container-agent.service is running. Try again?' ;;
         esac
+        if reason=$(reply_reason "$configured"); then
+            message=$(printf '%s\n\n%s' "$message" "$reason")
+        fi
         if kdialog --title 'Mytop Containers' --yesno "$message"; then
             continue
         fi
