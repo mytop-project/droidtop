@@ -142,6 +142,8 @@ case "${1:-}" in
                     export XDG_CONFIG_DIRS="$panel_mask:${XDG_CONFIG_DIRS:-/etc/xdg}"
                     set -- "$@" --shell-panel "$panel"
                 fi
+            elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ]; then
+                printf '%s\n' 'Managed panel startup is unavailable. LXQt will use its normal autostart settings.' >&2
             fi
         elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
