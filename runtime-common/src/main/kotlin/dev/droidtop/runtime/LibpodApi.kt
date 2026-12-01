@@ -300,7 +300,12 @@ object LibpodApi {
         } ?: RestartPolicy.No
         val autoRemove = bool("remove")
         if (autoRemove && restart != RestartPolicy.No) return refuse(409, "the --rm option conflicts with --restart")
-        val environment = map("env").map { (name, value) ->
+        val rawEnv = o["env"]
+        if (rawEnv != null && rawEnv != kotlinx.serialization.json.JsonNull && rawEnv !is JsonObject) {
+            return refuse(400, "env must be an object of environment variables")
+        }
+        val environment = (rawEnv as? JsonObject).orEmpty().map { (name, entry) ->
+            val value = (entry as? JsonPrimitive)?.content ?: return refuse(400, "env values must be scalar")
             val assignment = "$name=$value"
             if (EngineOptionRules.environmentAssignment(assignment)?.first != name) {
                 return refuse(400, "env keys must be valid environment variable names")

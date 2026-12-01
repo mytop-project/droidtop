@@ -270,7 +270,11 @@ object DockerApi {
         val user = string(o, "User")?.let { ContainerUser.parse(it)?.toString() ?: return refuse(400, "User takes a user or uid, with a group or gid after a colon: $it") }
         string(o, "Hostname")?.let { return refuse(501, EngineOptions.refusal("docker create", "--hostname", features)) }
         (o["Volumes"] as? JsonObject)?.takeIf { it.isNotEmpty() }?.let { return notYet("Volumes (volumes of droidtop's own)") }
-        val env = strings(o["Env"]).orEmpty()
+        val rawEnv = o["Env"]
+        if (rawEnv != null && rawEnv !is JsonArray && rawEnv !is JsonPrimitive) {
+            return refuse(400, "Env must be an array of environment variable entries")
+        }
+        val env = strings(rawEnv).orEmpty()
         for (entry in env) {
             // Preserve Docker create's bare names, but validate the name in either form.
             val assignment = if ('=' in entry) entry else "$entry="
@@ -541,7 +545,12 @@ object DockerApi {
         }
         val user = string("User")?.let { ContainerUser.parse(it)?.toString() ?: return null to error(400, "User takes a user or uid, with a group or gid after a colon: $it") }
         val env = linkedMapOf<String, String>()
-        (o["Env"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.forEach { kv ->
+        val rawEnv = o["Env"]
+        if (rawEnv != null && rawEnv != kotlinx.serialization.json.JsonNull && rawEnv !is JsonArray) {
+            return null to error(400, "Env must be an array of NAME=VALUE assignments")
+        }
+        (rawEnv as? JsonArray)?.forEach { entry ->
+            val kv = (entry as? JsonPrimitive)?.content ?: return null to error(400, "expected an environment assignment in NAME=VALUE form")
             val (name, value) = EngineOptionRules.environmentAssignment(kv) ?: return null to error(400, "expected an environment assignment in NAME=VALUE form")
             env[name] = value
         }
