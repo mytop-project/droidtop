@@ -76,6 +76,7 @@ class RemoteStreamActivity : Activity() {
     private val watchSet = WatchSet()
     private val gamepads = Gamepads { send(it) }
     private val heldRemoteKeys = mutableSetOf<Int>()
+    private var remoteTouchCancels = emptyList<Input>()
 
     private lateinit var stage: FrameLayout
     private lateinit var surface: SurfaceView
@@ -355,7 +356,21 @@ class RemoteStreamActivity : Activity() {
     private fun touch(view: View, event: MotionEvent): Boolean {
         if (streamEnded || renderer == null) return false
         val window = watching ?: return false
+        val action = event.actionMasked
+        if (action != MotionEvent.ACTION_DOWN && remoteTouchCancels.isEmpty()) return false
         for (input in InputAdapter.touches(window.id, view, event)) send(input)
+        remoteTouchCancels = when (action) {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> emptyList()
+            else -> (0 until event.pointerCount).mapNotNull { index ->
+                if (action == MotionEvent.ACTION_POINTER_UP && index == event.actionIndex) return@mapNotNull null
+                Input.touch(
+                    window.id, event.getPointerId(index),
+                    event.getX(index) / view.width.coerceAtLeast(1),
+                    event.getY(index) / view.height.coerceAtLeast(1),
+                    Input.Touch.Cancel,
+                )
+            }
+        }
         return true
     }
 
@@ -387,6 +402,8 @@ class RemoteStreamActivity : Activity() {
         gamepads.releaseAll()
         heldRemoteKeys.forEach { send(Input.key(it, false)) }
         heldRemoteKeys.clear()
+        remoteTouchCancels.forEach(::send)
+        remoteTouchCancels = emptyList()
     }
 
     override fun onDestroy() {
