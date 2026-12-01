@@ -24,27 +24,27 @@ if [ -z "$agent" ] && ! agent=$(command -v mytop-container-agent); then
 fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
 
-if ! configured=$("$agent" managed-container); then
-    error 'Could not reach the container service. Check that the Mytop container agent is running and supports managed container discovery.'
-fi
-if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
-    error 'The container service returned an invalid container ID.'
-fi
-if [ -z "$id" ]; then
-    error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
-fi
-
 while :; do
+    if ! configured=$("$agent" managed-container); then
+        error 'Could not reach the container service. Check that the Mytop container agent is running and supports managed container discovery.'
+    fi
+    if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
+        error 'The container service returned an invalid container ID.'
+    fi
+    if [ -z "$id" ]; then
+        error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
+    fi
+    short_id=$(printf '%.12s' "$id")
     status='Unavailable'
     if reply=$("$agent" inspect "$id"); then
         status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
     fi
-    action=$(kdialog --title 'Mytop Containers' --menu "Container status: $status" \
+    action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" \
         inspect 'Refresh status' start 'Start container' stop 'Stop container') || break
     case "$action" in
         inspect) continue ;;
         start) ;;
-        stop) kdialog --title 'Mytop Containers' --yesno 'Stop the configured container?' || continue ;;
+        stop) kdialog --title 'Mytop Containers' --yesno "Stop container $short_id?" || continue ;;
         *) exit 1 ;;
     esac
     if "$agent" "$action" "$id" >/dev/null; then
@@ -55,7 +55,7 @@ while :; do
         kdialog --title 'Mytop Containers' --msgbox "$message" || :
     else
         case $? in
-            1) message='The container service could not accept the request. Reopen Mytop Containers to reload its configuration.' ;;
+            1) message='The container service could not accept the request. The menu will reload the configured container.' ;;
             2) message='The configured Podman backend is unavailable. Check that Podman is installed and the user service is configured.' ;;
             3) message='Podman did not complete the operation. Check container status before retrying.' ;;
             *) message='The container client exited unexpectedly. Check that the user service is running.' ;;
