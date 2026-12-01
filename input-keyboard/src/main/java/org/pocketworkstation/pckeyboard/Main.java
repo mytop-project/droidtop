@@ -59,7 +59,8 @@ public class Main extends Activity {
         }
         setContentView(R.layout.main);
         String html = getString(R.string.main_body);
-        html += "<p><i>Version: " + getString(R.string.auto_version) + "</i></p>";
+        TextView version = findViewById(R.id.main_version);
+        version.setText(getString(R.string.main_version_label, getString(R.string.auto_version)));
         Spanned content = Html.fromHtml(html);
         TextView description = (TextView) findViewById(R.id.main_description);
         description.setMovementMethod(LinkMovementMethod.getInstance());
