@@ -77,6 +77,10 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Lock, or retry the locker if it has stopped | **Super+Escape** |
 | End the session while unlocked | **Super+Shift+E** |
 
+With a touchscreen, tap an application or panel control to interact with it.
+The compositor keeps each contact with the surface where it began and
+cancels active contacts on screen lock or workspace changes.
+
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
