@@ -181,7 +181,10 @@ class HumbleStore : StoreLibrary {
         /** Whether [address] is Humble's library page, where its sign-in returns. */
         fun isReturnPage(address: String): Boolean = runCatching {
             val parsed = Uri.parse(address)
-            parsed.host.equals("www.humblebundle.com", ignoreCase = true) && parsed.path.orEmpty().startsWith("/home/library")
+            val path = parsed.path.orEmpty()
+            parsed.scheme.equals("https", ignoreCase = true) &&
+                parsed.host.equals("www.humblebundle.com", ignoreCase = true) &&
+                (path == "/home/library" || path.startsWith("/home/library/"))
         }.getOrDefault(false)
 
         /** A different MD5 from the one installed is a newer file; unknown when either is missing. Pure. */

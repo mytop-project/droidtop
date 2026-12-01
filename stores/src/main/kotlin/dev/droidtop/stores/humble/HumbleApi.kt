@@ -5,6 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -116,12 +117,22 @@ internal object HumbleApi {
             .apply { if (accept == "text/x-component") header("RSC", "1") }
             .build()
         return http.newCall(request).execute().use { response ->
-            if (response.code == 401 || response.code == 403) throw SignedOut()
+            requireSession(response)
             if (response.code == 404 || response.code == 410) throw PageUnavailable(response.code)
             check(response.isSuccessful) { "Humble did not answer (HTTP ${response.code})" }
             val body = response.body?.string().orEmpty()
             check(body.isNotBlank()) { "Humble returned no library data. Your saved library was kept." }
             body
+        }
+    }
+
+    private fun requireSession(response: Response) {
+        if (response.code == 401 || response.code == 403) throw SignedOut()
+        if (!response.isRedirect) return
+        val target = response.header("Location")?.let(response.request.url::resolve) ?: return
+        if (target.isHttps && (target.host == "auth.humblebundle.com" ||
+                (target.host == "www.humblebundle.com" && target.encodedPath in setOf("/login", "/login/")))) {
+            throw SignedOut()
         }
     }
 
@@ -209,7 +220,7 @@ internal object HumbleApi {
             .post(JSONArray().put(JSONArray().put(productId)).toString().toRequestBody("text/plain;charset=UTF-8".toMediaType()))
             .build()
         return http.newCall(request).execute().use { response ->
-            if (response.code == 401 || response.code == 403) throw SignedOut()
+            requireSession(response)
             if (!response.isSuccessful) return@use null
             signedUrls(flightField(response.body?.string().orEmpty(), "signedUrls") as? JSONObject)
         }
