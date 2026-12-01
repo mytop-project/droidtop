@@ -7,10 +7,15 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
 fi
 
 run_session() {
-    # A TTY login can have the standard user bus without an exported address.
-    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || {
-        [ -S "$XDG_RUNTIME_DIR/bus" ] && [ -O "$XDG_RUNTIME_DIR/bus" ]
-    }; then
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        exec "$@"
+    fi
+    # Give all desktop clients the same bus, even on a TTY without an
+    # inherited address. Only use a socket owned by the logged-in user.
+    if [ -S "$XDG_RUNTIME_DIR/bus" ] && [ -O "$XDG_RUNTIME_DIR/bus" ]; then
+        bus_address=$(printf '%s' "$XDG_RUNTIME_DIR/bus" | LC_ALL=C sed \
+            -e 's/%/%25/g' -e 's/,/%2C/g' -e 's/;/%3B/g' -e 's/=/%3D/g' -e 's/ /%20/g')
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_address"
         exec "$@"
     fi
     if command -v dbus-run-session >/dev/null 2>&1; then
@@ -26,7 +31,7 @@ case "${1:-}" in
             printf '%s\n' 'Install the LXQt Wayland session to use this desktop.' >&2
             exit 1
         fi
-        exec startlxqtwayland
+        run_session startlxqtwayland
         ;;
     --native|--native-lxqt)
         desktop_mode=$1
