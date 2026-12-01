@@ -19554,8 +19554,8 @@ version rollback (#231).
 **How it runs, beside Play (2026-11-27, mytop-project/tracker#965).** The owner: "Right now, in droidtop, the user has no
 way to select how to run a game", "It should be under a dropdown arrow next to the "run button"", "We keep hiding
 important stuff in menus now", and "look at how steam handles games with in-home streaming options". A game page's
-Play button has a dropdown arrow right beside it (`PageButton.RUN_WITH`, drawn only when there is more than one way to
-run) that opens, at the button, every way the game can run (`HowItRuns`): the runners on this device (Enginehost, Wine,
+Play button has a dropdown arrow right beside it (`PageButton.RUN_WITH`) whenever there is runner information or a launch
+alternative to show, including a single local runner. It opens at the button and lists the runners on this device (Enginehost, Wine,
 a Linux container, an emulator...; the current one marked, each with its state), the store's other ways to play
 (Steam's "Stream with Steam Link"), and "Stream from <computer>" for each paired computer that has it, as Steam's Play
 button offers "Stream from <PC>" beside Install. A store Install or Update and a computer game's primary Stream
@@ -19563,8 +19563,8 @@ count as ways alongside a separate store or paired-computer action, even when th
 Pressing a runner makes it the game's runner, which Play then uses and
 which stays until changed (Steam remembers a launch choice too); the others start at once. The game menu's How it runs
 keeps its rows, and reads the same computers (`HowItRuns.streamSources`).
-On the Android app game page, Play opens the local app and the dropdown lists paired computers
-with a matching library entry (mytop-project/tracker#965).
+On the Android app game page, Play opens the local app. The dropdown identifies the Android runner,
+shows why local launch is unavailable when applicable, and lists paired computers with a matching library entry.
 The Games grid in Mobile and Desktop opens the same picker through the shared Game page option
 (`LauncherGamesScreen` → `GamePageStandalone`).
 When choosing an Enginehost runtime with a gamepad, initial focus goes to the first option that does not require
