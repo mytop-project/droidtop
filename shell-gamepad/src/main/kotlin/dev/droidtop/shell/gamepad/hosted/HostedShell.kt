@@ -38,7 +38,6 @@ import dev.droidtop.library.Library
 import dev.droidtop.library.settings.CatalogScreenLink
 import dev.droidtop.library.settings.Place
 import dev.droidtop.library.settings.UiModePrefs
-import dev.droidtop.shell.gamepad.Keycap
 import dev.droidtop.shell.gamepad.LocalShellWindow
 import dev.droidtop.shell.gamepad.MenuPanel
 import dev.droidtop.shell.gamepad.MenuRow
@@ -48,7 +47,6 @@ import dev.droidtop.shell.gamepad.QuickMenu
 import dev.droidtop.shell.gamepad.QuickSection
 import dev.droidtop.shell.gamepad.currentShellWindow
 import dev.droidtop.shell.gamepad.input.GamepadAction
-import dev.droidtop.shell.gamepad.input.GamepadKeyMap
 import dev.droidtop.shell.gamepad.input.HintBinding
 import dev.droidtop.shell.gamepad.input.HintRow
 import dev.droidtop.shell.gamepad.input.PadPress
@@ -286,27 +284,6 @@ fun HostedListSheet(
                     background = Color.Transparent,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-            }
-        }
-    }
-}
-
-/**
- * The buttons a surface answers, named and not tappable: a legend for chrome whose presses arrive from
- * the activity rather than from a window of its own (Desktop's taskbar), where a tap on a real hint
- * pill would have nowhere to go. [labelColor] is the host's ink, since the host is not always dark.
- */
-@Composable
-fun PadLegend(
-    items: List<Pair<GamepadAction, String>>,
-    modifier: Modifier = Modifier,
-    labelColor: Color = MenuTokens.OnSurfaceMuted,
-) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        items.forEach { (action, label) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Keycap(GamepadKeyMap.labelFor(action))
-                Text(label, color = labelColor, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
             }
         }
     }
