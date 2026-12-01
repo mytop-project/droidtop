@@ -187,6 +187,10 @@ object PluginRepoUpdates {
     /** Releases from GitHub's list endpoint; drafts are dropped, and only bundle assets are kept. Never throws: an unreadable answer is an empty list. */
     fun parseReleases(json: String): List<RepoRelease> {
         val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
+        return releasesFrom(array)
+    }
+
+    private fun releasesFrom(array: JSONArray): List<RepoRelease> {
         return (0 until array.length()).mapNotNull { index ->
             val release = array.optJSONObject(index) ?: return@mapNotNull null
             if (release.optBoolean("draft")) return@mapNotNull null
@@ -437,9 +441,11 @@ object PluginRepoUpdates {
         val releases: List<RepoRelease> = try {
             when (val status = connection.responseCode) {
                 200 -> {
-                    val parsed = parseReleases(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
+                    val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                    val array = runCatching { JSONArray(body) }.getOrNull()
+                        ?: return RepoCheckResult.Failed("GitHub returned an unreadable release list")
                     listEtag = connection.getHeaderField("ETag")
-                    parsed
+                    releasesFrom(array)
                 }
                 304 -> return RepoCheckResult.Unchanged
                 401 -> return RepoCheckResult.SignInAgain
@@ -463,6 +469,10 @@ object PluginRepoUpdates {
             preferences.edit().putString(key("etag", repo), it).putBoolean(etagPolicyKey, prereleases).apply()
         }
         val release = newestWithBundles(releases, prereleases) ?: run {
+            preferences.edit()
+                .remove(key("release", repo)).remove(key("read", repo)).remove(key("held", repo))
+                .remove(key("read_id", repo)).remove(key("seen", repo))
+                .apply()
             keepEtag()
             return RepoCheckResult.NoBundles(checked = true)
         }
