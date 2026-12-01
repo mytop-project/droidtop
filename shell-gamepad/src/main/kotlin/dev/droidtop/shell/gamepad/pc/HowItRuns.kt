@@ -29,7 +29,7 @@ internal data class HowItRuns(
 ) {
     /** The menu shows the current runner even when there is only one local option. */
     fun hasRows(): Boolean = savedOverride != null || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
-        runners.options.any { it.selectable }
+        runners.options.any { it.state != RunnerState.NOT_FOR_THIS_GAME }
 
     companion object {
         /** Reads it all: runner checks, the store's files and the paired computers' libraries. Off the main thread. */
@@ -137,6 +137,13 @@ internal fun howItRunsRows(
         )
     }
     addAll(streamLaunchRows(context, entry, how.streams, launch, close))
+    how.runners.options.filter { it.state == RunnerState.NOT_ON_THIS_DEVICE }.forEach { option ->
+        add(ActionRow(
+            option.strategy.displayName(how.runners.engine),
+            option.reason ?: "Unavailable on this device",
+            onSelect = null,
+        ))
+    }
 }
 
 internal fun streamLaunchRows(
