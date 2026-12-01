@@ -39,7 +39,7 @@ The Sway session reuses the login's D-Bus session, including the standard user b
 | Lock | **Super+Escape** |
 | End the session | **Super+Shift+E**, then **Log out** |
 
-Use `~/.config/mytop/sway.local.conf` for local input or monitor settings. Press **Super+Shift+R** to reload the compositor config.
+Use `$XDG_CONFIG_HOME/mytop/sway.local.conf` for local input or monitor settings. The default is `~/.config/mytop/sway.local.conf`. Press **Super+Shift+R** to reload the compositor config.
 
 Before relying on the session for development, verify login and logout on the target device. Launch the browser, editor, terminal, and file manager, switch across windows and workspaces, copy and paste between apps, then lock and unlock. Record the compositor and panel versions and any missing device functions in [tracker #919](https://github.com/mytop-project/tracker/issues/919).
 

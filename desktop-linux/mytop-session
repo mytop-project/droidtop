@@ -37,6 +37,7 @@ for asset in sway.conf waybar.json style.css; do
 done
 
 export MYTOP_SESSION_CONFIG
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 # Portals resolve their compositor backend using the desktop name.
 export XDG_CURRENT_DESKTOP=sway
 export XDG_SESSION_DESKTOP=mytop
