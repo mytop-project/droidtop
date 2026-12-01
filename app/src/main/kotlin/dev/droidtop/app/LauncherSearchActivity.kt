@@ -11,7 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.droidtop.library.LibraryKinds
 import dev.droidtop.library.scanFollowingGamesRoots
-import dev.droidtop.shell.gamepad.hasGamePage
+import dev.droidtop.library.hasGamePage
 import dev.droidtop.shell.gamepad.query.LauncherSearchApp
 import dev.droidtop.shell.gamepad.query.LauncherSearchScreen
 import dev.droidtop.shell.standard.LauncherSearch
