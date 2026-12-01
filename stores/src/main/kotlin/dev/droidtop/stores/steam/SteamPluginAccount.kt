@@ -110,7 +110,11 @@ internal class SteamPluginAccount(private val context: Context, private val stor
         val cookies = storeCookies() ?: return@blocking SteamAccount.Redeem("no_session", emptyList())
         val body = FormBody.Builder().add("product_key", key).add("sessionid", cookies.second).build()
         val request = Request.Builder().url("$STORE/account/ajaxregisterkey/").header("Cookie", cookies.first).post(body).build()
-        http().newCall(request).execute().use { response ->
+        // Redeeming spends the key. Avoid replaying the request after an ambiguous
+        // connection failure or sending the key and signed-in session to a redirect.
+        val client = http().newBuilder().retryOnConnectionFailure(false).followRedirects(false).build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 401) return@use SteamAccount.Redeem("no_session", emptyList())
             if (response.code == 429) return@use SteamAccount.Redeem("rate_limited", emptyList(), rateLimited = true)
             check(response.isSuccessful) { "Steam did not answer (HTTP ${response.code})" }
             redeemOf(response.body?.string().orEmpty())
