@@ -97,8 +97,13 @@ internal object HumbleApi {
             .build()
         return StoreHttp.http.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) throw SignedOut()
+            check(response.code != 404 && response.code != 410) {
+                "Humble's library endpoint is unavailable (HTTP ${response.code})."
+            }
             check(response.isSuccessful) { "Humble did not answer (HTTP ${response.code})" }
-            response.body?.string().orEmpty()
+            val body = response.body?.string().orEmpty()
+            check(body.isNotBlank()) { "Humble returned no library data. Your saved library was kept." }
+            body
         }
     }
 
