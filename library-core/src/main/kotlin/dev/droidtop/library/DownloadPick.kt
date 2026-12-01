@@ -38,7 +38,11 @@ object DownloadPick {
     fun isSteamCopy(entry: LibraryEntry): Boolean = entry.id.startsWith("steam:")
 
     /** Whether [downloads] hold a build droidtop could pick itself, so the record page offers Get the update. Pure. */
-    fun offers(downloads: List<UpdateSources.Download>): Boolean = downloads.any { it.role == "build" && it.official }
+    fun offers(downloads: List<UpdateSources.Download>): Boolean = downloads.any(::isUsableBuild)
+
+    private fun isUsableBuild(download: UpdateSources.Download): Boolean =
+        download.role == "build" && download.official &&
+            (download.url != null || download.link.isNotBlank() || download.parts.isNotEmpty())
 
     /** [downloads], the record's, as the mirrors to try, best first; empty when none fits. Pure. */
     fun candidates(
@@ -48,7 +52,7 @@ object DownloadPick {
         order: List<String>,
         served: (UpdateSources.Download) -> Boolean,
     ): List<UpdateSources.Download> {
-        val builds = downloads.withIndex().filter { (_, d) -> d.role == "build" && d.official && (d.url != null || d.link.isNotBlank() || d.parts.isNotEmpty()) }
+        val builds = downloads.withIndex().filter { (_, download) -> isUsableBuild(download) }
         val fitting = builds.filter { (_, d) -> d.systems.isEmpty() || systems.isEmpty() || d.systems.any { it in systems } }
         fun systemRank(d: UpdateSources.Download): Int =
             if (d.systems.isEmpty()) systems.size else systems.indexOfFirst { it in d.systems }.let { if (it < 0) systems.size + 1 else it }
