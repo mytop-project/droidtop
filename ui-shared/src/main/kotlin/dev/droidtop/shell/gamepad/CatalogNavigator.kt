@@ -707,7 +707,7 @@ fun CatalogNavigator(
                 linked
             } else {
                 categories.indexOfFirst { cat ->
-                    rootGroups.orEmpty().any { group -> group.id in cat.groupIds && group.items.any { it.id == firstRow } }
+                    rootGroups.orEmpty().any { group -> group.id in cat.groupIds && group.allItems.any { it.id == firstRow } }
                 }
             }
             if (index >= 0) {
@@ -732,7 +732,7 @@ fun CatalogNavigator(
                 linked
             } else if (result.target.id == root.id) {
                 categories.indexOfFirst { cat ->
-                    rootGroups.orEmpty().any { group -> group.id in cat.groupIds && group.items.any { it.id == result.itemId } }
+                    rootGroups.orEmpty().any { group -> group.id in cat.groupIds && group.allItems.any { it.id == result.itemId } }
                 }
             } else {
                 -1
@@ -742,7 +742,19 @@ fun CatalogNavigator(
                 return
             }
         }
-        if (result.target != screen) {
+        if (!categoryMode && result.target.id != screen.id) {
+            if (stack.size == 1) scrollByDepth[0] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            leavePushedScreens()
+            scrollByDepth.keys.removeAll { it > 0 }
+            val pages = result.trail.map { it.second }.ifEmpty {
+                listOf(result.target).filter { it.id != root.id }
+            }
+            pages.forEach { page ->
+                stack.add(page)
+                selectionByDepth[stack.lastIndex] = 0
+            }
+            refresh()
+        } else if (categoryMode && result.target.id != screen.id) {
             scrollByDepth[stack.lastIndex] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
             stack.add(result.target)
             selectionByDepth[stack.lastIndex] = 0
