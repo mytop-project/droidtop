@@ -96,8 +96,6 @@ import dev.droidtop.library.settings.CatalogScreenLink
 import dev.droidtop.library.settings.Place
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.scraper.isPcOrEngineGame
-import dev.droidtop.shell.gamepad.pc.PcGameStandalone
-import dev.droidtop.shell.gamepad.pc.PcLaunchOfferSheet
 import dev.droidtop.library.TaskbarPin
 import dev.droidtop.library.TaskbarPins
 import dev.droidtop.library.tasks.TaskActions
@@ -126,7 +124,6 @@ import dev.droidtop.shell.gamepad.hosted.HostedListSheet
 import dev.droidtop.shell.gamepad.hosted.HostedRow
 import dev.droidtop.shell.gamepad.hosted.PadLegend
 import dev.droidtop.shell.gamepad.input.GamepadAction
-import dev.droidtop.shell.gamepad.pc.rememberPcLaunch
 
 // Desktop mode's taskbar (mytop-project/tracker#764, split out of DesktopShell.kt): its buttons, window list, pins,
 // Android tasks, tray and plugin items, and the system screens its buttons open.

@@ -39,7 +39,11 @@ import dev.droidtop.display.SecondScreenOrchestrator
 import dev.droidtop.shell.desktop.DesktopSessionMessage
 import dev.droidtop.shell.desktop.DesktopPadRoutes
 import dev.droidtop.shell.desktop.DesktopShell
+import dev.droidtop.shell.desktop.DesktopPcActions
+import dev.droidtop.shell.gamepad.GamePageStandalone
 import dev.droidtop.shell.gamepad.hosted.QuickMenuStandalone
+import dev.droidtop.shell.gamepad.pc.PcLaunchOfferSheet
+import dev.droidtop.shell.gamepad.pc.rememberPcLaunch
 import dev.droidtop.shell.gamepad.GamepadShell
 import dev.droidtop.shell.gamepad.ShellRestore
 import dev.droidtop.shell.gamepad.input.LocalOverlayKeys
@@ -416,6 +420,13 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                         library = library,
                         quickMenu = { openStartMenu, dismiss ->
                             QuickMenuStandalone(onOpenStartMenu = openStartMenu, onDismiss = dismiss)
+                        },
+                        gamePage = { desktopLibrary, entryId, launch, downloads, close ->
+                            GamePageStandalone(desktopLibrary, entryId, launch, downloads, close)
+                        },
+                        rememberPcActions = { launch, downloads ->
+                            val actions = rememberPcLaunch(launch, downloads)
+                            DesktopPcActions(actions.launch) { PcLaunchOfferSheet(actions) }
                         },
                         hostBridge = connected?.hostBridge,
                         primaryOutput = connected?.primaryOutput,

@@ -81,8 +81,6 @@ import dev.droidtop.library.settings.CatalogScreenLink
 import dev.droidtop.library.settings.Place
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.scraper.isPcOrEngineGame
-import dev.droidtop.shell.gamepad.GamePageStandalone
-import dev.droidtop.shell.gamepad.pc.PcLaunchOfferSheet
 import dev.droidtop.library.TaskbarPin
 import dev.droidtop.library.TaskbarPins
 import dev.droidtop.library.tasks.TaskActions
@@ -107,7 +105,6 @@ import dev.droidtop.shell.gamepad.hosted.HostedListSheet
 import dev.droidtop.shell.gamepad.hosted.HostedRow
 import dev.droidtop.shell.gamepad.hosted.PadLegend
 import dev.droidtop.shell.gamepad.input.GamepadAction
-import dev.droidtop.shell.gamepad.pc.rememberPcLaunch
 
 /**
  * "Desktop style" shell: a taskbar + start menu wrapped around the primary
@@ -146,6 +143,8 @@ fun DesktopShell(
     hostBridge: HostBridge?,
     primaryOutput: DisplayOutput?,
     quickMenu: @Composable (onOpenStartMenu: () -> Unit, onDismiss: () -> Unit) -> Unit,
+    gamePage: @Composable (Library, String, (LibraryEntry) -> Unit, () -> Unit, () -> Unit) -> Unit,
+    rememberPcActions: @Composable ((LibraryEntry) -> Unit, () -> Unit) -> DesktopPcActions,
     /**
      * The session's window actions: raise, minimize and restore for whichever
      * compositor it started (mytop-project/tracker#145, #391). Null with no session.
@@ -234,7 +233,7 @@ fun DesktopShell(
         }
     }
     val launchEntry: (LibraryEntry) -> Unit = { entry -> launchById(entry.id) }
-    val pcLaunch = rememberPcLaunch(onLaunch = launchEntry, onOpenDownloads = openDownloads)
+    val pcLaunch = rememberPcActions(launchEntry, openDownloads)
     val playEntry: (LibraryEntry) -> Unit = { entry -> if (entry.isPcOrEngineGame) pcLaunch.launch(entry) else launchEntry(entry) }
 
     // The container's own applications (docs/SPEC.md 2a), read when a session is live and again every time
@@ -411,15 +410,9 @@ fun DesktopShell(
         }
 
         pageId?.let { id ->
-            GamePageStandalone(
-                library = library,
-                entryId = id,
-                onLaunch = launchEntry,
-                onOpenDownloads = openDownloads,
-                onClose = { pageId = null },
-            )
+            gamePage(library, id, launchEntry, openDownloads) { pageId = null }
         }
-        PcLaunchOfferSheet(pcLaunch)
+        pcLaunch.offer()
     }
     }
 }
