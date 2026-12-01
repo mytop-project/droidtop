@@ -72,9 +72,9 @@ case "${1:-}" in
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" \
             --terminal "$terminal" --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
-        if launcher=$(command -v fuzzel); then
+        if [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
             set -- "$@" --launcher "$launcher"
-        elif [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
+        elif launcher=$(command -v fuzzel); then
             set -- "$@" --launcher "$launcher"
         elif [ "$desktop_mode" = --native ]; then
             printf '%s\n' 'The native Mytop session needs fuzzel.' >&2
