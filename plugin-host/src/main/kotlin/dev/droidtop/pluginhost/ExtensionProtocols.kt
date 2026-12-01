@@ -200,7 +200,7 @@ object PluginMetadataProtocol {
                 ids,
                 candidate.optDouble("confidence", MIN_CONFIDENCE).coerceIn(0.0, 1.0),
                 text(candidate, "title"),
-                text(candidate, "developer"),
+                developer(candidate),
             )
         }.sortedByDescending { it.confidence }
     }
@@ -219,6 +219,8 @@ object PluginMetadataProtocol {
 
     /** The `title` a `fetch` answer gives, the name the source's record goes by (A3), or null. */
     fun title(data: JSONObject): String? = text(data, "title")?.takeIf { it.length <= 200 && it.none(Char::isISOControl) }
+
+    fun developer(data: JSONObject): String? = text(data, "developer")?.takeIf { it.length <= 200 && it.none(Char::isISOControl) }
 
     /**
      * Whether [title] is only one of [ids]' values, alone or after one word ("214581", "Thread 214581"): a stand-in for a

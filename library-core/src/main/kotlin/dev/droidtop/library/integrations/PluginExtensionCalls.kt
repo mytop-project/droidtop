@@ -320,7 +320,7 @@ object PluginMetadataSources {
                         asked >= MAX_NAMED -> candidate.copy(title = null)
                         else -> {
                             asked++
-                            candidate.copy(title = nameOf(source, candidate.ids))
+                            nameCandidate(source, candidate)
                         }
                     }
                     source to named
@@ -332,14 +332,20 @@ object PluginMetadataSources {
             }
         }
 
-        /** The name [source]'s record [ids] goes by, from its `fetch` (A3's `title`), or null when it gives none. */
-        private suspend fun nameOf(source: Source, ids: JSONObject): String? = try {
-            val fetch = paced(source, newCall(POINT, "fetch", "pick", JSONObject().put("ids", ids), 15_000L))
-            if (fetch != null && fetch.ok) PluginMetadataProtocol.title(fetch.data)?.takeUnless { PluginMetadataProtocol.isIdOnly(it, ids) } else null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (t: Throwable) {
-            null
+        /** Fill picker labels from the fetch already used to resolve an unnamed candidate. */
+        private suspend fun nameCandidate(source: Source, candidate: PluginMetadataProtocol.Candidate): PluginMetadataProtocol.Candidate {
+            val data = try {
+                paced(source, newCall(POINT, "fetch", "pick", JSONObject().put("ids", candidate.ids), 15_000L))
+                    ?.takeIf { it.ok }?.data
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                null
+            }
+            return candidate.copy(
+                title = data?.let(PluginMetadataProtocol::title)?.takeUnless { PluginMetadataProtocol.isIdOnly(it, candidate.ids) },
+                developer = candidate.developer ?: data?.let(PluginMetadataProtocol::developer),
+            )
         }
 
         /** The fields and links [source] has for one candidate's [ids]. */
