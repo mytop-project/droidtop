@@ -15,6 +15,16 @@ import org.json.JSONObject
 internal object HumbleApi {
     const val SITE = "https://www.humblebundle.com"
     const val SESSION_COOKIE = "_simpleauth_sess"
+    private val modernSessionCookie = Regex("ory_session_[A-Za-z0-9_-]+")
+
+    /** Keep only Humble's session cookie from the signed-in library page. */
+    fun selectSession(cookieHeader: String): String? {
+        val cookies = cookieHeader.split(';').map(String::trim).filter { cookie ->
+            cookie.substringAfter('=', "").isNotBlank() && cookie.none(Char::isISOControl)
+        }
+        return cookies.firstOrNull { modernSessionCookie.matches(it.substringBefore('=')) }
+            ?: cookies.firstOrNull { it.substringBefore('=') == SESSION_COOKIE }
+    }
 
     /** How many orders one `/api/v1/orders` call asks for (the site's own batch). */
     private const val BATCH = 40
@@ -92,7 +102,7 @@ internal object HumbleApi {
 
     private fun get(session: String, url: String): String {
         val request = Request.Builder().url(url)
-            .header("Cookie", "$SESSION_COOKIE=$session")
+            .header("Cookie", selectSession(session) ?: "$SESSION_COOKIE=$session")
             .header("Accept", "application/json")
             .build()
         return StoreHttp.http.newCall(request).execute().use { response ->
