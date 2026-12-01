@@ -46,6 +46,7 @@ internal class ClipboardPanel(
     private val body = FrameLayout(context)
     private val headerTools = ArrayList<View>()
     private val clipViews = ArrayList<View>()
+    private val clearUnpinned = button(context.getString(R.string.clip_clear_unpinned)) { askClear() }
 
     /** The open menu or question over the list, with its buttons; null while none is. */
     private var sheet: View? = null
@@ -72,7 +73,7 @@ internal class ClipboardPanel(
         )
         listOf(
             button(context.getString(R.string.clip_search)) { onSearch() },
-            button(context.getString(R.string.clip_clear_unpinned)) { askClear() },
+            clearUnpinned,
             button(context.getString(R.string.tool_back)) { onBack() },
         ).forEach {
             headerTools += it
@@ -128,6 +129,7 @@ internal class ClipboardPanel(
         val incognito = ToolsPrefs.incognito(context)
         val now = System.currentTimeMillis()
         val entries = visibleEntries(context)
+        clearUnpinned.visibility = if (entries.any { !it.pinned }) VISIBLE else GONE
         val keep = ToolsPrefs.clipboardKeep(context)
         status.text = when {
             incognito -> context.getString(R.string.tool_incognito_recording_nothing)
@@ -263,7 +265,7 @@ internal class ClipboardPanel(
 
     /** Clear unpinned asks first; with nothing unpinned there is nothing to ask. */
     private fun askClear() {
-        val count = ClipboardHistoryStore.snapshot().count { !it.pinned }
+        val count = visibleEntries(context).count { !it.pinned }
         if (count == 0) return
         val card = card()
         card.addView(
@@ -278,7 +280,7 @@ internal class ClipboardPanel(
             actions(
                 context.getString(R.string.clip_clear_unpinned) to {
                     closeSheet()
-                    ClipboardHistoryStore.clearUnpinned()
+                    if (!ToolsPrefs.incognito(context)) ClipboardHistoryStore.clearUnpinned()
                 },
                 context.getString(R.string.clip_cancel) to { closeSheet() },
             ),
