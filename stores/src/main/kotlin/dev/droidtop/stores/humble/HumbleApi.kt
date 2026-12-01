@@ -114,7 +114,12 @@ internal object HumbleApi {
         val url = "$SITE/api/v1/orders".toHttpUrl().newBuilder().addQueryParameter("all_tpkds", "true")
             .apply { batch.forEach { addQueryParameter("gamekeys", it) } }
             .build()
-        get(session, url.toString())
+        val body = get(session, url.toString())
+        val orders = JSONObject(body)
+        check(batch.all { orders.optJSONObject(it) != null }) {
+            "Humble returned an incomplete order list. Your saved library was kept."
+        }
+        body
     }
 
     /** One order's answer, for a fresh signed link at install time. */
