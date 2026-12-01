@@ -136,7 +136,7 @@ internal fun streamLaunchRows(
     close: () -> Unit,
 ): List<ActionRow> = streams.map { (pc, key) ->
     ActionRow(
-        dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc),
+        dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc, streams),
         "Starts it on ${pc.name} and shows it here, with its sound and your controls",
         onSelect = {
             close()

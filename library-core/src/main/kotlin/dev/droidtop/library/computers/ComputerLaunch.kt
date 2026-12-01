@@ -139,7 +139,13 @@ object ComputerLaunch {
         .also { args -> viewer?.let { args.put("stream", JSONObject().put("via", STREAM_WINDOWCAST).put("viewer", it)) } }
 
     /** The row's title for streaming from [computer]. */
-    fun streamTitle(computer: Computer): String = "Stream from ${computer.name}"
+    fun streamTitle(computer: Computer, sources: List<Pair<Computer, String>>): String {
+        val sameName = sources.any { (other, _) ->
+            other.id != computer.id && other.name.trim().equals(computer.name.trim(), ignoreCase = true)
+        }
+        val identity = if (sameName) " · ${computer.id.take(12).chunked(4).joinToString(" ")}" else ""
+        return "Stream from ${computer.name}$identity"
+    }
 
     /** The library key of a game entry: a computer's entry (`computer:<id>:<key>`) carries the key after its computer. */
     fun keyOf(entryId: String, storeId: String?): String =

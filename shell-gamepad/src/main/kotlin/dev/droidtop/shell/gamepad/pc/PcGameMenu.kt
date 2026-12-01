@@ -702,7 +702,7 @@ private fun PcGameMenuSheet(
     }
     val streamRows = streamFrom.map { (pc, streamKey) ->
         ActionRow(
-            dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc),
+            dev.droidtop.library.computers.ComputerLaunch.streamTitle(pc, streamFrom),
             "Starts it on ${pc.name} and shows it here, with its sound and your controls",
             onSelect = {
                 scope.launch {
