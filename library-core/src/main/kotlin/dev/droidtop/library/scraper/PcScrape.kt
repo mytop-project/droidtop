@@ -857,10 +857,12 @@ object PcScraper {
     private suspend fun linkFromPlugin(context: Context, entry: LibraryEntry, links: Map<String, String>, replace: Boolean = false) {
         if (links.isEmpty()) return
         val store = dev.droidtop.library.RoomGameLinksStore(context)
-        val have = store.getAll(listOf(entry.id))[entry.id]?.sources.orEmpty().associate { it.source to it.externalId }
         for ((key, id) in links) {
-            if (!replace && have[key] != null) continue
-            store.setSourceLink(listOf(entry.id), key, id)
+            if (replace) {
+                store.setSourceLink(listOf(entry.id), key, id)
+            } else if (!store.linkSourceIfAbsent(entry.id, key, id)) {
+                continue
+            }
             dev.droidtop.library.ScanLog.write("scrape: ${entry.title} [pc] linked to $key $id")
         }
     }
