@@ -26,8 +26,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.Html;
 import android.text.Spanned;
+import android.text.TextWatcher;
 import android.text.method.LinkMovementMethod;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -84,6 +86,29 @@ public class Main extends Activity {
             }
         });
         
+        TextView practice = findViewById(R.id.main_setup_edit_test);
+        View clearPractice = findViewById(R.id.main_setup_clear_practice);
+        clearPractice.setOnClickListener(view -> practice.setText(""));
+        practice.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                if (text.length() == 0 && clearPractice.hasFocus() && !clearPractice.isInTouchMode()) {
+                    if (practice.isEnabled()) {
+                        practice.requestFocus();
+                    } else {
+                        (setup2.isEnabled() ? setup2 : setup1).requestFocus();
+                    }
+                }
+                clearPractice.setEnabled(text.length() > 0);
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {}
+        });
+
         final Activity that = this;
 
         final Button setup4 = (Button) findViewById(R.id.main_setup_btn_input_lang);
