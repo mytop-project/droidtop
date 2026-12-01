@@ -30,6 +30,19 @@ case "${1:-}" in
         ;;
     --native|--native-lxqt)
         desktop_mode=$1
+        if [ "$desktop_mode" = --native-lxqt ]; then
+            case "${WLR_BACKENDS:-}" in
+                ''|drm|libinput,drm|drm,libinput) ;;
+                *)
+                    printf '%s\n' 'Start the native LXQt preview with a direct Linux display backend.' >&2
+                    exit 1
+                    ;;
+            esac
+            if [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
+                printf '%s\n' 'Start the native LXQt preview from the display manager or a Linux TTY.' >&2
+                exit 1
+            fi
+        fi
         for dependency in mytop-compositor swaylock foot fuzzel; do
             if ! command -v "$dependency" >/dev/null 2>&1; then
                 printf 'The native Mytop session needs %s.\n' "$dependency" >&2
@@ -52,6 +65,7 @@ case "${1:-}" in
             fi
             export XDG_CURRENT_DESKTOP=Mytop:LXQt
             export XDG_SESSION_DESKTOP=mytop-native-lxqt
+            export QT_QPA_PLATFORM=wayland
             set -- "$@" --desktop-session "$desktop_session"
         elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
@@ -67,11 +81,11 @@ case "${1:-}" in
             fi
         fi
         # A nested preview shares its parent's desktop services.
-        if [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
+        if [ "$desktop_mode" = --native ] && [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
             if activation_environment=$(command -v dbus-update-activation-environment); then
                 set -- "$@" --activation-environment "$activation_environment"
             fi
-            if [ "$desktop_mode" = --native ] && notifications=$(command -v mako); then
+            if notifications=$(command -v mako); then
                 set -- "$@" --notifications "$notifications"
             fi
         fi
