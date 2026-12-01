@@ -240,7 +240,7 @@ object LinuxGames {
     /**
      * Checks the downloaded image against FEX's published [hash] (its XXH3, which droidtop's download system does
      * not check), unpacks it into a folder of this run's own beside the rootfs, checks the loader is there, puts it in
-     * place and marks it ready, then removes the image. A run's own folder (`.unpacking.<pid>`), not a shared one: a
+     * place with its ready marker, then removes the image. A run's own folder (`.unpacking.<pid>`), not a shared one: a
      * second run used to clear the folder the first was still unpacking into, and the first then put the remains in
      * place as ready.
      */
@@ -258,9 +258,9 @@ object LinuxGames {
             trap 'rm -rf "${'$'}tmp"' EXIT
             unsquashfs -q -n -d "${'$'}tmp" "$image"
             [ -f "${'$'}tmp/$ROOTFS_LOADER" ] || { echo "FEX's rootfs unpacked without its x86-64 loader" >&2; exit 1; }
+            touch "${'$'}tmp/$READY"
             rm -rf "$dest"
-            mv "${'$'}tmp" "$dest"
-            touch "$dest/$READY"
+            mv -T "${'$'}tmp" "$dest"
             rm -f "$image"
         """.trimIndent()
     }
