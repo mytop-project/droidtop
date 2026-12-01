@@ -5121,6 +5121,8 @@ mytop-project/tracker#850): the isolated `net.sockets` process is locked down
 with the sandbox's network filter (`SBX_LOCK_NET_FILTER`, Fibrewall 0.2.0).
 The Android plugin host confinement contract forbids access to arbitrary sockets under the worker UID.
 It also forbids unrestricted internet sockets unless the open plugin has the network grant.
+Fibrewall reports a potentially shared worker identity or a grant that may outlive the worker
+when it cannot establish those properties (mytop-project/tracker#975).
 Every connect, accept and send that names an address is decided by
 droidtop's broker, and nothing goes around it: not a connect made from
 the sandbox handler's own code, not a datagram sent to an address, not DNS
