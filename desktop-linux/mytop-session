@@ -42,7 +42,10 @@ export XDG_CURRENT_DESKTOP=sway
 export XDG_SESSION_DESKTOP=mytop
 export XDG_SESSION_TYPE=wayland
 
-if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+# A TTY login can have the standard user bus without an exported address.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || {
+    [ -S "$XDG_RUNTIME_DIR/bus" ] && [ -O "$XDG_RUNTIME_DIR/bus" ]
+}; then
     exec sway --config "$MYTOP_SESSION_CONFIG/sway.conf"
 fi
 if command -v dbus-run-session >/dev/null 2>&1; then

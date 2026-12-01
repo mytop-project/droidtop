@@ -16,6 +16,8 @@ For the custom compositor, LXQt lists layer shell and wlr foreign toplevel manag
 
 To start directly from this checkout on a Linux TTY, use `MYTOP_SESSION_CONFIG="$PWD" sh ./mytop-session` from this directory. Launch from a regular login with a runtime directory and seat access.
 
+The Sway session reuses the login's D-Bus session, including the standard user bus socket when the shell has no bus address in its environment. If there is no user bus, Mytop starts one for the lifetime of the session.
+
 ## Work in the session
 
 | Action | Control |
