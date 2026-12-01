@@ -48,6 +48,7 @@
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
@@ -92,13 +93,27 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
         snprintf(report, sizeof(report), "error: droidtop did not hand over its file broker");
         return (*env)->NewStringUTF(env, report);
     }
+    int contained = claims != NULL;
+    if (contained && file_limit > 0) {
+        // A descriptor write bypasses the broker. Enforce the per-file limit before plugin code can run.
+        rlim_t capped = (rlim_t) file_limit;
+        if (capped == RLIM_INFINITY || (uint64_t) capped != (uint64_t) file_limit) {
+            close(broker_fd);
+            return (*env)->NewStringUTF(env, "error: the plugin file-size limit is out of range");
+        }
+        struct rlimit limit = {capped, capped};
+        if (setrlimit(RLIMIT_FSIZE, &limit) != 0 || signal(SIGXFSZ, SIG_IGN) == SIG_ERR) {
+            snprintf(report, sizeof(report), "error: could not apply the plugin file-size limit (%s)", strerror(errno));
+            close(broker_fd);
+            return (*env)->NewStringUTF(env, report);
+        }
+    }
     const char *opens[SBX_OWN_OPENS_MAX];
     jstring open_refs[SBX_OWN_OPENS_MAX];
     const char *claimed[SBX_CLAIMS_MAX];
     jstring claim_refs[SBX_CLAIMS_MAX];
     unsigned open_count = take_strings(env, own_opens, opens, open_refs, SBX_OWN_OPENS_MAX);
     unsigned claim_count = take_strings(env, claims, claimed, claim_refs, SBX_CLAIMS_MAX);
-    int contained = claims != NULL;
     /*
      * The network hole: an open process makes its own internet sockets; an isolated one may create none, so the broker
      * makes, connects and accepts them under droidtop's identity (docs/plugin-api.md 5.6, the sandbox's
@@ -116,16 +131,6 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
         .claim_count = claim_count,
     };
     if (!contained) prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
-    if (contained && file_limit > 0) {
-        /*
-         * A contained plugin's writes on a file it holds never reach the broker, so no one file may pass its whole
-         * quota (docs/plugin-api.md 5.3): such a write gets EFBIG, with SIGXFSZ ignored rather than killing the process.
-         * An open process keeps no limit: it may write shared storage it was granted (a sync engine's large files).
-         */
-        signal(SIGXFSZ, SIG_IGN);
-        struct rlimit limit = {(rlim_t) file_limit, (rlim_t) file_limit};
-        setrlimit(RLIMIT_FSIZE, &limit);
-    }
     struct sbx_requirements requirements = {
         .size = sizeof(requirements),
         .required = SBX_G_EXEC_NONE | SBX_G_SIGNALS_SELF | SBX_G_NOT_LEARNING,

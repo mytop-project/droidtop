@@ -4766,7 +4766,8 @@ the broker can answer it." The folder above is the mechanism; what it serves:
   contained process also runs with `RLIMIT_FSIZE` at the limit and
   `SIGXFSZ` ignored: one file can never pass the whole quota (that write
   gets `EFBIG`), and the next new file after the folder passes it gets
-  `ENOSPC`. An open process gets no such cap: it may write shared storage
+  ENOSPC. If the per-file limit cannot be applied, the contained plugin
+  stops before loading. An open process gets no such cap: it may write shared storage
   it was granted, where a sync engine's files can be larger.
 - **`open` over Flutter's `hostCall`** (kind parity with
   `PluginContext.openFile` and `droidtop.host.open`). The channel method
