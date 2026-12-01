@@ -53,7 +53,7 @@ while :; do
         stop) kdialog --title 'Mytop Containers' --yesno "Stop container $short_id?" || continue ;;
         *) exit 1 ;;
     esac
-    if "$agent" "$action" "$id" >/dev/null; then
+    if reply=$("$agent" "$action" "$id"); then
         case "$action" in
             start) message='Container start completed.' ;;
             stop) message='Container stop completed.' ;;
@@ -66,6 +66,12 @@ while :; do
             3) message='Podman did not complete the operation. Check container status before retrying.' ;;
             *) message='The container client exited unexpectedly. Check that the user service is running.' ;;
         esac
+        if reason=$(printf '%s\n' "$reply" | jq -er '
+            select(.type == "failed" or .type == "invalid" or .type == "unavailable")
+            | .reason | strings | select(length > 0 and length <= 240 and (test("[[:cntrl:]<>]") | not))
+        ' 2>/dev/null); then
+            message=$(printf '%s\n\n%s' "$message" "$reason")
+        fi
         kdialog --title 'Mytop Containers' --error "$message" || :
     fi
 done
