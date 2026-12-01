@@ -4,6 +4,7 @@ import android.content.Context
 import dev.droidtop.library.integrations.CoreVerdict
 import dev.droidtop.library.integrations.EngineCoreList
 import dev.droidtop.shared.containers.ContainerArch
+import dev.droidtop.shared.containers.Translator
 import dev.droidtop.shared.runners.ElfHeader
 import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import java.io.File
@@ -302,7 +303,8 @@ object PcRunnerOptions {
             File(gameRoot, "lib").list()?.filter(RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
         } else emptyList()
         val needsTranslation = if (renPy.isNotEmpty()) {
-            renPy.none { it.endsWith("-aarch64") }
+            val build = RenPyLinuxLaunch.choose(renPy, host, Translator.DEFAULT)
+            build?.translator != null
         } else {
             val arch = runCatching { launcher.inputStream().use { ElfHeader.arch(it.readHeadBytes(ElfHeader.SIZE)) } }.getOrNull()
             if (arch == null) launcher.extension.lowercase() in setOf("x86_64", "x86")
