@@ -121,7 +121,8 @@ For a direct session with an unassigned touchscreen, set
 `MYTOP_NATIVE_TOUCH_OUTPUT` to the display name, such as `eDP-1`.
 
 Install `droidtop-agent` with its Linux `granted-windowcast` feature. The
-session looks on `PATH` and then in `~/.local/bin`. In the
+session tries the agent on `PATH` first and checks `~/.local/bin` if that
+copy is absent or lacks compositor-granted sharing. In the
 session environment, set `MYTOP_WINDOWCAST_LISTEN` to a specific local IP address
 and a nonzero port, such as `192.168.1.20:5500` or `[::1]:5500` for local
 connections only. Set `MYTOP_WINDOWCAST_STATE` to the accessible absolute path
