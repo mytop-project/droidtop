@@ -4,4 +4,4 @@ Comment=Launch the LXQt desktop on the experimental Mytop Wayland compositor
 Exec=@MYTOP_SESSION_EXEC@ --native-lxqt
 TryExec=mytop-compositor
 Type=Application
-DesktopNames=Mytop;LXQt;
+DesktopNames=Mytop-LXQt;Mytop;LXQt;
