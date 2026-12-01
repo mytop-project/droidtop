@@ -70,8 +70,16 @@ case "${1:-}" in
         export XDG_CURRENT_DESKTOP=Mytop
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
-        set -- mytop-compositor --locker "$(command -v swaylock)" \
-            --terminal "$terminal" --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
+        set -- mytop-compositor --locker "$(command -v swaylock)" --terminal "$terminal"
+        idle_lock=${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}
+        if [ "$idle_lock" != 0 ]; then
+            if printf '%s\n' "$compositor_help" | grep -Fq -- '[--idle-lock SECONDS]'; then
+                set -- "$@" --idle-lock "$idle_lock"
+            else
+                printf '%s\n' 'Update mytop-compositor to use the configured automatic lock timeout.' >&2
+                exit 1
+            fi
+        fi
         if [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
             set -- "$@" --launcher "$launcher"
         elif launcher=$(command -v fuzzel); then
@@ -81,10 +89,18 @@ case "${1:-}" in
             exit 1
         fi
         if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
-            set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
+            if printf '%s\n' "$compositor_help" | grep -Fq -- '[--output-scale FACTOR]'; then
+                set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
+            else
+                printf '%s\n' 'Update mytop-compositor to use MYTOP_NATIVE_OUTPUT_SCALE.' >&2
+            fi
         fi
         if [ -n "${MYTOP_NATIVE_TOUCH_OUTPUT:-}" ]; then
-            set -- "$@" --touch-output "$MYTOP_NATIVE_TOUCH_OUTPUT"
+            if printf '%s\n' "$compositor_help" | grep -Fq -- '[--touch-output NAME]'; then
+                set -- "$@" --touch-output "$MYTOP_NATIVE_TOUCH_OUTPUT"
+            else
+                printf '%s\n' 'Update mytop-compositor to use MYTOP_NATIVE_TOUCH_OUTPUT.' >&2
+            fi
         fi
         if [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}${MYTOP_WINDOWCAST_LISTEN:-}${MYTOP_WINDOWCAST_STATE:-}" ]; then
             capture_client="@MYTOP_SESSION_DATADIR@/mytop-windowcast"
