@@ -358,7 +358,7 @@ internal fun EntryDetailScreen(
     }
 
     // What runs it, beside Play (docs/SPEC.md "How it runs, beside Play", mytop-project/tracker#965), as on a PC game's page:
-    // Follow the system, then each installed emulator, with the choice Play uses marked.
+    // Show the local runner first, followed by any available streaming alternatives.
     val emulatorChoices = emulators?.takeIf { isRomEntry }
         ?.let { GameEmulatorChoice.options(it, entry.altEmulator) }
     val peerRevision by dev.droidtop.library.computers.ComputerLibrary.changes.collectAsState()
@@ -374,7 +374,7 @@ internal fun EntryDetailScreen(
     GamePageFrame(
         entry = shown,
         play = if (savingEmulator) play.copy(detail = "Saving emulator choice…", pressable = false) else play,
-        runWithRows = if (emulatorChoices != null || entryStreams.isNotEmpty()) {
+        runWithRows = if (isApp || emulatorChoices != null || entryStreams.isNotEmpty()) {
             { close ->
                 val localRows = when {
                     savingEmulator -> listOf(ActionRow("Saving emulator choice…", onSelect = null))
@@ -418,8 +418,12 @@ internal fun EntryDetailScreen(
                         }
                     }
                     else -> listOf(ActionRow(
-                        "On this device",
-                        play.detail,
+                        when {
+                            isApp && play.ready -> "${NativeAppLaunch.RUNNER} (current)"
+                            isApp -> NativeAppLaunch.RUNNER
+                            else -> "On this device"
+                        },
+                        play.detail.takeUnless { isApp && play.ready },
                         onSelect = if (play.pressable) {
                             {
                                 close()
