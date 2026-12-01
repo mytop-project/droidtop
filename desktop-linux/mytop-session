@@ -35,14 +35,15 @@ case "${1:-}" in
         ;;
     --native|--native-lxqt)
         desktop_mode=$1
+        direct_backend=false
+        case "${WLR_BACKENDS:-}" in
+            ''|drm|libinput,drm|drm,libinput) direct_backend=true ;;
+        esac
         if [ "$desktop_mode" = --native-lxqt ]; then
-            case "${WLR_BACKENDS:-}" in
-                ''|drm|libinput,drm|drm,libinput) ;;
-                *)
-                    printf '%s\n' 'Start the native LXQt preview with a direct Linux display backend.' >&2
-                    exit 1
-                    ;;
-            esac
+            if ! "$direct_backend"; then
+                printf '%s\n' 'Start the native LXQt preview with a direct Linux display backend.' >&2
+                exit 1
+            fi
             if [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
                 printf '%s\n' 'Start the native LXQt preview from the display manager or a Linux TTY.' >&2
                 exit 1
@@ -134,8 +135,9 @@ case "${1:-}" in
                 printf '%s\n' 'Mytop could not read the native panel configuration. Starting without the panel.' >&2
             fi
         fi
-        # A nested preview shares its parent's desktop services.
-        if [ "$desktop_mode" = --native ] && [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
+        # Only a direct login can publish this compositor to desktop services.
+        if [ "$desktop_mode" = --native ] && "$direct_backend" &&
+            [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
             if activation_environment=$(command -v dbus-update-activation-environment); then
                 set -- "$@" --activation-environment "$activation_environment"
             fi
