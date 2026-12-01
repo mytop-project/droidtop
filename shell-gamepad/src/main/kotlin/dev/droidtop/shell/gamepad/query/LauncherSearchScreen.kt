@@ -103,7 +103,7 @@ fun LauncherSearchScreen(
             onDismiss = onDismiss,
             suggestions = suggestions,
             settingsRoot = settingsRoot,
-            localKey = Triple(playable, systemNames, appResultsKey),
+            localKey = listOf(playable, systemNames, appResultsKey, calculator, androidPageLinks),
             switches = listOf(
                 SearchSwitch("Include hidden games", includeHidden) { includeHidden = !includeHidden },
                 SearchSwitch("Include free-to-play games not in your library", includeFree) { includeFree = !includeFree },
