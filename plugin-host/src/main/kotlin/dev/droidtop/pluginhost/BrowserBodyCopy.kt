@@ -14,7 +14,11 @@ internal object BrowserBodyCopy {
         var done = 0L
         while (true) {
             beforeRead()
-            val count = input.read(bytes)
+            val count = try {
+                input.read(bytes)
+            } catch (failure: IOException) {
+                throw IOException("Droidtop could not read the download from the browser. Open the page and start it again.", failure)
+            }
             if (count < 0) break
             if (count == 0) continue
             check(done <= limit - count) { "The browser download exceeds its size limit" }
