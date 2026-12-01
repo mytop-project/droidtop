@@ -1217,6 +1217,10 @@ package from the drawer. It now works like this:
   `NativeAppProvider`'s `queryIntentActivities` came back empty on real devices (an empty Apps section
   whatever was installed). droidtop ships a Home app (the Launcher3 fork), the class of app Android grants
   it to; Daijisho declares the same permission for the same need.
+- **Launcher dependency boundary (tracker #980).** The Android app supplies
+  labels, themed icons, and hidden-app state through `LauncherAppAccess`.
+  Launcher3 and Murine stay in the Android adapter. The library owns the scan
+  and entries and does not depend on Standard or IconLoader.
 - A pinned game's shortcut names `LauncherGamesActivity`, the package's one
   launcher activity, as its activity.
 

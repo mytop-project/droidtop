@@ -11,6 +11,7 @@ import coil3.svg.SvgDecoder
 import com.android.launcher3.LauncherApplication
 import kotlinx.coroutines.launch
 import dev.droidtop.runtime.AudioHandOff
+import dev.droidtop.library.LauncherAppAccess
 
 /**
  * Real fix for a real, confirmed-on-device bug: theme decorative art
@@ -37,7 +38,9 @@ import dev.droidtop.runtime.AudioHandOff
  * (see AndroidManifest.xml) so this subclass wins over the plain
  * `LauncherApplication` declaration merged in from that module.
  */
-class DroidtopApplication : LauncherApplication(), SingletonImageLoader.Factory {
+class DroidtopApplication : LauncherApplication(), SingletonImageLoader.Factory, LauncherAppAccess.Host {
+    override val launcherAppAccess: LauncherAppAccess by lazy { StandardLauncherAppAccess(this) }
+
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
         // Catalog words are string resources read through Words (mytop-project/tracker#177); the content providers that
