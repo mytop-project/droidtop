@@ -477,6 +477,7 @@ fun CatalogNavigator(
     // B: a pushed screen pops; the pane's first level hands the pad back
     // to the column; the column (or a navigator without one) leaves.
     fun back() {
+        pendingFocusId = null
         EsDeNavigationSounds.play(UiSound.BACK)
         when {
             stack.size > 1 -> pop()
@@ -872,15 +873,23 @@ fun CatalogNavigator(
     // search was opened FROM, that is immediately (rows already reflect
     // it); for a screen search just pushed, only once its own groups()
     // finish loading replace the placeholder empty list.
-    LaunchedEffect(rows, pendingFocusId) {
+    LaunchedEffect(rows, pendingFocusId, loadingPending, stripViews, stripIndex) {
         val id = pendingFocusId ?: return@LaunchedEffect
+        if (loadingPending) return@LaunchedEffect
         val index = rows.indexOfFirst { it.item.id == id }
         if (index >= 0) {
             setSelected(index)
             pendingFocusId = null
         } else {
+            val view = stripViews.indexOfFirst { group -> group.allItems.any { it.id == id } }
+            if (view >= 0 && view != stripIndex) {
+                stripIndex = view
+                return@LaunchedEffect
+            }
             // A search hit behind a group's Advanced row: open it, and the rows built next hold the hit.
-            groups.firstOrNull { group -> group.advanced.any { it.id == id } }?.let { openAdvanced = openAdvanced + it.id }
+            val advanced = groups.firstOrNull { group -> group.id !in openAdvanced && group.advanced.any { it.id == id } }
+            if (advanced != null) openAdvanced = openAdvanced + advanced.id
+            else pendingFocusId = null
         }
     }
 
