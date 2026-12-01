@@ -145,11 +145,10 @@ object LauncherSearch {
     }
 
     /** Starts [hit] through the platform's launcher API, as a long-pressed icon's shortcut does. */
-    fun launch(context: Context, hit: ShortcutHit) {
+    fun launch(context: Context, hit: ShortcutHit): Boolean =
         runCatching {
             context.getSystemService(LauncherApps::class.java).startShortcut(hit.info, null, null)
-        }
-    }
+        }.onFailure { shortcutCache = null }.isSuccess
 
     /** Opens [hit] the way the launcher's own icons do: through the platform's launcher API, for its user. */
     fun launch(context: Context, hit: AppHit) {
