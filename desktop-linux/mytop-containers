@@ -109,7 +109,15 @@ while :; do
         kdialog --title 'Mytop Containers' --msgbox "$message" || :
     else
         case $? in
-            1) message='The container service could not accept the request. The menu will reload the configured container.' ;;
+            1)
+                if printf '%s\n' "$reply" | jq -es '
+                    select(length == 1) | .[0] | objects | .type == "invalid"
+                ' >/dev/null 2>&1; then
+                    message='The service rejected this selection. The menu will reload the configured container.'
+                else
+                    message='Could not send this request to the container service. Check that the user service is running.'
+                fi
+                ;;
             2) message='The configured Podman backend is unavailable. Check that Podman is installed and the user service is configured.' ;;
             3) message='Podman did not complete the operation. Check container status before retrying.' ;;
             4) message='The service did not confirm the operation. Refresh container status before retrying.' ;;
