@@ -70,7 +70,7 @@ data class RunnerOption(
  *
  * Several fields default to the optimistic value. That is not a guess
  * about the device — it is the "not measured" case, used by
- * [GameLaunchStrategyResolver.resolve], whose question is narrower ("what
+ * the strategy resolver, whose question is narrower ("what
  * do this game's folder and the installed apps offer") than the surface's
  * ("what can happen on this console right now"). A caller that has the
  * device facts passes them; one that does not gets the narrower answer
