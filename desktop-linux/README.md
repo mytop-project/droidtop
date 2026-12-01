@@ -49,6 +49,9 @@ container ID in the agent's systemd user service before opening the launcher.
 Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file
 chooser when the LXQt backend is absent.
+For a custom prefix outside the portal service's data search path, set
+`PORTALDIR` at install time to a directory it searches, such as
+`/usr/share/xdg-desktop-portal`.
 
 With a current `mytop-compositor` installed, the native LXQt preview starts
 the LXQt panel on a private Wayland connection for window and workspace
