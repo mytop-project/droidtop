@@ -254,13 +254,19 @@ class RemoteStreamActivity : Activity() {
     }
 
     private fun watch(window: WindowInfo) {
+        if (streamEnded || isFinishing || isDestroyed) return
+        val session = sessions.session ?: return end("Disconnected before the stream could start")
         if (watchSet.begin(window.id) != WatchSet.Plan.PRIMARY) return
         watching = window
         say("Starting ${window.title.ifEmpty { window.appId }}…")
         val codecs = WindowDecoder.decodableCodecs()
         worker.execute {
             try {
-                sessions.session?.startWindow(window.id, codecs)
+                if (sessions.session !== session) {
+                    main.post { end("Disconnected before the stream could start") }
+                } else {
+                    session.startWindow(window.id, codecs)
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "start failed", e)
                 main.post { end("Could not start the window: ${e.message}") }
