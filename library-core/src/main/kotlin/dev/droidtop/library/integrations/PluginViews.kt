@@ -472,7 +472,7 @@ private class PluginPage(
         val keep = keepChosen
         keepChosen = false
         // Asked again each time it is drawn, like a denied page: the person may allow it on the Permissions page and come back.
-        refusedOne = refused != null
+        refusedOne = !reply.ok && reply.code == PluginErrorCode.PERMISSION_DENIED && reply.permission != null
         // An error naming a permission the plugin declared is about that grant, not the whole point.
         denied = !reply.ok && reply.code == PluginErrorCode.PERMISSION_DENIED && reply.permission == null
         errorReply = if (reply.ok) null else reply
