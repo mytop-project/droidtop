@@ -582,6 +582,7 @@ internal fun LibrarySearchDialog(
     var state by remember { mutableStateOf(UnifiedState.empty()) }
     var statusLine by remember { mutableStateOf<String?>(null) }
     var approvedSourceLabel by remember(text) { mutableStateOf<String?>(null) }
+    var sourceApprovalInFlight by remember { mutableStateOf<String?>(null) }
     // Bumped to search again after the person fixed something (installed a runtime, approved a plugin).
     var searchTick by remember { mutableIntStateOf(0) }
     // The live sources are asked only on a press (owner, 2026-11-12, mytop-project/tracker#937); typing new text goes back
@@ -846,14 +847,20 @@ internal fun LibrarySearchDialog(
             }
             if (state.settled) {
                 fun allowSource(source: UnavailableSource) {
+                    if (sourceApprovalInFlight != null) return
+                    sourceApprovalInFlight = source.label
                     coroutineScope.launch {
-                        if (AcquireContentSources.askSource(context, source)) {
-                            statusLine = null
-                            approvedSourceLabel = source.label.takeUnless { live }
-                            searchTick++
-                        } else {
-                            approvedSourceLabel = null
-                            statusLine = "${source.label} is still not allowed to get games"
+                        try {
+                            if (AcquireContentSources.askSource(context, source)) {
+                                statusLine = null
+                                approvedSourceLabel = source.label.takeUnless { live }
+                                searchTick++
+                            } else {
+                                approvedSourceLabel = null
+                                statusLine = "${source.label} is still not allowed to get games"
+                            }
+                        } finally {
+                            sourceApprovalInFlight = null
                         }
                     }
                 }
@@ -989,6 +996,7 @@ internal fun LibrarySearchDialog(
                 }
             }
             if (!live) approvedSourceLabel?.let { add(SearchLine.Note("$it is allowed. Select \"$onlineAction\" to look online.")) }
+            sourceApprovalInFlight?.let { add(SearchLine.Note("Waiting for approval for $it", busy = true)) }
             statusLine?.let { add(SearchLine.Note(it)) }
         }
     }
