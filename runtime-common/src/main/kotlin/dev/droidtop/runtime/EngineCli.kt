@@ -793,7 +793,7 @@ class EngineCli private constructor(val front: Front) {
 
     companion object {
         /** A working directory droidtop takes: an absolute path with no line breaks, as Docker requires one. Pure. */
-        fun validWorkdir(dir: String): Boolean = dir.startsWith("/") && dir.none { it == '\n' || it == '\r' || it == '\u0000' }
+        fun validWorkdir(dir: String): Boolean = EngineOptionRules.validWorkdir(dir)
 
         /** `ps --format`'s fields, with the column each heads under `table`, as Docker names them. */
         private val PS_FIELDS = linkedMapOf(

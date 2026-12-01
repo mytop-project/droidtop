@@ -1,5 +1,7 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.shared.containers.engine.EngineOptionRules
+
 import dev.droidtop.shared.containers.engine.EngineFeature
 import dev.droidtop.shared.containers.engine.EngineFeatures
 import dev.droidtop.shared.containers.engine.EngineRequest
@@ -263,7 +265,7 @@ object DockerApi {
         // Entrypoint and WorkingDir are taken (mytop-project/tracker#715); [""] is Docker's "clear the entrypoint".
         val entrypoint = strings(o["Entrypoint"])?.let { list -> if (list == listOf("")) emptyList() else list }
         val workdir = string(o, "WorkingDir")
-        if (workdir != null && !EngineCli.validWorkdir(workdir)) return refuse(400, "WorkingDir must be an absolute folder: $workdir")
+        if (workdir != null && !EngineOptionRules.validWorkdir(workdir)) return refuse(400, "WorkingDir must be an absolute folder: $workdir")
         // User (mytop-project/tracker#715): who the program runs as; whether the image has that user is the start's to say.
         val user = string(o, "User")?.let { ContainerUser.parse(it)?.toString() ?: return refuse(400, "User takes a user or uid, with a group or gid after a colon: $it") }
         string(o, "Hostname")?.let { return refuse(501, EngineOptions.refusal("docker create", "--hostname", features)) }
@@ -538,7 +540,11 @@ object DockerApi {
             if (!kv.contains('=') || !ENV_NAME.matches(name)) return null to error(400, "not NAME=VALUE: $kv")
             env[name] = kv.substringAfter('=')
         }
-        return ExecSpec(command, env, string("WorkingDir"), user) to null
+        val workdir = string("WorkingDir")
+        if (workdir != null && !EngineOptionRules.validWorkdir(workdir)) {
+            return null to error(400, "WorkingDir must be an absolute folder: $workdir")
+        }
+        return ExecSpec(command, env, workdir, user) to null
     }
 
     /** `POST /containers/{id}/exec`'s answer. */

@@ -2,6 +2,7 @@ package dev.droidtop.runtime
 
 import dev.droidtop.shared.containers.engine.EngineFeature
 import dev.droidtop.shared.containers.engine.EngineFeatures
+import dev.droidtop.shared.containers.engine.EngineOptionRules
 import dev.droidtop.shared.containers.engine.EngineRequest
 import dev.droidtop.shared.containers.engine.ManagedMounts
 import dev.droidtop.shared.containers.engine.ExposedPort
@@ -217,7 +218,7 @@ object LibpodApi {
         // entrypoint and work_dir are taken (mytop-project/tracker#715).
         val entrypoint = strings("entrypoint").takeIf { o["entrypoint"] is JsonArray }?.let { list -> if (list == listOf("")) emptyList() else list }
         val workdir = string(o, "work_dir")
-        if (workdir != null && !EngineCli.validWorkdir(workdir)) return refuse(400, "work_dir must be an absolute folder: $workdir")
+        if (workdir != null && !EngineOptionRules.validWorkdir(workdir)) return refuse(400, "work_dir must be an absolute folder: $workdir")
         val user = string(o, "user")?.let { ContainerUser.parse(it)?.toString() ?: return refuse(400, "user takes a user or uid, with a group or gid after a colon: $it") }
         if (bool("terminal") || bool("stdin")) return notYet("a container with a terminal or open input (podman run -t, -i)")
         string(o, "hostname")?.let { return feature("--hostname") }
