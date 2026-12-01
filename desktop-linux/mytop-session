@@ -104,8 +104,9 @@ case "${1:-}" in
             elif ! command -v droidtop-agent >/dev/null 2>&1; then
                 printf '%s\n' 'Install Droidtop Agent to enable window sharing.' >&2
             else
-                if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] || [ ! -d "$MYTOP_WINDOWCAST_STATE" ]; then
-                    printf '%s\n' 'Set MYTOP_WINDOWCAST_STATE to an existing absolute directory. Starting without window sharing.' >&2
+                if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] ||
+                    [ ! -d "$MYTOP_WINDOWCAST_STATE" ] || [ ! -x "$MYTOP_WINDOWCAST_STATE" ]; then
+                    printf '%s\n' 'Set MYTOP_WINDOWCAST_STATE to an absolute directory the desktop user can access. Starting without window sharing.' >&2
                 elif droidtop-agent --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
                     set -- "$@" --capture-client "$capture_client"
                 else
