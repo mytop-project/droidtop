@@ -18,6 +18,8 @@ For the custom compositor, LXQt lists layer shell and wlr foreign toplevel manag
 
 ## Mytop compositor preview
 
+Install Mako to receive desktop notifications in a direct native session. A nested preview leaves notifications with the parent desktop.
+
 With `mytop-compositor`, Swaylock, Foot, and Fuzzel installed, select
 **Mytop (Native Preview)** in the display manager, or run
 `mytop-session --native` from a Linux TTY. The display manager shows

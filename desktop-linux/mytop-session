@@ -53,6 +53,10 @@ case "${1:-}" in
                 printf '%s\n' 'Mytop could not read the native panel configuration. Starting without the panel.' >&2
             fi
         fi
+        # A nested preview shares its parent's session bus and notification service.
+        if [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ] && notifications=$(command -v mako); then
+            set -- "$@" --notifications "$notifications"
+        fi
         run_session "$@"
         ;;
     '') ;;
