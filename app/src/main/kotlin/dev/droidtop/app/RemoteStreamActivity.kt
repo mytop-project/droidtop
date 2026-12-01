@@ -72,6 +72,7 @@ class RemoteStreamActivity : Activity() {
     private val inputWorker = Executors.newSingleThreadExecutor()
     @Volatile private var streamEnded = false
     private val startTimeout = Runnable { end("The Windowcast stream did not start in time") }
+    private val windowListTimeout = Runnable { end("The computer did not answer the window list request") }
     private val sessions = SessionHolder<WindowcastSession>()
     private val watchSet = WatchSet()
     private val gamepads = Gamepads { send(it) }
@@ -222,6 +223,7 @@ class RemoteStreamActivity : Activity() {
 
     private fun windowsListed(list: List<WindowInfo>) {
         if (streamEnded || isFinishing || isDestroyed || watching != null) return
+        main.removeCallbacks(windowListTimeout)
         val want = wanted
         if (want == null) {
             choose(list)
@@ -259,6 +261,7 @@ class RemoteStreamActivity : Activity() {
                     .setPositiveButton("Refresh") { _, _ ->
                         val session = sessions.session ?: return@setPositiveButton end("Disconnected")
                         say("Looking for windows…")
+                        main.postDelayed(windowListTimeout, 15_000L)
                         worker.execute {
                             if (streamEnded) return@execute
                             try {
@@ -354,6 +357,7 @@ class RemoteStreamActivity : Activity() {
         if (streamEnded || isFinishing || isDestroyed) return
         streamEnded = true
         main.removeCallbacks(startTimeout)
+        main.removeCallbacks(windowListTimeout)
         dialog?.dismiss()
         dialog = AlertDialog.Builder(this)
             .setMessage(message)
