@@ -51,12 +51,18 @@ object ApkInstaller {
     internal fun reportOutcome(sessionId: Int, message: String) {
         Log.i(TAG, "installer: $message")
         pendingNames.remove(sessionId)
-        outcomes.remove(sessionId)?.complete(message)
+        outcomes[sessionId]?.complete(message)
     }
 
     /** Waits up to [timeoutMs] for the installer's answer on [sessionId]; null when none came. */
-    fun awaitOutcome(sessionId: Int, timeoutMs: Long): String? =
-        runCatching { outcomes[sessionId]?.get(timeoutMs, TimeUnit.MILLISECONDS) }.getOrNull()
+    fun awaitOutcome(sessionId: Int, timeoutMs: Long): String? {
+        val outcome = outcomes[sessionId] ?: return null
+        return try {
+            runCatching { outcome.get(timeoutMs, TimeUnit.MILLISECONDS) }.getOrNull()
+        } finally {
+            outcomes.remove(sessionId, outcome)
+        }
+    }
 
     /**
      * The APK's own baseline profile as a dex metadata file (`base.dm`: a zip whose `primary.prof` and `primary.profm`
