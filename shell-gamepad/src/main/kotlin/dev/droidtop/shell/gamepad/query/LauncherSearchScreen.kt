@@ -1,5 +1,7 @@
 package dev.droidtop.shell.gamepad.query
 
+import dev.droidtop.ui.shared.LauncherSearchApp
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue

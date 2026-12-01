@@ -3,7 +3,7 @@ package dev.droidtop.shell.desktop
 import androidx.compose.runtime.Composable
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.settings.CatalogScreen
-import dev.droidtop.shell.gamepad.query.LauncherSearchApp
+import dev.droidtop.ui.shared.LauncherSearchApp
 
 typealias DesktopSearchContent = @Composable (
     initialText: String,

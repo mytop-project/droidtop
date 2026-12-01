@@ -99,7 +99,7 @@ import dev.droidtop.shell.gamepad.ActionSheet
 import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.StatusCluster
 import dev.droidtop.shell.gamepad.hosted.HostedArt
-import dev.droidtop.shell.gamepad.query.LauncherSearchApp
+import dev.droidtop.ui.shared.LauncherSearchApp
 import dev.droidtop.library.StartMenuSections
 import dev.droidtop.shell.gamepad.hosted.HostedListSheet
 import dev.droidtop.shell.gamepad.hosted.HostedRow

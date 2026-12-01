@@ -1,4 +1,4 @@
-package dev.droidtop.shell.gamepad.query
+package dev.droidtop.ui.shared
 
 import android.graphics.Bitmap
 
