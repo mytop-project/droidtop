@@ -302,20 +302,24 @@ class SourceUpdateCheck(
 
         val changed = mutableSetOf<String>()
         val errors = mutableListOf<String>()
+        var asked = 0
         for ((source, keys) in due.keys.groupBy { it.source }) {
             try {
                 for (batch in keys.chunked(MAX_IDS_PER_CHECK)) {
+                    asked += batch.size
                     val answers = sources.check(source, batch.map { it.externalId })
                     for (key in batch) {
                         val last = due[key]
-                        val next = when (val answer = answers[key.externalId]) {
+                        val answer = answers[key.externalId]
+                        val next = when (answer) {
                             UpdateSources.Answer.Gone -> SourceAnswer(null, now(), gone = true, url = last?.url)
                             is UpdateSources.Answer.Version -> SourceAnswer(answer.version?.trim()?.takeIf { it.isNotEmpty() }, now(), url = answer.url ?: last?.url)
                             // Not answered this time: what it last said stands, and it is not asked again before it is due.
                             null -> (last ?: SourceAnswer(null, 0L)).copy(checkedAtEpochMs = now())
                         }
                         store.saveAnswer(key, next)
-                        if (last == null || last.version != next.version || last.gone != next.gone) {
+                        if (answer != null && (last == null || last.version != next.version ||
+                                last.gone != next.gone || last.url != next.url)) {
                             changed += store.idsLinkedTo(key)
                         }
                     }
@@ -325,8 +329,8 @@ class SourceUpdateCheck(
                 ScanLog.write("updates: source $source stopped: ${e.message}")
             }
         }
-        ScanLog.write("updates: asked ${due.size} linked record(s); ${changed.size} entries changed")
-        return Outcome(due.size, changed, errors.firstOrNull())
+        ScanLog.write("updates: asked $asked linked record(s); ${changed.size} entries changed")
+        return Outcome(asked, changed, errors.firstOrNull())
     }
 
     companion object {
