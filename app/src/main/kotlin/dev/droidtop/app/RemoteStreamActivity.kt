@@ -361,6 +361,7 @@ class RemoteStreamActivity : Activity() {
         val shown = renderer
         val sound = audio
         val window = watching
+        val session = sessions.session
         val c = client
         renderer = null
         audio = null
@@ -370,12 +371,15 @@ class RemoteStreamActivity : Activity() {
         worker.shutdown()
         // Stopping the stream and closing the session wait on the host and on the reader, so not on the main thread.
         Thread({
-            shown?.stop()
-            sound?.stop()
-            inputWorker.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS)
-            runCatching { window?.let { sessions.session?.stopWindow(it.id) } }
-            sessions.end()
-            c?.close()
+            runCatching { shown?.stop() }.onFailure { Log.w(TAG, "Could not stop the stream renderer", it) }
+            runCatching { sound?.stop() }.onFailure { Log.w(TAG, "Could not stop stream audio", it) }
+            runCatching { inputWorker.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
+            runCatching { window?.let { session?.stopWindow(it.id) } }
+            try {
+                sessions.end()
+            } finally {
+                c?.close()
+            }
         }, "remote-stream-close").start()
         super.onDestroy()
     }
