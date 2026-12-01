@@ -1,5 +1,8 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.shared.containers.engine.EngineRequest
+import dev.droidtop.shared.containers.engine.ExposedPort
+import dev.droidtop.shared.containers.engine.RestartPolicy
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -283,11 +286,11 @@ object LibpodApi {
 
         val restart = string(o, "restart_policy")?.let { policy ->
             val tries = string(o, "restart_tries")?.toIntOrNull() ?: 0
-            ContainerProgram.RestartPolicy.parse(if (policy == "on-failure" && tries > 0) "on-failure:$tries" else policy)
+            RestartPolicy.parse(if (policy == "on-failure" && tries > 0) "on-failure:$tries" else policy)
                 ?: return refuse(400, "restart_policy takes no, on-failure, always or unless-stopped, not $policy")
-        } ?: ContainerProgram.RestartPolicy.No
+        } ?: RestartPolicy.No
         val autoRemove = bool("remove")
-        if (autoRemove && restart != ContainerProgram.RestartPolicy.No) return refuse(409, "the --rm option conflicts with --restart")
+        if (autoRemove && restart != RestartPolicy.No) return refuse(409, "the --rm option conflicts with --restart")
         return EngineRequest.Run(
             image = image,
             name = string(o, "name"),

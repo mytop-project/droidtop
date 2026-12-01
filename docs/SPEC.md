@@ -3945,6 +3945,9 @@ the `ContainerRuntime` interface that already exists (§3):
   answer "not built in droidtop yet"; pods came with D12 (above). Their own defaults and output (Docker's daemon-style
   defaults and field names, Podman's rootless defaults and output) are D12. Neither name can be exported by a
   container.
+  The typed requests, port values and restart policies come from `mytop-containers:engine-contract`
+  (mytop-project/tracker#960). Android still owns the engine service, executes requests, and checks whether
+  its selected backend can honor them.
   **Restart, Recreate from the image, storage used, Sockets and Mounts
   (built 2026-09-27).** `ContainerRuntime` gained `restart` (stop then
   start; a default every backend shares), `recreateFromImage` (destroy

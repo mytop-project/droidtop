@@ -1,5 +1,6 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.shared.containers.engine.RestartPolicy
 import java.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -34,7 +35,7 @@ object EngineInspect {
         val error: String?,
         /** The image's run config with `run`'s command and environment applied; null when unreadable. */
         val config: ImageRunConfig?,
-        val restart: ContainerProgram.RestartPolicy,
+        val restart: RestartPolicy,
         /** The folders the person mapped into it, by name. */
         val folders: List<String>,
         val podId: String?,
@@ -76,7 +77,7 @@ object EngineInspect {
             putJsonObject("RestartPolicy") {
                 val words = f.restart.words()
                 put("Name", words.substringBefore(':'))
-                put("MaximumRetryCount", (f.restart as? ContainerProgram.RestartPolicy.OnFailure)?.maxRetries ?: 0)
+                put("MaximumRetryCount", (f.restart as? RestartPolicy.OnFailure)?.maxRetries ?: 0)
             }
             // Every container shares the device's network and processes (docs/SPEC.md 3, "Ports").
             put("NetworkMode", "host")

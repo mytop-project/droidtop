@@ -1,5 +1,8 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.shared.containers.engine.EngineRequest
+import dev.droidtop.shared.containers.engine.ExposedPort
+import dev.droidtop.shared.containers.engine.RestartPolicy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -303,9 +306,9 @@ object DockerApi {
         val restart = (host?.get("RestartPolicy") as? JsonObject)?.let { policy ->
             val policyName = string(policy, "Name") ?: "no"
             val retries = number(policy, "MaximumRetryCount")
-            ContainerProgram.RestartPolicy.parse(if (policyName == "on-failure" && retries > 0) "on-failure:$retries" else policyName)
+            RestartPolicy.parse(if (policyName == "on-failure" && retries > 0) "on-failure:$retries" else policyName)
                 ?: return refuse(400, "RestartPolicy takes no, on-failure, always or unless-stopped, not $policyName")
-        } ?: ContainerProgram.RestartPolicy.No
+        } ?: RestartPolicy.No
         val publish = mutableListOf<ExposedPort>()
         (host?.get("PortBindings") as? JsonObject)?.forEach { (port, bindings) ->
             val list = (bindings as? JsonArray).orEmpty().ifEmpty { listOf(JsonObject(emptyMap())) }
@@ -333,7 +336,7 @@ object DockerApi {
             workdir = workdir,
             user = user,
         ).let { run ->
-            if (autoRemove && run.restart != ContainerProgram.RestartPolicy.No) return refuse(409, "AutoRemove and a restart policy cannot be used together")
+            if (autoRemove && run.restart != RestartPolicy.No) return refuse(409, "AutoRemove and a restart policy cannot be used together")
             run
         } to null
     }

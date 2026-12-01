@@ -1,5 +1,8 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.shared.containers.engine.EngineRequest
+import dev.droidtop.shared.containers.engine.ExposedPort
+import dev.droidtop.shared.containers.engine.RestartPolicy
 /**
  * A command front of droidtop's own container engine (docs/SPEC.md 3d "The docker command" and "The podman command",
  * mytop-project/tracker#555 D6c, D11): `docker` ([DOCKER]) and `podman` ([PODMAN]) in every container, thin clients of one
@@ -278,7 +281,7 @@ class EngineCli private constructor(val front: Front) {
         var name: String? = null
         val envs = mutableListOf<String>()
         val volumes = mutableListOf<String>()
-        var restart: ContainerProgram.RestartPolicy = ContainerProgram.RestartPolicy.No
+        var restart: RestartPolicy = RestartPolicy.No
         var pod: String? = null
         var autoRemove = false
         var detach = false
@@ -330,7 +333,7 @@ class EngineCli private constructor(val front: Front) {
                 }
                 "--restart" -> {
                     val words = args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} $sub: --restart needs a policy\n", 1)
-                    restart = ContainerProgram.RestartPolicy.parse(words) ?: return restartRefused(words, sub)
+                    restart = RestartPolicy.parse(words) ?: return restartRefused(words, sub)
                 }
                 else -> when {
                     a.startsWith("--publish=") -> {
@@ -366,7 +369,7 @@ class EngineCli private constructor(val front: Front) {
                     a.startsWith("--pod=") && front == Front.PODMAN -> pod = a.substringAfter('=')
                     a.startsWith("--restart=") -> {
                         val words = a.substringAfter('=')
-                        restart = ContainerProgram.RestartPolicy.parse(words) ?: return restartRefused(words, sub)
+                        restart = RestartPolicy.parse(words) ?: return restartRefused(words, sub)
                     }
                     a.startsWith("--volume=") -> {
                         val spec = a.substringAfter('=')
@@ -386,7 +389,7 @@ class EngineCli private constructor(val front: Front) {
         val podName = if (newPod) pod!!.removePrefix("new:") else pod
         if (podName != null && !ContainerPods.validName(podName)) return EngineRequest.Answer("podman $sub: not a pod name: $podName\n", 1)
         if (labels.keys.any { it.isBlank() }) return EngineRequest.Answer("${front.command} $sub: a label needs a key\n", 1)
-        if (autoRemove && restart != ContainerProgram.RestartPolicy.No) {
+        if (autoRemove && restart != RestartPolicy.No) {
             return EngineRequest.Answer("${front.command} $sub: --restart and --rm cannot be used together\n", 1)
         }
         return EngineRequest.Run(
