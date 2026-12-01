@@ -293,9 +293,10 @@ class BrowserSurfaceActivity : Activity() {
             scope.launch {
                 val p = provider ?: return@launch
                 val runtime = binding?.runtime?.asBinder()
+                val showDownloadStatus = session?.browse == false
                 val offerPage = pageGeneration
                 val offerSequence = ++downloadOfferSequence
-                if (!isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null) {
+                if (showDownloadStatus && !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null) {
                     downloadStatus.setText(R.string.browser_download_offer_pending)
                     downloadStatus.visibility = View.VISIBLE
                 }
@@ -312,7 +313,7 @@ class BrowserSurfaceActivity : Activity() {
                 }
                 try {
                     remote { p.offerResult(token, offerId, accepted) }
-                    if (offerPage == pageGeneration && offerSequence == downloadOfferSequence &&
+                    if (showDownloadStatus && offerPage == pageGeneration && offerSequence == downloadOfferSequence &&
                         !isFinishing && !isDestroyed
                     ) {
                         downloadStatus.setText(
