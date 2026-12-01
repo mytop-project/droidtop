@@ -29934,6 +29934,24 @@ composition so neither API needs to know about the other:
 
 **Verified and not.** Verified by unit tests on the JVM: the transfer loop against a scripted engine (progress lines, pause removing the download and keeping the file, retry and its limit, restart, the size cap, refusals), the option building and error classification, and the redirect walk. Not verified until a rig run: the engine process starting under droidtop's own packaging (the engine's own CI covered API 28, 30 and 34 with its own test app), a real download through it from a source on the console, pause and resume of one, and the connection dropping. Those steps are in the commit message under "Needs a rig check".
 
+### Shared provider boundaries (tracker #972)
+
+| Responsibility | Current entry point | Shared-library direction |
+| --- | --- | --- |
+| Offer lookup | No IsThereAnyDeal provider in the current tree | Put the offer model and service client in the shared stores library when the first integration lands. |
+| Purchase records | `stores` contains `humble/HumbleApi.kt` and `itch/ItchApiClient.kt` | Reuse the retailer clients. Extract shared acquisition types when a second caller needs them. |
+| Product-key redemption | `plugin-host` exposes `HostSteamApis.kt` with `steam.redeem_key`. `stores` implements it in `steam/SteamPluginAccount.kt`. | Reuse the existing Steam session and operation. Keep permission prompts and audit handling in the host adapter. |
+| Library and installation | `library-core` defines `stores/StoreLibrary.kt` for library sync and install operations. | Extend the existing provider as engine integrations land. Put the portable contract in shared stores and keep Android UI and installation adapters in Droidtop. |
+| Media playback and offline media | `plugin-host` owns `PluginJobsCenter.kt`, `DownloadJobs.kt`, and `DownloadGate.kt`. The jobs cover transfers and policy. | Keep playback provider design under #969. Route offline media through the existing queue and network policy. |
+| Browser sessions | `plugin-host` owns `WebViewProviders.kt` and `BrowserSurfaceActivity.kt`. The browser returns scoped session results and hands off downloads. | Extend `web.view` for media and checkout only after both flows define the events and data they need. Keep the Android surface and Binder transport in the Android adapter. |
+| Runtime selection | `library-core` uses `PcRunnerOptions.kt` and `GameLaunchStrategyResolver` in `GameEngineDetector.kt`. | Share runner selection rules above platform execution. Reuse the existing per-engine adapters. |
+
+Portable provider contracts take plain data and leave Android `Context`,
+Keystore, Activities, and platform notifications behind adapters. The current
+credential entry point is `library-core`'s `credentials/CredentialStore.kt`.
+Keep its Android vault implementation behind a credential interface when a
+second platform consumes the same provider.
+
 ## 13. UI v2 — end-user redesign direction (dtv2ui audit, 2026-09-28)
 
 **Scope of this pass.** A code- and spec-level audit (SPEC, DESIGN-LANGUAGE.md,
