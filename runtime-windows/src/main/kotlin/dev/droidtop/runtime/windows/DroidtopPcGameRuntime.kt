@@ -688,7 +688,11 @@ class DroidtopPcGameRuntime(
         val runtime = containerRuntime()
         val key = LinuxGames.key(entryId, ownLinuxContainer(entryId))
         val id = withContext(Dispatchers.IO) { LinuxGames.recordedId(context.filesDir, key) } ?: return null
-        val info = runtime.listContainers().firstOrNull { it.container.id == id } ?: return null
+        val info = runtime.listContainers().firstOrNull { it.container.id == id }
+        if (info == null) {
+            withContext(Dispatchers.IO) { LinuxGames.forgetMissingContainer(context.filesDir, key, id) }
+            return null
+        }
         // proot runs a command straight in a container's files; the rooted backend runs it in a started container.
         if (!info.running && info.container.backend != dev.droidtop.runtime.ContainerBackend.PROOT) runtime.start(info.container)
         return runtime to info.container

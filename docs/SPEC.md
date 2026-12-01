@@ -16563,7 +16563,9 @@ each choice is made:
   extensions, including .aarch64 and .arm64 (mytop-project/tracker#962).
   The runner checks container registration separately from x86 translation.
   Setup for a native build provisions its container without installing FEX
-  or downloading the x86 system files.
+  or downloading the x86 system files. If the launch backend no longer lists
+  the registered container, the runner clears that registration so setup can
+  be offered again.
   The per-game override is
   `LaunchStrategyOverridePrefs`, set and cleared from that row's picker.
 - **A console game's emulator is decided in four levels, one function.**

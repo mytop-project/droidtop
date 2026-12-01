@@ -161,6 +161,12 @@ object LinuxGames {
 
     fun recordContainer(filesDir: File, key: String, containerId: String) = update(filesDir) { it.setProperty("container.$key", containerId) }
 
+    /** Clears a missing container registration without overwriting concurrent setup. */
+    fun forgetMissingContainer(filesDir: File, key: String, expectedId: String) = update(filesDir) { props ->
+        val property = "container.$key"
+        if (props.getProperty(property) == expectedId) props.remove(property)
+    }
+
     fun recordLauncher(filesDir: File, containerId: String, launcher: String) = update(filesDir) {
         it.setProperty("fex.$containerId", launcher)
         it.setProperty("fexbuild.$containerId", FEX_BUILD)
