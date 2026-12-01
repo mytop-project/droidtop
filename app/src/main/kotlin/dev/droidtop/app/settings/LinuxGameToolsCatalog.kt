@@ -38,15 +38,18 @@ object LinuxGameToolsCatalog {
     /** Saving a choice is file work, and the picker's callback is not suspending. */
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
-    private val host: ContainerArch =
-        ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()) ?: ContainerArch.ARM64
-
     /**
      * The container's architecture and translator rows (docs/SPEC.md 3c): shown only where something is translated,
      * which is an arm64 device. Both are kept for the container this game runs in, the shared one or its own. Box64 is
      * offered only where it covers the programs ([LinuxGames.translatorChoices]).
      */
     private fun platformRows(filesDir: File, key: String): List<CatalogItem> {
+        val host = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+            ?: return listOf(ActionItem(
+                id = "linux_tools_arch_unsupported",
+                title = "Architecture settings unavailable",
+                subtitle = "This device does not report a supported container architecture.",
+            ))
         val archs = LinuxGames.architectureChoices(host)
         if (archs.isEmpty()) return emptyList()
         val platform = LinuxGames.platform(filesDir, key, host)
