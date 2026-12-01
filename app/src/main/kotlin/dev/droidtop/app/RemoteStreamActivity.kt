@@ -69,7 +69,7 @@ class RemoteStreamActivity : Activity() {
     /** Library calls block: they never run on the main thread. */
     private val worker = Executors.newSingleThreadExecutor()
     private val inputWorker = Executors.newSingleThreadExecutor()
-    private var streamEnded = false
+    @Volatile private var streamEnded = false
     private val startTimeout = Runnable { end("The Windowcast stream did not start in time") }
     private val sessions = SessionHolder<WindowcastSession>()
     private val watchSet = WatchSet()
@@ -263,6 +263,7 @@ class RemoteStreamActivity : Activity() {
         main.postDelayed(startTimeout, 15_000L)
         val codecs = WindowDecoder.decodableCodecs()
         worker.execute {
+            if (streamEnded) return@execute
             try {
                 if (sessions.session !== session) {
                     main.post { end("Disconnected before the stream could start") }
@@ -363,6 +364,7 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun onDestroy() {
+        streamEnded = true
         OwnGameScreens.unregister(ownScreen)
         // Leaving the stream ends its running game; a rotation does not (configChanges keeps this screen).
         if (isFinishing && entryId != null && LaunchDisplay.runningGame?.gameId == entryId) LaunchDisplay.clearRunning()
