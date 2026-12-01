@@ -256,6 +256,18 @@ object DockerApi {
             is JsonPrimitive -> listOf(el.content)
             else -> null
         }
+        fun commandArgs(key: String): List<String>? {
+            val value = o[key]
+            val args = when (value) {
+                null, kotlinx.serialization.json.JsonNull -> return null
+                is JsonArray -> value
+                else -> listOf(value)
+            }
+            return args.map { arg ->
+                (arg as? JsonPrimitive)?.takeIf { it.isString && '\u0000' !in it.content }?.content
+                    ?: throw IllegalArgumentException("$key requires strings without NUL bytes")
+            }
+        }
         fun string(obj: JsonObject?, key: String): String? = (obj?.get(key) as? JsonPrimitive)?.content?.takeIf { it.isNotEmpty() && it != "null" }
         fun number(obj: JsonObject?, key: String): Long = (obj?.get(key) as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L
         fun bool(obj: JsonObject?, key: String): Boolean = (obj?.get(key) as? JsonPrimitive)?.content == "true"
@@ -263,7 +275,14 @@ object DockerApi {
         val image = string(o, "Image") ?: return refuse(400, "a container needs an Image")
         if (!EngineCli.DOCKER.validReference(image)) return refuse(400, "not an image reference: $image")
         // Entrypoint and WorkingDir are taken (mytop-project/tracker#715); [""] is Docker's "clear the entrypoint".
-        val entrypoint = strings(o["Entrypoint"])?.let { list -> if (list == listOf("")) emptyList() else list }
+        val entrypoint: List<String>?
+        val cmd: List<String>?
+        try {
+            entrypoint = commandArgs("Entrypoint")?.let { if (it == listOf("")) emptyList() else it }
+            cmd = commandArgs("Cmd")
+        } catch (e: IllegalArgumentException) {
+            return refuse(400, e.message.orEmpty())
+        }
         val workdir = string(o, "WorkingDir")
         if (workdir != null && !EngineOptionRules.validWorkdir(workdir)) return refuse(400, "WorkingDir must be an absolute folder: $workdir")
         // User (mytop-project/tracker#715): who the program runs as; whether the image has that user is the start's to say.
@@ -284,7 +303,6 @@ object DockerApi {
             }
             entry
         }
-        val cmd = strings(o["Cmd"])
         val labels = (o["Labels"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.content ?: "" }.orEmpty()
 
         val host = o["HostConfig"] as? JsonObject
