@@ -551,7 +551,8 @@ object DockerApi {
         }
         (rawEnv as? JsonArray)?.forEach { entry ->
             val kv = (entry as? JsonPrimitive)?.content ?: return null to error(400, "expected an environment assignment in NAME=VALUE form")
-            val (name, value) = EngineOptionRules.environmentAssignment(kv) ?: return null to error(400, "expected an environment assignment in NAME=VALUE form")
+            val (name, value) = EngineOptionRules.environmentAssignment(kv)
+                ?: return null to error(400, "Env requires NAME=VALUE assignments with valid names and values without NUL bytes")
             env[name] = value
         }
         val workdir = string("WorkingDir")

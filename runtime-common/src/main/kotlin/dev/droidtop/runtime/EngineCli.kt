@@ -189,7 +189,8 @@ class EngineCli private constructor(val front: Front) {
                 "-t", "--tty", "-it", "-ti" -> Unit
                 "-e", "--env" -> {
                     val kv = args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} exec: $a needs NAME=VALUE\n", 1)
-                    env(kv)?.let { (k, v) -> env[k] = v } ?: return EngineRequest.Answer("${front.command} exec: expected an environment assignment in NAME=VALUE form\n", 1)
+                    env(kv)?.let { (k, v) -> env[k] = v }
+                        ?: return EngineRequest.Answer("${front.command} exec: $environmentError\n", 1)
                 }
                 "-w", "--workdir" -> workdir = args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} exec: $a needs a folder\n", 1)
                 "-u", "--user" -> {
@@ -311,7 +312,7 @@ class EngineCli private constructor(val front: Front) {
                 "--name" -> name = args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} $sub: --name needs a name\n", 1)
                 "-e", "--env" -> {
                     val kv = args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} $sub: $a needs NAME=VALUE\n", 1)
-                    env(kv) ?: return EngineRequest.Answer("${front.command} $sub: expected an environment assignment in NAME=VALUE form\n", 1)
+                    env(kv) ?: return EngineRequest.Answer("${front.command} $sub: $environmentError\n", 1)
                     envs += kv
                 }
                 "-v", "--volume" -> {
@@ -365,7 +366,7 @@ class EngineCli private constructor(val front: Front) {
                     a.startsWith("--label=") -> a.substringAfter('=').let { kv -> labels[kv.substringBefore('=')] = kv.substringAfter('=', "") }
                     a.startsWith("--env=") -> {
                         val kv = a.substringAfter('=')
-                        env(kv) ?: return EngineRequest.Answer("${front.command} $sub: expected an environment assignment in NAME=VALUE form\n", 1)
+                        env(kv) ?: return EngineRequest.Answer("${front.command} $sub: $environmentError\n", 1)
                         envs += kv
                     }
                     a.startsWith("--pod=") && front == Front.PODMAN -> pod = a.substringAfter('=')
@@ -521,6 +522,7 @@ class EngineCli private constructor(val front: Front) {
     }
 
     private fun env(kv: String): Pair<String, String>? = EngineOptionRules.environmentAssignment(kv)
+    private val environmentError = "expected NAME=VALUE with a valid name and a value without NUL bytes"
 
     /** `info`'s answer: droidtop's engine, the backend running now if the desktop is up, and [features]. Pure. */
     fun formatInfo(features: EngineFeatures, backend: ContainerBackend?): String = buildString {
