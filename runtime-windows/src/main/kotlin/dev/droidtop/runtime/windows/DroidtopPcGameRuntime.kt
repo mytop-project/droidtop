@@ -28,8 +28,7 @@ import dev.droidtop.runtime.NativeLinuxGameSession
 import dev.droidtop.runtime.LinuxGames
 import dev.droidtop.shared.containers.ContainerArch
 import dev.droidtop.shared.containers.Translator
-import dev.droidtop.library.readHeadBytes
-import dev.droidtop.shared.runners.ElfHeader
+import dev.droidtop.library.LinuxLauncherFacts
 import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import dev.droidtop.shared.runners.TranslatedCommand
 import dev.droidtop.runtime.ContainerRuntime
@@ -758,22 +757,19 @@ class DroidtopPcGameRuntime(
     ): Result<Pair<List<String>, Map<String, String>>> = runCatching {
         val path = gamePathInContainer(program)
             ?: error("${program.name} is on storage the Linux games container can't see; add its folder to your games folders")
-        val libFolders = File(gameRoot, "lib").list()?.toList().orEmpty()
-        val renPy = program.extension.equals("sh", ignoreCase = true) &&
-            libFolders.any(RenPyLinuxLaunch::isLinuxLibFolder)
+        val facts = LinuxLauncherFacts.read(program, gameRoot)
         fun environmentFor(translator: Translator?) = if (translator == Translator.FEX) LinuxGames.fexEnvironment() else emptyMap()
         fun checkInstalled(translator: Translator?) {
             if (translator == Translator.FEX && fexLauncher == null) error("set up Linux games first: FEX isn't installed in this game's container")
         }
-        if (renPy) {
-            val launch = RenPyLinuxLaunch.choose(libFolders, host, chosen)
+        if (facts.renPyBuilds.isNotEmpty()) {
+            val launch = RenPyLinuxLaunch.choose(facts.renPyBuilds, host, chosen)
                 ?: error("This Ren'Py game ships no Linux build this device can run")
             checkInstalled(launch.translator)
             val env = launch.environment(launch.translator?.let { LinuxGames.launcherFor(it, fexLauncher) }) + environmentFor(launch.translator)
             return@runCatching listOf("sh", path) to env
         }
-        val head = program.inputStream().use { it.readHeadBytes(ElfHeader.SIZE) }
-        val arch = ElfHeader.arch(head)
+        val arch = facts.elfArch
         val translator = arch?.let { Translator.forProgram(it, host, chosen) }
         if (arch != null && translator == null && !arch.runsNativelyOn(host)) error("${program.name} is built for ${arch.label}, which this device can't run")
         checkInstalled(translator)

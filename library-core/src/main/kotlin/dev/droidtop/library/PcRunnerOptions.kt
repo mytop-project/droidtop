@@ -5,7 +5,6 @@ import dev.droidtop.library.integrations.CoreVerdict
 import dev.droidtop.library.integrations.EngineCoreList
 import dev.droidtop.shared.containers.ContainerArch
 import dev.droidtop.shared.containers.Translator
-import dev.droidtop.shared.runners.ElfHeader
 import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import java.io.File
 
@@ -298,16 +297,13 @@ object PcRunnerOptions {
     private fun linuxBuildCompatibility(gameRoot: File, host: ContainerArch): LinuxBuild {
         val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot)
             ?: return LinuxBuild.NATIVE_OR_UNKNOWN
-        val renPy = if (launcher.extension.equals("sh", ignoreCase = true)) {
-            File(gameRoot, "lib").list()?.filter(RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
-        } else emptyList()
-        if (renPy.isNotEmpty()) {
-            val build = RenPyLinuxLaunch.choose(renPy, host, Translator.DEFAULT) ?: return LinuxBuild.UNSUPPORTED
+        val facts = runCatching { LinuxLauncherFacts.read(launcher, gameRoot) }.getOrNull()
+            ?: return LinuxBuild.NATIVE_OR_UNKNOWN
+        if (facts.renPyBuilds.isNotEmpty()) {
+            val build = RenPyLinuxLaunch.choose(facts.renPyBuilds, host, Translator.DEFAULT) ?: return LinuxBuild.UNSUPPORTED
             return if (build.translator == null) LinuxBuild.NATIVE_OR_UNKNOWN else LinuxBuild.TRANSLATED
         }
-        val arch = runCatching { launcher.inputStream().use { ElfHeader.arch(it.readHeadBytes(ElfHeader.SIZE)) } }.getOrNull()
-            ?: ContainerArch.fromId(launcher.extension.lowercase())
-            ?: return LinuxBuild.NATIVE_OR_UNKNOWN
+        val arch = facts.elfArch ?: return LinuxBuild.NATIVE_OR_UNKNOWN
         return when {
             arch.runsNativelyOn(host) -> LinuxBuild.NATIVE_OR_UNKNOWN
             Translator.forProgram(arch, host, Translator.DEFAULT) != null -> LinuxBuild.TRANSLATED
