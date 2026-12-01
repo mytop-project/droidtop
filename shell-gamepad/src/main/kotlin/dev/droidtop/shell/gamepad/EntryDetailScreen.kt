@@ -358,10 +358,9 @@ internal fun EntryDetailScreen(
     }
 
     // What runs it, beside Play (docs/SPEC.md "How it runs, beside Play", mytop-project/tracker#965), as on a PC game's page:
-    // Follow the system, then each installed emulator, the one Play uses marked. Shown only when there is a choice.
+    // Follow the system, then each installed emulator, with the choice Play uses marked.
     val emulatorChoices = emulators?.takeIf { isRomEntry }
         ?.let { GameEmulatorChoice.options(it, entry.altEmulator) }
-        ?.takeIf { it.size > 1 || entry.altEmulator != null }
     val peerRevision by dev.droidtop.library.computers.ComputerLibrary.changes.collectAsState()
     val entryStreams by key(entry.id, peerRevision) {
         produceState(emptyList<Pair<dev.droidtop.net.peer.Computer, String>>(), entry) {
