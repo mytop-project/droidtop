@@ -8,6 +8,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -121,6 +122,7 @@ class ToolsDeck private constructor(
         notice.apply {
             textSize = 12f
             setTextColor(colors.muted)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setPadding(dp(12), 0, dp(12), dp(2))
             visibility = GONE
         }
@@ -356,7 +358,13 @@ class ToolsDeck private constructor(
         notice.text = text
         notice.visibility = VISIBLE
         notice.removeCallbacks(hideNotice)
-        notice.postDelayed(hideNotice, NOTICE_MS)
+        val timeout = if (Build.VERSION.SDK_INT >= 29) {
+            context.getSystemService(AccessibilityManager::class.java)
+                ?.getRecommendedTimeoutMillis(NOTICE_MS, AccessibilityManager.FLAG_CONTENT_TEXT) ?: NOTICE_MS
+        } else {
+            NOTICE_MS
+        }
+        notice.postDelayed(hideNotice, timeout.toLong())
     }
 
     private val hideNotice = Runnable { notice.visibility = GONE }
@@ -610,7 +618,7 @@ class ToolsDeck private constructor(
     }
 
     companion object {
-        private const val NOTICE_MS = 3000L
+        private const val NOTICE_MS = 3000
 
         /** How far a tool panel slides as it opens or closes. */
         private const val PANEL_SLIDE_DP = 24
