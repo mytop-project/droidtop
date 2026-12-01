@@ -45,7 +45,9 @@
  *   line warns the person.
  */
 #include <jni.h>
+#include <android/log.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdint.h>
@@ -144,6 +146,10 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
     release_strings(env, claimed, claim_refs, claim_count);
     if (result != 0) {
         close(broker_fd);
+        __android_log_print(ANDROID_LOG_WARN, "DroidtopFibrewall",
+                            "Plugin lockdown refused: result=%d stage=%" PRIu32
+                            " unavailable=0x%" PRIx64 " blocked=0x%" PRIx64,
+                            result, confinement.stage, confinement.unavailable, confinement.blocking);
         if (result == -EBUSY) snprintf(report, sizeof(report), "error: a thread could not take the filter");
         else if (confinement.reason[0]) snprintf(report, sizeof(report), "error: %s", confinement.reason);
         else snprintf(report, sizeof(report), "error: the sandbox lockdown was refused (%s)", strerror(-result));
