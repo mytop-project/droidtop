@@ -1035,7 +1035,9 @@ object PluginJobsCenter {
         if (spec.kind == DownloadJobs.KIND && DownloadJobs.hasBrowserBody(spec.args)) return null
         val resolvesSource = spec.kind == DownloadJobs.KIND && DownloadJobs.resolvesSource(spec.args)
         val pausable = entry.pausable || resolvesSource
-        val checkpoint = if (spec.kind == DownloadJobs.KIND) DownloadJobs.retryCheckpoint(spec.args, entry.resumePayload) else null
+        val checkpoint = if (spec.kind == DownloadJobs.KIND && entry.result?.ok == false) {
+            DownloadJobs.retryCheckpoint(spec.args, entry.resumePayload)
+        } else null
         val started = startNative(context, spec.kind, entry.title, spec.args, owner = entry.pluginLabel, pausable = pausable, checkpoint = checkpoint) ?: return null
         successors[jobId] = started
         clear(jobId)
