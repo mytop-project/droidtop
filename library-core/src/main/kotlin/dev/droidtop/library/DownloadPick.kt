@@ -56,14 +56,13 @@ object DownloadPick {
         order: List<String>,
         served: (UpdateSources.Download) -> Boolean,
     ): List<UpdateSources.Download> {
-        val builds = downloads.withIndex().filter { (_, download) -> isUsableBuild(download) }
-        val fitting = builds.filter { (_, download) -> fitsSystems(download, systems) }
         fun systemRank(d: UpdateSources.Download): Int =
             if (d.systems.isEmpty()) systems.size else systems.indexOfFirst { it in d.systems }.let { if (it < 0) systems.size + 1 else it }
         fun buildRank(d: UpdateSources.Download): Int = if (d.section.contains("steam", ignoreCase = true) == steamCopy) 0 else 1
-        return fitting
-            .sortedWith(compareBy({ buildRank(it.value) }, { systemRank(it.value) }, { hostRank(it.value, order, served) }, { it.index }))
-            .map { it.value }
+        return downloads.filter { isUsableBuild(it) && fitsSystems(it, systems) }
+            .map { it to hostRank(it, order, served) }
+            .sortedWith(compareBy({ buildRank(it.first) }, { systemRank(it.first) }, { it.second }))
+            .map { it.first }
     }
 
     /** One build's mirrors ([RecordAction.Group]) in the order to try them: served first, then [order], then the source's. Pure. */
@@ -72,7 +71,7 @@ object DownloadPick {
         order: List<String>,
         served: (UpdateSources.Download) -> Boolean,
     ): List<UpdateSources.Download> =
-        downloads.withIndex().sortedWith(compareBy({ hostRank(it.value, order, served) }, { it.index })).map { it.value }
+        downloads.map { it to hostRank(it, order, served) }.sortedBy { it.second }.map { it.first }
 
     /** A link droidtop serves without a page first, then the person's [order], then the hosts it does not name. */
     private fun hostRank(d: UpdateSources.Download, order: List<String>, served: (UpdateSources.Download) -> Boolean): Int {
