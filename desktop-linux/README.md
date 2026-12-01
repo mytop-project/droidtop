@@ -61,7 +61,8 @@ devices, and a clock. Packages with tray support also show tray items.
 The compositor starts the bundled native panel on its
 own display and stops it when the session ends. Set `MYTOP_NATIVE_PANEL=0`
 to start without Waybar. Click workspace **1–5** on the panel or use the
-keyboard shortcuts. The taskbar shows the current workspace's windows.
+keyboard shortcuts. The taskbar shows the current workspace's windows. Click a
+window to minimize or raise it, or middle-click to ask the application to close it.
 Click a window icon to activate or restore it, or click the active
 window's icon to minimize it.
 Tray items use the session D-Bus connection and may come from the parent

@@ -21,7 +21,8 @@
         "icon-size": 20,
         "tooltip-format": "{title}",
         "all-outputs": true,
-        "on-click": "minimize-raise"
+        "on-click": "minimize-raise",
+        "on-click-middle": "close"
     },
     "network": {
         "format-wifi": "Wi-Fi {signalStrength}%",
