@@ -2547,7 +2547,7 @@ talk over the API".
   sources, and Steam's `appdetails` (`SteamStoreClient`). This point is
   how a plugin adds to them.
 - **Ops:**
-  - `match {facts} → {candidates: [{ids, confidence 0..1, title?}]}`.
+  - `match {facts} → {candidates: [{ids, confidence 0..1, title?, developer?}]}`. The picker can show the developer alongside the source.
     - Facts:
       - `title`, `fileName`, `systemId`, `systemName`;
       - `version` (the folder or archive's version text);
