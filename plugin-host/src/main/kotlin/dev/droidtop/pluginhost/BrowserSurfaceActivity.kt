@@ -49,6 +49,7 @@ class BrowserSurfaceActivity : Activity() {
     private lateinit var surfaceView: SurfaceView
     private lateinit var location: TextView
     private lateinit var downloadStatus: TextView
+    private lateinit var pageError: TextView
     private var pageGeneration = 0L
     private var downloadOfferSequence = 0L
     private lateinit var loading: ProgressBar
@@ -91,7 +92,7 @@ class BrowserSurfaceActivity : Activity() {
             visibility = View.GONE
         }
         surfaceView = SurfaceView(this).apply { setZOrderOnTop(true) }
-        val pageError = TextView(this).apply {
+        pageError = TextView(this).apply {
             maxLines = 4
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(16), dp(8), dp(16), dp(8))
@@ -399,6 +400,7 @@ class BrowserSurfaceActivity : Activity() {
         val navigation = CompletableDeferred<Unit>()
         backNavigation = navigation
         backInFlight = true
+        pageError.visibility = View.GONE
         refreshBackButton()
         refreshLoadingIndicator()
         scope.launch {
@@ -407,7 +409,8 @@ class BrowserSurfaceActivity : Activity() {
                 // The Binder reply can arrive before Gecko commits the history change.
                 val navigated = withTimeoutOrNull(BACK_NAVIGATION_WAIT_MS) { navigation.await() }
                 if (navigated == null && !isFinishing && !isDestroyed) {
-                    dev.droidtop.library.settings.Notices.flash(getString(R.string.browser_surface_back_pending), context = applicationContext)
+                    pageError.setText(R.string.browser_surface_back_pending)
+                    pageError.visibility = View.VISIBLE
                 }
             }
             catch (_: TimeoutCancellationException) { failed() }
