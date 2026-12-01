@@ -141,15 +141,25 @@ case "${1:-}" in
                 set -- "$@" --session-menu "$session_menu"
             fi
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
-            user_autostart=${XDG_CONFIG_HOME:-${HOME:-}/.config}/autostart
+            user_autostart=
+            case "${XDG_CONFIG_HOME:-}" in
+                /*) user_autostart=$XDG_CONFIG_HOME/autostart ;;
+                *)
+                    case "${HOME:-}" in
+                        /*) user_autostart=$HOME/.config/autostart ;;
+                    esac
+                    ;;
+            esac
             if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v lxqt-panel) &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '--shell-panel PATH' &&
                 [ -f "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
                 [ -f "$panel_mask/autostart/lxqt-panel.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
-                if [ -e "$user_autostart/lxqt-panel_wayland.desktop" ] ||
+                if [ -n "$user_autostart" ] && {
+                    [ -e "$user_autostart/lxqt-panel_wayland.desktop" ] ||
                     [ -L "$user_autostart/lxqt-panel_wayland.desktop" ] ||
                     [ -e "$user_autostart/lxqt-panel.desktop" ] ||
-                    [ -L "$user_autostart/lxqt-panel.desktop" ]; then
+                    [ -L "$user_autostart/lxqt-panel.desktop" ];
+                }; then
                     printf '%s\n' 'Leaving LXQt panel startup to your existing autostart preferences.' >&2
                 else
                     export XDG_CONFIG_DIRS="$panel_mask:${XDG_CONFIG_DIRS:-/etc/xdg}"
