@@ -83,7 +83,8 @@ object LauncherSearch {
         val info: android.content.pm.ShortcutInfo,
     )
 
-    @Volatile private var shortcutCache: Pair<Long, List<ShortcutHit>>? = null
+    private data class ShortcutCache(val readAt: Long, val profiles: Set<UserHandle>, val hits: List<ShortcutHit>)
+    @Volatile private var shortcutCache: ShortcutCache? = null
     private const val SHORTCUT_CACHE_MS = 30_000L
     private const val MAX_SHORTCUTS = 6
 
@@ -97,30 +98,32 @@ object LauncherSearch {
         if (query.isBlank()) return emptyList()
         val app = context.applicationContext
         val launcher = app.getSystemService(LauncherApps::class.java)
-        if (!runCatching { launcher.hasShortcutHostPermission() }.getOrDefault(false)) return emptyList()
+        if (!runCatching { launcher.hasShortcutHostPermission() }.getOrDefault(false)) {
+            shortcutCache = null
+            return emptyList()
+        }
         val users = app.getSystemService(UserManager::class.java)
         val userCache = UserCache.INSTANCE.get(app)
         val visibleProfiles = users.userProfiles.filterTo(mutableSetOf()) { user ->
             !userCache.getUserInfo(user).isPrivate || !users.isQuietModeEnabled(user)
         }
-        val all = allShortcuts(app)
+        val all = allShortcuts(app, launcher, visibleProfiles)
         val lower = query.lowercase()
         val matcher = StringMatcherUtility.StringMatcher.getInstance()
         return all.asSequence().filter { it.info.userHandle in visibleProfiles && StringMatcherUtility.matches(lower, it.title, matcher) }
             .take(MAX_SHORTCUTS).toList()
     }
 
-    private fun allShortcuts(app: Context): List<ShortcutHit> {
+    private fun allShortcuts(app: Context, apps: LauncherApps, profiles: Set<UserHandle>): List<ShortcutHit> {
         val now = android.os.SystemClock.elapsedRealtime()
-        shortcutCache?.takeIf { now - it.first < SHORTCUT_CACHE_MS }?.let { return it.second }
-        val apps = app.getSystemService(LauncherApps::class.java)
+        shortcutCache?.takeIf { it.profiles == profiles && now - it.readAt < SHORTCUT_CACHE_MS }?.let { return it.hits }
         val query = LauncherApps.ShortcutQuery().setQueryFlags(
             LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
                 LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
         )
         val density = app.resources.displayMetrics.densityDpi
         val pm = app.packageManager
-        val hits = app.getSystemService(UserManager::class.java).userProfiles.flatMap { user ->
+        val hits = profiles.flatMap { user ->
             runCatching { apps.getShortcuts(query, user).orEmpty() }.getOrDefault(emptyList())
         }.filter { it.isEnabled }.distinctBy { Triple(it.userHandle, it.`package`, it.id) }.map { info ->
             val label = (info.shortLabel ?: info.longLabel)?.toString().orEmpty()
@@ -128,7 +131,7 @@ object LauncherSearch {
             val icon = runCatching { apps.getShortcutIconDrawable(info, density)?.let(::toBitmap) }.getOrNull()
             ShortcutHit(label, appTitle, icon, info)
         }.filter { it.title.isNotBlank() }
-        shortcutCache = now to hits
+        shortcutCache = ShortcutCache(now, profiles, hits)
         return hits
     }
 
