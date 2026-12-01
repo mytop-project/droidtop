@@ -31,6 +31,7 @@ internal object BrowserBodyOffers {
     const val REQUIRED = "X-Droidtop-Browser-Body-Required"
     const val RESTART_REQUIRED = "This browser download cannot resume after a restart; open the page and start it again"
     private const val OFFER_LIFETIME_MS = 60_000L
+    private const val CANCEL_LEASE_TIMEOUT_MS = 5_000L
     private const val OFFER_EXPIRED = "This browser download expired; open the page and start it again"
     private class Offer(val context: Context, val record: PluginRecord, val token: String, val providerId: String, val provider: BrowserBodyTransport, val metadata: BrowserBodyMetadata, val lease: AppInterfaceConnections.Lease) {
         val pluginId: String get() = record.manifest.id
@@ -90,7 +91,23 @@ internal object BrowserBodyOffers {
         runCatching { entry.descriptor.getAndSet(null)?.close() }
         runCatching { entry.provider.binder.unlinkToDeath(entry.death, 0) }
         if (entry.provider.binder.isBinderAlive) {
-            runCatching { cancelRpc.execute { runCatching { entry.provider.cancel(entry.token, entry.providerId) } } }
+            // Keep the owning browser bound while cancellation is queued, with a
+            // deadline so an unresponsive provider cannot keep the lease alive.
+            val release = Runnable { entry.lease.close() }
+            main.postDelayed(release, CANCEL_LEASE_TIMEOUT_MS)
+            try {
+                cancelRpc.execute {
+                    try {
+                        runCatching { entry.provider.cancel(entry.token, entry.providerId) }
+                    } finally {
+                        main.removeCallbacks(release)
+                        release.run()
+                    }
+                }
+                return
+            } catch (_: RejectedExecutionException) {
+                main.removeCallbacks(release)
+            }
         }
         entry.lease.close()
     }
