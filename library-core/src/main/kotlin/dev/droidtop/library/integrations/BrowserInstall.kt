@@ -82,9 +82,9 @@ object BrowserInstall {
             onStatus = onStatus,
         )
         if (!result.ok) return result.error ?: "Download failed"
-        // The job ends when Android installed it, or early while Android waits for the person to confirm. The row shows
-        // this line until its screen is left, so it says which: "In Downloads" stayed after the install on the console
-        // (dt.16 over an adb-installed dt.13, 2026-11-22).
-        return withContext(Dispatchers.IO) { installedVersion(context) }?.takeIf { isCurrent(it, release.tag) } ?: "Confirm in Android"
+        val installedAfter = withContext(Dispatchers.IO) { installedVersion(context) }
+        if (installedAfter != null && isCurrent(installedAfter, release.tag)) return installedAfter
+        // The Downloads post step records Android's outcome, including cancellations and refusals.
+        return result.values["summary"]?.takeIf { it.isNotBlank() } ?: "Check the install result in Downloads"
     }
 }
