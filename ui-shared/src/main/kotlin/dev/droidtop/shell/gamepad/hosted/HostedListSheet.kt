@@ -81,7 +81,7 @@ fun typedText(event: android.view.KeyEvent): String? {
 }
 
 private sealed interface HostedItem {
-    data class Header(val text: String) : HostedItem
+    data class Header(val text: String, val firstRowKey: String) : HostedItem
     data class Entry(val index: Int, val row: HostedRow) : HostedItem
 }
 
@@ -92,7 +92,7 @@ private fun flatten(rows: List<HostedRow>): Pair<List<HostedItem>, IntArray> {
     var last: String? = null
     rows.forEachIndexed { i, row ->
         val section = row.section
-        if (section != null && section != last) items.add(HostedItem.Header(section))
+        if (section != null && section != last) items.add(HostedItem.Header(section, row.key))
         last = section
         at[i] = items.size
         items.add(HostedItem.Entry(i, row))
@@ -225,7 +225,7 @@ fun HostedListSheet(
                             flat.first,
                             key = { item ->
                                 when (item) {
-                                    is HostedItem.Header -> "h:" + item.text
+                                    is HostedItem.Header -> "h:" + item.firstRowKey
                                     is HostedItem.Entry -> "r:" + item.row.key
                                 }
                             },
