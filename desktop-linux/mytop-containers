@@ -55,7 +55,7 @@ while :; do
             1) status='Container service rejected the request or could not be reached' ;;
             2) status='Local Podman is unavailable' ;;
             3) status='Podman could not confirm the container state' ;;
-            4) status='No reply from the container service. Try refreshing status' ;;
+            4) status='Container status is unconfirmed. Select Refresh status to try again' ;;
             *) status='The container client exited unexpectedly' ;;
         esac
         if reason=$(reply_reason "$reply"); then
