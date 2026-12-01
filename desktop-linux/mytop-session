@@ -92,7 +92,11 @@ case "${1:-}" in
                 set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
             elif [ -n "${MYTOP_WINDOWCAST_LISTEN:-}" ] && [ -n "${MYTOP_WINDOWCAST_STATE:-}" ] &&
                 [ -x "$capture_client" ] && command -v droidtop-agent >/dev/null 2>&1; then
-                set -- "$@" --capture-client "$capture_client"
+                if droidtop-agent --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
+                    set -- "$@" --capture-client "$capture_client"
+                else
+                    printf '%s\n' 'This Droidtop Agent does not support compositor-granted window sharing. Starting without window sharing.' >&2
+                fi
             else
                 printf '%s\n' 'Windowcast needs droidtop-agent and both MYTOP_WINDOWCAST_LISTEN and MYTOP_WINDOWCAST_STATE. Starting without window sharing.' >&2
             fi
