@@ -275,7 +275,7 @@ object WebViewProviders {
     /** The downloads an app reports: web addresses only, each once, at most [max]. */
     internal fun downloadsOf(list: JSONArray?, max: Int): List<WebSessionDownload> {
         list ?: return emptyList()
-        return (0 until list.length().coerceAtMost(256)).mapNotNull { list.optJSONObject(it) }.mapNotNull { item ->
+        return (0 until list.length().coerceAtMost(256)).asSequence().mapNotNull { list.optJSONObject(it) }.mapNotNull { item ->
             val url = item.optString("url").trim()
             if (!WebSurfaceEvents.safeUrl(url)) return@mapNotNull null
             if (url.length > MAX_TEXT) return@mapNotNull null
@@ -289,7 +289,7 @@ object WebViewProviders {
                 referer = text("referer")?.also { if (!WebSurfaceEvents.safeUrl(it)) refuse("the download has an invalid referring page") },
                 cookie = header(item.optString("cookie"), MAX_TEXT * 4),
             )
-        }.distinctBy { it.url }.take(max.coerceIn(0, 256))
+        }.distinctBy { it.url }.take(max.coerceIn(0, 256)).toList()
     }
 
     private fun close(token: String, result: WebSessionResult): Boolean {
