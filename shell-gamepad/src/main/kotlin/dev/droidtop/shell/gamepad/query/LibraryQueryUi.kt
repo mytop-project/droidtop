@@ -841,6 +841,16 @@ internal fun LibrarySearchDialog(
                     add(SearchLine.Note(if (text.isBlank()) "Nothing featured right now" else "No match"))
             }
             if (state.settled) {
+                fun allowSource(source: UnavailableSource) {
+                    coroutineScope.launch {
+                        if (AcquireContentSources.askSource(context, source)) {
+                            statusLine = if (live) null else "${source.label} is allowed. Select Search the sources to look online."
+                            searchTick++
+                        } else {
+                            statusLine = "${source.label} is still not allowed to get games"
+                        }
+                    }
+                }
                 // Sources that wait for the person: one row that opens the approval, not a line per plugin.
                 val waiting = state.unavailable.filter { it.waitingForApproval }
                 if (waiting.isNotEmpty()) {
@@ -855,10 +865,7 @@ internal fun LibrarySearchDialog(
                             if (ask == null) {
                                 openPlugin(waiting.singleOrNull()?.pluginId)
                             } else {
-                                coroutineScope.launch {
-                                    if (AcquireContentSources.askSource(context, ask)) searchTick++
-                                    else statusLine = "${ask.label} is still not allowed to get games"
-                                }
+                                allowSource(ask)
                             }
                         },
                     )
@@ -869,10 +876,7 @@ internal fun LibrarySearchDialog(
                     if (off.askable) {
                         add(
                             SearchLine.Entry("off:${off.pluginId}", words(R.string.gamepad_source_cant_get_games_yet, off.label), subtitle = words(R.string.gamepad_source_allow)) {
-                                coroutineScope.launch {
-                                    if (AcquireContentSources.askSource(context, off)) searchTick++
-                                    else statusLine = "${off.label} is still not allowed to get games"
-                                }
+                                allowSource(off)
                             },
                         )
                     } else {
