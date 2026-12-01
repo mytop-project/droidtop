@@ -158,6 +158,7 @@ class RemoteStreamActivity : Activity() {
                 sessions.start(listener(), opened = { s ->
                     // Switching a window's carrier while watching is not built here: it stays on the one it started on.
                     s.autoSwitch(false)
+                    main.post { if (!streamEnded && sessions.session === s) armWindowListTimeout() }
                 }) {
                     val s = c.connect(asked.address, pin)
                     if (streamEnded) {
@@ -180,6 +181,7 @@ class RemoteStreamActivity : Activity() {
     /** The first try has no PIN and works for a computer already paired; a failure then asks for the PIN. */
     private fun connectFailed(hadPin: Boolean, reason: String?) {
         if (streamEnded || isFinishing || isDestroyed) return
+        main.removeCallbacks(windowListTimeout)
         if (hadPin) {
             end("Could not connect: $reason")
             return
@@ -243,7 +245,7 @@ class RemoteStreamActivity : Activity() {
                 say("Waiting for a window titled “${want.title}”…")
                 main.postDelayed({
                     val s = sessions.session
-                    if (wanted === want && s != null && s.isOpen) worker.execute { s.requestWindows() }
+                    if (wanted === want && s != null && s.isOpen) refreshWindows(s)
                 }, step.retryInMs)
             }
         }
@@ -261,16 +263,7 @@ class RemoteStreamActivity : Activity() {
                     .setPositiveButton("Refresh") { _, _ ->
                         val session = sessions.session ?: return@setPositiveButton end("Disconnected")
                         say("Looking for windows…")
-                        main.postDelayed(windowListTimeout, 15_000L)
-                        worker.execute {
-                            if (streamEnded) return@execute
-                            try {
-                                if (sessions.session !== session) throw IOException("Disconnected")
-                                session.requestWindows()
-                            } catch (error: IOException) {
-                                main.post { end("Could not refresh remote windows: ${error.message}") }
-                            }
-                        }
+                        refreshWindows(session)
                     }
                     .setNegativeButton("Close") { _, _ -> finish() }
                     .setOnCancelListener { finish() }
@@ -283,6 +276,25 @@ class RemoteStreamActivity : Activity() {
                 .setNegativeButton("Cancel") { _, _ -> finish() }
                 .setCancelable(false)
                 .show()
+        }
+    }
+
+    private fun armWindowListTimeout() {
+        main.removeCallbacks(windowListTimeout)
+        main.postDelayed(windowListTimeout, 15_000L)
+    }
+
+    private fun refreshWindows(session: WindowcastSession) {
+        if (streamEnded) return
+        armWindowListTimeout()
+        worker.execute {
+            if (streamEnded) return@execute
+            try {
+                if (sessions.session !== session) throw IOException("Disconnected")
+                session.requestWindows()
+            } catch (error: IOException) {
+                main.post { end("Could not refresh remote windows: ${error.message}") }
+            }
         }
     }
 
