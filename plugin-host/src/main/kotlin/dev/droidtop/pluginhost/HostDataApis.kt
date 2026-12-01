@@ -129,19 +129,19 @@ class PluginDataStore(val root: File, val limitBytes: Long = LIMIT_BYTES) {
         return out
     }
 
-    fun delete(name: String): Boolean {
+    fun delete(name: String): Boolean = synchronized(writeLock) {
         val file = resolve(name)
-        return file.isFile && file.delete()
+        file.isFile && file.delete()
     }
 
     /** Renames [from] to [to] inside the folder, replacing [to]: how a finished download or extraction takes its final name. */
-    fun move(from: String, to: String): Boolean {
+    fun move(from: String, to: String): Boolean = synchronized(writeLock) {
         val source = resolve(from)
         val target = resolve(to)
         if (!source.isFile) throw BrokerException(PluginErrorCode.NOT_FOUND, "no data named $from")
         if (target.isDirectory) throw BrokerException(PluginErrorCode.INVALID_ARGS, "$to is a folder")
         target.parentFile?.mkdirs()
-        return source.renameTo(target)
+        source.renameTo(target)
     }
 
     companion object {
