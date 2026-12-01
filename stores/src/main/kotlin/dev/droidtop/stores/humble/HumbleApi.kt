@@ -5,6 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /**
  * Humble Bundle's library API as its own site reads it (docs/SPEC.md 7g, "Stores", mytop-project/tracker#335): the account's
@@ -100,12 +101,14 @@ internal object HumbleApi {
     /** The file name of a Humble download link: its path's last part. Pure. */
     fun fileName(url: String): String = url.substringBefore('?').substringAfterLast('/').ifBlank { "download" }
 
-    private fun get(session: String, url: String): String {
+    private fun get(session: String, url: String, libraryPage: Boolean = false): String {
         val request = Request.Builder().url(url)
             .header("Cookie", selectSession(session) ?: "$SESSION_COOKIE=$session")
-            .header("Accept", "application/json")
+            .header("Accept", if (libraryPage) "text/x-component" else "application/json")
+            .apply { if (libraryPage) header("RSC", "1") }
             .build()
-        return StoreHttp.http.newCall(request).execute().use { response ->
+        val client = StoreHttp.http.newBuilder().followRedirects(false).build()
+        return client.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) throw SignedOut()
             check(response.code != 404 && response.code != 410) {
                 "Humble's library endpoint is unavailable (HTTP ${response.code})."
@@ -115,6 +118,35 @@ internal object HumbleApi {
             check(body.isNotBlank()) { "Humble returned no library data. Your saved library was kept." }
             body
         }
+    }
+
+    fun validateSession(session: String) {
+        if (!modernSessionCookie.matches(session.substringBefore('='))) {
+            orderKeys(session)
+            return
+        }
+        val payload = get(session, "$SITE/home/library", libraryPage = true)
+        check(libraryItems(payload) != null) { "Humble did not return a signed-in library page." }
+    }
+
+    /** Find the bundle list in the JSON rows of the site's library flight response. */
+    private fun libraryItems(payload: String): JSONArray? {
+        for (line in payload.lineSequence()) {
+            val json = line.substringAfter(':', "")
+            if (!json.startsWith('[') && !json.startsWith('{')) continue
+            val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: continue
+            val pending = ArrayDeque<Any>().apply { add(root) }
+            while (pending.isNotEmpty()) {
+                when (val value = pending.removeLast()) {
+                    is JSONObject -> {
+                        value.optJSONArray("bundleItems")?.let { return it }
+                        value.keys().forEach { key -> value.opt(key)?.let(pending::add) }
+                    }
+                    is JSONArray -> for (i in 0 until value.length()) value.opt(i)?.let(pending::add)
+                }
+            }
+        }
+        return null
     }
 
     fun orderKeys(session: String): List<String> = parseOrderKeys(get(session, "$SITE/api/v1/user/order?ajax=true"))

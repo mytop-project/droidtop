@@ -65,9 +65,9 @@ class HumbleStore : StoreLibrary {
 
     override suspend fun completeSignIn(context: Context, secret: String): Result<String?> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            // The session is checked before it is kept: a cookie that does not read the orders is no sign-in.
+            // Check the signed-in library before keeping the session.
             val session = HumbleApi.selectSession(secret) ?: error("Humble did not return a signed-in session.")
-            HumbleApi.orderKeys(session)
+            HumbleApi.validateSession(session)
             AtomicWrite.text(authFile(context), JSONObject().put("session", session).toString())
         }.getOrElse { return@withContext Result.failure(it) }
         StoreSyncs.run(context, this@HumbleStore).onFailure { Timber.tag(TAG).w(it, "First Humble library read failed") }
