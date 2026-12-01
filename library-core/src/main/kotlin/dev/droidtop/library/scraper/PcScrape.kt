@@ -64,7 +64,15 @@ enum class PcScraperSource(val key: String, val label: String) {
 object PcScraperSourcePrefs {
     private const val KEY_SOURCE = "droidtop_pc_scraper_source"
 
-    private fun prefs(context: Context) = PrefsFile(context, "com.android.launcher3.prefs")
+    private fun prefs(context: Context) = PrefsFile(context, "droidtop_pc_scraper")
+
+    /** Copy an existing host's choice before any library screens or jobs use it. */
+    fun migrateChoice(context: Context, previous: PrefsFile) {
+        val current = prefs(context)
+        if (current.getString(KEY_SOURCE) == null) {
+            previous.getString(KEY_SOURCE)?.let { current.putString(KEY_SOURCE, it) }
+        }
+    }
 
     fun get(context: Context): PcScraperSource = builtin(prefs(context).getString(KEY_SOURCE, null))
 
