@@ -176,7 +176,8 @@ object PluginRepoUpdates {
     /** Forgets what is remembered about [repo], when it is removed. */
     fun forget(context: Context, repo: String) {
         prefs(context).edit()
-            .remove(key("etag", repo)).remove(key("seen", repo)).remove(key("result", repo)).remove(key("release", repo))
+            .remove(key("etag", repo)).remove(key("etag_prereleases", repo))
+            .remove(key("seen", repo)).remove(key("result", repo)).remove(key("release", repo))
             .remove(key("read", repo)).remove(key("read_id", repo)).remove(key("held", repo))
             .apply()
     }
@@ -418,7 +419,13 @@ object PluginRepoUpdates {
 
     private fun checkRepo(context: Context, entry: UserOriginKey, repo: String, token: String?, metered: Boolean, install: Boolean, force: Boolean): RepoCheckResult {
         runCatching { followRepoMarker(context, entry, repo, token) }
-        val etag = if (force) null else prefs(context).getString(key("etag", repo), null)
+        val prereleases = includePrereleases(context)
+        val preferences = prefs(context)
+        val etagPolicyKey = key("etag_prereleases", repo)
+        val etag = preferences.getString(key("etag", repo), null).takeIf {
+            !force && preferences.contains(etagPolicyKey) &&
+                preferences.getBoolean(etagPolicyKey, false) == prereleases
+        }
         val headers = buildMap {
             put("Accept", "application/vnd.github+json")
             put("X-GitHub-Api-Version", "2022-11-28")
@@ -452,8 +459,10 @@ object PluginRepoUpdates {
         }
         // The list's ETag is kept only once its newest release is dealt with, so GitHub's 304 never hides one still to
         // fetch: before, a release deferred on a metered network was never fetched while the list stayed the same.
-        fun keepEtag() = listEtag?.let { prefs(context).edit().putString(key("etag", repo), it).apply() }
-        val release = newestWithBundles(releases, includePrereleases(context)) ?: run {
+        fun keepEtag() = listEtag?.let {
+            preferences.edit().putString(key("etag", repo), it).putBoolean(etagPolicyKey, prereleases).apply()
+        }
+        val release = newestWithBundles(releases, prereleases) ?: run {
             keepEtag()
             return RepoCheckResult.NoBundles(checked = true)
         }
