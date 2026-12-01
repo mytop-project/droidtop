@@ -148,6 +148,7 @@ internal object BrowserBodyOffers {
     }
 
     suspend fun transfer(headers: Map<String, String>, destination: File, maxBytes: Long, numbers: DownloadJobs.TransferNumbers, report: (Int, String, String?) -> Unit) {
+        val permissionChanged = "Droidtop no longer has permission to receive this download. Check the browser permissions, then reopen the page and start it again."
         val id = headers[TOKEN] ?: error(RESTART_REQUIRED)
         val entry = offers[id] ?: error(OFFER_EXPIRED)
         check(entry.claimed.compareAndSet(false, true)) { "This browser download was already used. Open the page and start it again." }
@@ -162,7 +163,7 @@ internal object BrowserBodyOffers {
             error("Four browser downloads are already transferring. After one finishes, open the page and start this download again.")
         }
         try {
-            check(permitted(entry.context, entry.record)) { "The browser permission changed; start the download again after allowing it" }
+            check(permitted(entry.context, entry.record)) { permissionChanged }
             withContext(Dispatchers.IO) {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
@@ -214,7 +215,7 @@ internal object BrowserBodyOffers {
                                             "The browser download reached its one-hour time limit. Reopen the page and start the download again."
                                         }
                                         if (now - lastPolicy >= 1_000) {
-                                            check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
+                                            check(permitted(entry.context, entry.record)) { permissionChanged }
                                             lastPolicy = now
                                         }
                                     } while (Os.poll(arrayOf(poll), 250) == 0)
@@ -243,7 +244,7 @@ internal object BrowserBodyOffers {
                     }
                     coroutine.ensureActive()
                     check(offers[id] === entry) { BROWSER_DISCONNECTED }
-                    check(permitted(entry.context, entry.record)) { "The browser permission changed during this download" }
+                    check(permitted(entry.context, entry.record)) { permissionChanged }
                     try {
                         Files.move(staged, destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                     } catch (failure: IOException) {
