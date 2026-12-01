@@ -218,7 +218,11 @@ object PluginViews {
                     result.values["notice"]?.let { text -> runCatching { PluginViewCall.replyNotice(JSONObject().put("notice", JSONObject(text)), messages) }.getOrNull() }
                         ?: finishedNotice(said)
                 } else {
-                    PluginViewCall.errorNotice(PluginReply.error(PluginErrorCode.FAILED, result.error ?: "failed"), emptySet(), failedTitle(record, PluginErrorCode.FAILED), messages)
+                    val code = when (SourceFailures.plain(result.error)) {
+                        SourceFailures.NEEDS_BROWSER_CHECK -> PluginErrorCode.BROWSER_CHECK_REQUIRED
+                        else -> PluginErrorCode.FAILED
+                    }
+                    PluginViewCall.errorNotice(PluginReply.error(code, result.error ?: "failed"), emptySet(), failedTitle(record, code), messages)
                 }
                 ActionOutcome(message, replaced, refetch = replaced == null, notice = notice, failed = !result.ok)
             }
