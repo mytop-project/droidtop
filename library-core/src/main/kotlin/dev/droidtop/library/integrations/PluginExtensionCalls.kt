@@ -517,7 +517,8 @@ class PluginUpdateSources(context: Context) : dev.droidtop.library.UpdateSources
         val reply = call(source, "check", args, CHECK_BUDGET_MS, userInitiated = false)
             ?: throw java.io.IOException("The source $source is not installed or not running")
         if (!reply.ok) throw java.io.IOException(reply.message ?: "The source did not answer")
-        val answers = reply.data.optJSONArray("answers") ?: return emptyMap()
+        val answers = reply.data.optJSONArray("answers")
+            ?: throw java.io.IOException("The source did not return an update results list")
         val asked = externalIds.toSet()
         val conflicts = mutableSetOf<String>()
         return buildMap {
