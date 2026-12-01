@@ -52,6 +52,7 @@ while :; do
             1) status='Container service rejected the request or could not be reached' ;;
             2) status='Local Podman is unavailable' ;;
             3) status='Podman could not confirm the container state' ;;
+            4) status='No reply from the container service. Try refreshing status' ;;
             *) status='The container client exited unexpectedly' ;;
         esac
         if reason=$(reply_reason "$reply"); then
@@ -83,6 +84,7 @@ while :; do
             1) message='The container service could not accept the request. The menu will reload the configured container.' ;;
             2) message='The configured Podman backend is unavailable. Check that Podman is installed and the user service is configured.' ;;
             3) message='Podman did not complete the operation. Check container status before retrying.' ;;
+            4) message='The service did not confirm the operation. Refresh container status before retrying.' ;;
             *) message='The container client exited unexpectedly. Check that the user service is running.' ;;
         esac
         if reason=$(reply_reason "$reply"); then
