@@ -581,6 +581,7 @@ internal fun LibrarySearchDialog(
     val coroutineScope = rememberCoroutineScope()
     var state by remember { mutableStateOf(UnifiedState.empty()) }
     var statusLine by remember { mutableStateOf<String?>(null) }
+    var approvedSourceLabel by remember(text) { mutableStateOf<String?>(null) }
     // Bumped to search again after the person fixed something (installed a runtime, approved a plugin).
     var searchTick by remember { mutableIntStateOf(0) }
     // The live sources are asked only on a press (owner, 2026-11-12, mytop-project/tracker#937); typing new text goes back
@@ -824,12 +825,15 @@ internal fun LibrarySearchDialog(
             }
             // The live sources, on a press (owner, 2026-11-12, mytop-project/tracker#937): what is above is the library and
             // each source's own index; this asks the sources that are on, over the network, and adds what they answer.
+            val onlineAction = if (text.isBlank()) words(R.string.gamepad_sources_featured_now)
+                else words(R.string.gamepad_search_the_sources_for, text.trim())
             if (!live) {
                 add(
                     SearchLine.Entry(
                         "search_sources",
-                        if (text.isBlank()) words(R.string.gamepad_sources_featured_now) else words(R.string.gamepad_search_the_sources_for, text.trim()),
+                        onlineAction,
                     ) {
+                        approvedSourceLabel = null
                         live = true
                         searchTick++
                     },
@@ -844,9 +848,11 @@ internal fun LibrarySearchDialog(
                 fun allowSource(source: UnavailableSource) {
                     coroutineScope.launch {
                         if (AcquireContentSources.askSource(context, source)) {
-                            statusLine = if (live) null else "${source.label} is allowed. Select Search the sources to look online."
+                            statusLine = null
+                            approvedSourceLabel = source.label.takeUnless { live }
                             searchTick++
                         } else {
+                            approvedSourceLabel = null
                             statusLine = "${source.label} is still not allowed to get games"
                         }
                     }
@@ -982,6 +988,7 @@ internal fun LibrarySearchDialog(
                     add(SearchLine.Entry("no_source", line, subtitle = words(R.string.gamepad_open_plugins)) { openPlugin(null) })
                 }
             }
+            if (!live) approvedSourceLabel?.let { add(SearchLine.Note("$it is allowed. Select \"$onlineAction\" to look online.")) }
             statusLine?.let { add(SearchLine.Note(it)) }
         }
     }
