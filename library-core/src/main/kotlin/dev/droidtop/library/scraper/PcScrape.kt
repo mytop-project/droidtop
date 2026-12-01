@@ -62,7 +62,7 @@ enum class PcScraperSource(val key: String, val label: String) {
 }
 
 object PcScraperSourcePrefs {
-    private const val KEY_SOURCE = "droidtop_pc_scraper_source"
+    const val KEY_SOURCE = "droidtop_pc_scraper_source"
 
     private fun prefs(context: Context) = PrefsFile(context, "droidtop_pc_scraper")
 
@@ -71,6 +71,12 @@ object PcScraperSourcePrefs {
         val current = prefs(context)
         if (current.getString(KEY_SOURCE) == null) {
             previous.getString(KEY_SOURCE)?.let { current.putString(KEY_SOURCE, it) }
+        }
+    }
+
+    fun restoreChoice(context: Context, key: String) {
+        if (PcScraperSource.entries.any { it.key == key } || pluginOf(key) != null) {
+            prefs(context).putString(KEY_SOURCE, key)
         }
     }
 
