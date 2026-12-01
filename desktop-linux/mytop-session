@@ -117,13 +117,23 @@ case "${1:-}" in
                 printf '%s\n' 'Set both MYTOP_WINDOWCAST_LISTEN and MYTOP_WINDOWCAST_STATE to enable window sharing.' >&2
             elif [ ! -f "$capture_client" ] || [ ! -x "$capture_client" ]; then
                 printf 'The Windowcast launcher is missing or unusable at %s. Starting without window sharing.\n' "$capture_client" >&2
-            elif ! command -v droidtop-agent >/dev/null 2>&1; then
-                printf '%s\n' 'Install Droidtop Agent to enable window sharing.' >&2
             else
+                agent=$(command -v droidtop-agent || :)
+                case "${HOME:-}" in
+                    /*)
+                        if [ -z "$agent" ] && [ -f "$HOME/.local/bin/droidtop-agent" ] &&
+                            [ -x "$HOME/.local/bin/droidtop-agent" ]; then
+                            agent=$HOME/.local/bin/droidtop-agent
+                        fi
+                        ;;
+                esac
                 if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] ||
                     [ ! -d "$MYTOP_WINDOWCAST_STATE" ] || [ ! -x "$MYTOP_WINDOWCAST_STATE" ]; then
                     printf '%s\n' 'Set MYTOP_WINDOWCAST_STATE to an absolute directory the desktop user can access. Starting without window sharing.' >&2
-                elif droidtop-agent --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
+                elif [ -z "$agent" ]; then
+                    printf '%s\n' 'Install Droidtop Agent to enable window sharing.' >&2
+                elif "$agent" --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
+                    export MYTOP_WINDOWCAST_AGENT="$agent"
                     set -- "$@" --capture-client "$capture_client"
                 else
                     printf '%s\n' 'This Droidtop Agent does not support compositor-granted window sharing. Starting without window sharing.' >&2
