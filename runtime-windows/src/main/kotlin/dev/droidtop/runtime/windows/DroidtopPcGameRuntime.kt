@@ -28,6 +28,7 @@ import dev.droidtop.runtime.NativeLinuxGameSession
 import dev.droidtop.runtime.LinuxGames
 import dev.droidtop.shared.containers.ContainerArch
 import dev.droidtop.shared.containers.Translator
+import dev.droidtop.library.readHeadBytes
 import dev.droidtop.shared.runners.ElfHeader
 import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import dev.droidtop.shared.runners.TranslatedCommand
@@ -762,7 +763,7 @@ class DroidtopPcGameRuntime(
             val env = launch.environment(launch.translator?.let { LinuxGames.launcherFor(it, fexLauncher) }) + environmentFor(launch.translator)
             return@runCatching listOf("sh", path) to env
         }
-        val head = program.inputStream().use { input -> ByteArray(ElfHeader.SIZE).also { input.read(it) } }
+        val head = program.inputStream().use { it.readHeadBytes(ElfHeader.SIZE) }
         val arch = ElfHeader.arch(head)
         val translator = arch?.let { Translator.forProgram(it, host, chosen) }
         if (arch != null && translator == null && !arch.runsNativelyOn(host)) error("${program.name} is built for ${arch.label}, which this device can't run")
