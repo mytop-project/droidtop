@@ -17,6 +17,7 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,6 +35,7 @@ import android.view.inputmethod.InputMethodInfo;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.TextView.BufferType;
+import android.widget.Toast;
 
 public class Main extends Activity {
     private final ContentObserver keyboardSettings = new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -58,7 +60,11 @@ public class Main extends Activity {
         final Button setup1 = (Button) findViewById(R.id.main_setup_btn_configure_imes);
         setup1.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                startActivityForResult(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS), 0);
+                try {
+                    startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                } catch (ActivityNotFoundException | SecurityException error) {
+                    Toast.makeText(Main.this, R.string.main_setup_settings_unavailable, Toast.LENGTH_LONG).show();
+                }
             }
         });
 
@@ -66,7 +72,15 @@ public class Main extends Activity {
         setup2.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 InputMethodManager mgr = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                mgr.showInputMethodPicker();
+                try {
+                    if (mgr != null) {
+                        mgr.showInputMethodPicker();
+                        return;
+                    }
+                } catch (SecurityException ignored) {
+                    // Some devices only allow the picker from their system settings.
+                }
+                Toast.makeText(Main.this, R.string.main_setup_picker_unavailable, Toast.LENGTH_LONG).show();
             }
         });
         
