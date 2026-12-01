@@ -129,6 +129,7 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
     struct sbx_requirements requirements = {
         .size = sizeof(requirements),
         .required = SBX_G_EXEC_NONE | SBX_G_SIGNALS_SELF | SBX_G_NOT_LEARNING,
+        .forbidden = SBX_R_UID_SOCKETS | (inet ? 0 : SBX_R_NETWORK_ANY),
     };
     if (!contained) requirements.required |= SBX_G_FS_MEDIATED;
     if (brokered_net) requirements.required |= SBX_G_NET_FILTERED;
