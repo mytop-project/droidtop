@@ -574,10 +574,16 @@ internal fun PcGamePage(
             setupRunning = true
             setupLine = "Working…"
             scope.launch {
-                val failure = PcRunnerOptions.runAction(context, entry, step, onLaunch = { onClose(); onPlay() }) { setupLine = it }
-                setupLine = failure
-                setupRunning = false
-                reloadToken++
+                try {
+                    setupLine = PcRunnerOptions.runAction(context, entry, step, onLaunch = { onClose(); onPlay() }) { setupLine = it }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    setupLine = dev.droidtop.library.userFacingErrorMessage(error)
+                } finally {
+                    setupRunning = false
+                    reloadToken++
+                }
             }
         } else if (play.chooseEngine) {
             onChooseEngine()
@@ -704,14 +710,14 @@ internal fun PcGamePage(
                     )
                 },
                 onPrimary = { pressPrimary() },
-                runWithRows = howItRuns?.takeIf { it.hasChoice(primaryOutsideRunners) }?.let { how ->
+                runWithRows = howItRuns?.takeIf { !setupRunning && !alternateLaunchRunning && it.hasChoice(primaryOutsideRunners) }?.let { how ->
                     { close ->
                         howItRunsRows(
                             context,
                             entry,
                             how,
                             launch = request@{ start ->
-                                if (alternateLaunchRunning) return@request
+                                if (setupRunning || alternateLaunchRunning) return@request
                                 alternateLaunchRunning = true
                                 scope.launch {
                                     val said = try {
