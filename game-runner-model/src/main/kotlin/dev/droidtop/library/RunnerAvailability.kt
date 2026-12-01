@@ -114,6 +114,7 @@ data class RunnerFacts(
     val preferredOrder: List<GameLaunchStrategy> = emptyList(),
     val linuxContainerRegistered: Boolean = true,
     val linuxHostSupported: Boolean = true,
+    val linuxBuildSupported: Boolean = true,
 )
 
 /**
@@ -292,6 +293,9 @@ object RunnerAvailability {
         }
         if (!facts.linuxHostSupported) {
             return RunnerOption(strategy, RunnerState.NOT_ON_THIS_DEVICE, "This device does not report a supported architecture for Linux games.")
+        }
+        if (!facts.linuxBuildSupported) {
+            return RunnerOption(strategy, RunnerState.NOT_ON_THIS_DEVICE, "This game's Linux build is incompatible with this device's architecture.")
         }
         if (!facts.x86TranslationRegistered) {
             // An x86 build on an arm64 device runs through FEX in a Linux games container (docs/SPEC.md 3c): the

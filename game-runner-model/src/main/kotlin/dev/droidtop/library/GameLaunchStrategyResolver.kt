@@ -73,6 +73,7 @@ object GameLaunchStrategyResolver {
         preferredOrder: List<GameLaunchStrategy>? = null,
         linuxContainerRegistered: Boolean = true,
         linuxHostSupported: Boolean = true,
+        linuxBuildSupported: Boolean = true,
     ): RunnerFacts = RunnerFacts(
         engine = engine,
         hasWindowsExecutable = GameExecutableResolver.hasWindowsCandidate(folder),
@@ -93,6 +94,7 @@ object GameLaunchStrategyResolver {
         x86TranslationRegistered = x86TranslationRegistered,
         linuxContainerRegistered = linuxContainerRegistered,
         linuxHostSupported = linuxHostSupported,
+        linuxBuildSupported = linuxBuildSupported,
         preferredOrder = preferredOrder.orEmpty(),
     )
 

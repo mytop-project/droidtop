@@ -82,6 +82,8 @@ object PcRunnerOptions {
         val cores = engine?.let { EnginesDatabase.defFor(context, it) }
             ?.let { def -> EngineCoreList.verdict(context, def.id, engineVersion) }
         val runtime = PcGameRuntimeRegistry.runtime
+        val linuxHost = linuxHostArch()
+        val linuxBuild = linuxHost?.let { linuxBuildCompatibility(gameRoot, it) }
         val options = RunnerAvailability.evaluate(
             GameLaunchStrategyResolver.facts(
                 engine = engine,
@@ -103,9 +105,10 @@ object PcRunnerOptions {
                 },
                 windowsEnvironmentReady = runtime?.isProvisioned == true,
                 wineRendererWired = RunnerAvailability.WINE_RENDERER_WIRED,
-                x86TranslationRegistered = !linuxBuildNeedsTranslation(gameRoot) || runtime?.linuxGameReady(entry.id) == true,
+                x86TranslationRegistered = linuxBuild != LinuxBuild.TRANSLATED || runtime?.linuxGameReady(entry.id) == true,
                 linuxContainerRegistered = runtime?.linuxContainerReady(entry.id) == true,
-                linuxHostSupported = linuxHostArch() != null,
+                linuxHostSupported = linuxHost != null,
+                linuxBuildSupported = linuxBuild != LinuxBuild.UNSUPPORTED,
                 preferredOrder = engine?.let { EnginesDatabase.priorityFor(context, it) },
             ),
         )
@@ -144,19 +147,7 @@ object PcRunnerOptions {
             null
         }
         RunnerAction.CHOOSE_ENGINE_VERSION -> configureWithEnginehost(context, entry)
-        RunnerAction.SET_UP_LINUX_GAMES -> {
-            val runtime = PcGameRuntimeRegistry.runtime
-            if (runtime == null) {
-                "droidtop's PC runtime isn't registered in this process."
-            } else {
-                val needsTranslation = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val folder = gameFolderFor(entry)
-                    folder == null || linuxBuildNeedsTranslation(detectGame(context, folder)?.gameRoot ?: folder)
-                }
-                val result = runtime.setUpLinuxGames(entry.id, entry.title, needsTranslation, onStatus)
-                if (result.succeeded) null else result.detail
-            }
-        }
+        RunnerAction.SET_UP_LINUX_GAMES -> setUpLinuxGames(context, entry, onStatus)
         RunnerAction.SET_UP_WINDOWS_GAMES -> {
             val runtime = PcGameRuntimeRegistry.runtime
             when {
@@ -287,25 +278,40 @@ object PcRunnerOptions {
     private fun linuxHostArch(): ContainerArch? =
         ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
 
-    /**
-     * Whether this folder's native Linux build needs translation (docs/SPEC.md 3c). An x86 build on an arm64 device runs
-     * through translation in the game's Linux games container. Check the same launcher the runtime
-     * selects, so x86 tools beside an ARM64 launcher do not make it require translation.
-     */
-    private fun linuxBuildNeedsTranslation(gameRoot: File): Boolean {
-        val host = linuxHostArch()
-        if (host != ContainerArch.ARM64) return false
-        val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot) ?: return false
+    private suspend fun setUpLinuxGames(context: Context, entry: LibraryEntry, onStatus: (String) -> Unit): String? {
+        val runtime = PcGameRuntimeRegistry.runtime ?: return "droidtop's PC runtime isn't registered in this process."
+        val host = linuxHostArch() ?: return "This device does not report a supported architecture for Linux games."
+        val build = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val folder = gameFolderFor(entry) ?: return@withContext null
+            linuxBuildCompatibility(detectGame(context, folder)?.gameRoot ?: folder, host)
+        } ?: return "This game's folder isn't on this device."
+        if (build == LinuxBuild.UNSUPPORTED) {
+            return "This game's Linux build is incompatible with this device's architecture."
+        }
+        val result = runtime.setUpLinuxGames(entry.id, entry.title, build == LinuxBuild.TRANSLATED, onStatus)
+        return if (result.succeeded) null else result.detail
+    }
+
+    private enum class LinuxBuild { NATIVE_OR_UNKNOWN, TRANSLATED, UNSUPPORTED }
+
+    /** Check the selected launcher, since other programs in the folder may target a different architecture. */
+    private fun linuxBuildCompatibility(gameRoot: File, host: ContainerArch): LinuxBuild {
+        val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot)
+            ?: return LinuxBuild.NATIVE_OR_UNKNOWN
         val renPy = if (launcher.extension.equals("sh", ignoreCase = true)) {
             File(gameRoot, "lib").list()?.filter(RenPyLinuxLaunch::isLinuxLibFolder).orEmpty()
         } else emptyList()
-        return if (renPy.isNotEmpty()) {
-            val build = RenPyLinuxLaunch.choose(renPy, host, Translator.DEFAULT)
-            build?.translator != null
-        } else {
-            val arch = runCatching { launcher.inputStream().use { ElfHeader.arch(it.readHeadBytes(ElfHeader.SIZE)) } }.getOrNull()
-            if (arch == null) launcher.extension.lowercase() in setOf("x86_64", "x86")
-            else arch == ContainerArch.X86_64 || arch == ContainerArch.X86
+        if (renPy.isNotEmpty()) {
+            val build = RenPyLinuxLaunch.choose(renPy, host, Translator.DEFAULT) ?: return LinuxBuild.UNSUPPORTED
+            return if (build.translator == null) LinuxBuild.NATIVE_OR_UNKNOWN else LinuxBuild.TRANSLATED
+        }
+        val arch = runCatching { launcher.inputStream().use { ElfHeader.arch(it.readHeadBytes(ElfHeader.SIZE)) } }.getOrNull()
+            ?: ContainerArch.fromId(launcher.extension.lowercase())
+            ?: return LinuxBuild.NATIVE_OR_UNKNOWN
+        return when {
+            arch.runsNativelyOn(host) -> LinuxBuild.NATIVE_OR_UNKNOWN
+            Translator.forProgram(arch, host, Translator.DEFAULT) != null -> LinuxBuild.TRANSLATED
+            else -> LinuxBuild.UNSUPPORTED
         }
     }
 
