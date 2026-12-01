@@ -158,12 +158,12 @@ class BrowserSurfaceActivity : Activity() {
                         refreshLoadingIndicator()
                         refreshBackButton()
                         val reason = event.message?.takeIf { it.isNotBlank() }
-                        pageError.visibility = View.VISIBLE
                         pageError.text = if (reason == null) {
                             getString(R.string.browser_page_load_failed)
                         } else {
                             getString(R.string.browser_surface_error_recovery, reason)
                         }
+                        pageError.visibility = View.VISIBLE
                     }
                 }
             }
@@ -314,10 +314,10 @@ class BrowserSurfaceActivity : Activity() {
                     if (offerPage == pageGeneration && offerSequence == downloadOfferSequence &&
                         !isFinishing && !isDestroyed
                     ) {
-                        downloadStatus.visibility = View.VISIBLE
                         downloadStatus.setText(
                             if (accepted) R.string.browser_download_offer_accepted else R.string.browser_download_offer_rejected,
                         )
+                        downloadStatus.visibility = View.VISIBLE
                     }
                 }
                 catch (_: TimeoutCancellationException) { failed() }
