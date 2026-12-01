@@ -16,6 +16,8 @@ import org.json.JSONTokener
 internal object HumbleApi {
     const val SITE = "https://www.humblebundle.com"
     const val SESSION_COOKIE = "_simpleauth_sess"
+    private const val LIBRARY = "$SITE/home/library"
+    private const val FLIGHT_CHUNK = "self.__next_f.push([1,"
     private val modernSessionCookie = Regex("ory_session_[A-Za-z0-9_-]+")
 
     /** Keep only Humble's session cookie from the signed-in library page. */
@@ -101,11 +103,11 @@ internal object HumbleApi {
     /** The file name of a Humble download link: its path's last part. Pure. */
     fun fileName(url: String): String = url.substringBefore('?').substringAfterLast('/').ifBlank { "download" }
 
-    private fun get(session: String, url: String, libraryPage: Boolean = false): String {
+    private fun get(session: String, url: String, accept: String = "application/json"): String {
         val request = Request.Builder().url(url)
             .header("Cookie", selectSession(session) ?: "$SESSION_COOKIE=$session")
-            .header("Accept", if (libraryPage) "text/x-component" else "application/json")
-            .apply { if (libraryPage) header("RSC", "1") }
+            .header("Accept", accept)
+            .apply { if (accept == "text/x-component") header("RSC", "1") }
             .build()
         val client = StoreHttp.http.newBuilder().followRedirects(false).build()
         return client.newCall(request).execute().use { response ->
@@ -121,16 +123,82 @@ internal object HumbleApi {
     }
 
     fun validateSession(session: String) {
-        if (!modernSessionCookie.matches(session.substringBefore('='))) {
-            orderKeys(session)
-            return
-        }
-        val payload = get(session, "$SITE/home/library", libraryPage = true)
-        check(libraryItems(payload) != null) { "Humble did not return a signed-in library page." }
+        if (isModern(session)) modernOrderIds(session) else orderKeys(session)
     }
 
-    /** Find the bundle list in the JSON rows of the site's library flight response. */
-    private fun libraryItems(payload: String): JSONArray? {
+    private fun isModern(session: String) = modernSessionCookie.matches(session.substringBefore('='))
+
+    private fun modernOrderIds(session: String): List<String> {
+        val items = flightField(get(session, LIBRARY, "text/x-component"), "bundleItems") as? JSONArray
+            ?: error("Humble did not return a signed-in library page.")
+        return objects(items).map { it.optString("id").takeIf(String::isNotBlank)
+            ?: error("A Humble bundle has no ID. Your saved library was kept.") }.toList().distinct()
+    }
+
+    fun products(session: String): List<Product> = if (isModern(session)) {
+        modernOrderIds(session).flatMap { modernProducts(session, it) }
+    } else {
+        orders(session, orderKeys(session)).flatMap(::parseProducts)
+    }
+
+    fun productForInstall(session: String, orderId: String, productId: String): Product? =
+        if (isModern(session)) modernProducts(session, orderId, productId).firstOrNull { it.id == productId }
+        else parseProducts(order(session, orderId)).firstOrNull { it.id == productId }
+
+    private fun modernProducts(session: String, orderId: String, installId: String? = null): List<Product> {
+        val page = get(session, libraryPath(orderId), "text/html")
+        val bundle = flightField(inlineFlight(page), "userLibraryItem") as? JSONObject
+            ?: error("Humble did not return the requested bundle.")
+        return objects(bundle.optJSONObject("entitlements")?.optJSONArray("downloads")).mapNotNull { product ->
+            if (product.optString("type") != "download_drm_free") return@mapNotNull null
+            val id = product.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            if (installId != null && installId != id) return@mapNotNull null
+            var signed = signedUrls(product.optJSONObject("signedUrls"))
+            if (installId != null && signed == null) {
+                val content = get(session, libraryPath("content", id), "text/html")
+                signed = signedUrls(flightField(inlineFlight(content), "signedUrls") as? JSONObject)
+            }
+            val files = objects(product.optJSONArray("downloads")).flatMap { platform ->
+                val key = platform.optString("key")
+                objects(platform.optJSONArray("downloadStruct")).mapNotNull fileEntry@{ file ->
+                    val path = file.optJSONObject("url")?.optString("web")?.takeIf(String::isNotBlank)
+                        ?: return@fileEntry null
+                    val url = signed?.optJSONObject(key)?.optString(path)?.takeIf(String::isNotBlank) ?: path
+                    Download(key, file.optString("name"), url, file.optLong("fileSize", 0), file.optString("md5"))
+                }
+            }.toList()
+            if (choose(files) == null) return@mapNotNull null
+            Product(id, product.optString("title", id), null, orderId, files)
+        }.toList()
+    }
+
+    private fun objects(array: JSONArray?): Sequence<JSONObject> =
+        (0 until (array?.length() ?: 0)).asSequence().mapNotNull { array?.optJSONObject(it) }
+
+    private fun libraryPath(vararg segments: String): String = LIBRARY.toHttpUrl().newBuilder().apply {
+        segments.forEach {
+            require(it.isNotBlank() && it != "." && it != "..") { "Humble returned an invalid library item ID." }
+            addPathSegment(it)
+        }
+    }.build().toString()
+
+    private fun signedUrls(wrapper: JSONObject?): JSONObject? = wrapper?.let {
+        it.optJSONObject("signedUrls")?.optJSONObject(it.optString("subproductMachineName"))
+    }
+
+    private fun inlineFlight(html: String): String = buildString {
+        var offset = html.indexOf(FLIGHT_CHUNK)
+        while (offset >= 0) {
+            val start = offset + FLIGHT_CHUNK.length
+            val end = html.indexOf("</script>", start).takeIf { it >= 0 } ?: html.length
+            val chunk = runCatching { JSONTokener(html.substring(start, end).trimStart()).nextValue() }.getOrNull()
+            if (chunk is String) append(chunk)
+            offset = html.indexOf(FLIGHT_CHUNK, start)
+        }
+    }
+
+    /** Find a field in the JSON rows of the site's flight response. */
+    private fun flightField(payload: String, field: String): Any? {
         for (line in payload.lineSequence()) {
             val json = line.substringAfter(':', "")
             if (!json.startsWith('[') && !json.startsWith('{')) continue
@@ -139,7 +207,7 @@ internal object HumbleApi {
             while (pending.isNotEmpty()) {
                 when (val value = pending.removeLast()) {
                     is JSONObject -> {
-                        value.optJSONArray("bundleItems")?.let { return it }
+                        value.opt(field)?.let { return it }
                         value.keys().forEach { key -> value.opt(key)?.let(pending::add) }
                     }
                     is JSONArray -> for (i in 0 until value.length()) value.opt(i)?.let(pending::add)

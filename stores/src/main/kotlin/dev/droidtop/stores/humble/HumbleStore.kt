@@ -88,8 +88,7 @@ class HumbleStore : StoreLibrary {
     override suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
             val session = session(context) ?: error("Not signed in to Humble")
-            val answers = HumbleApi.orders(session, HumbleApi.orderKeys(session))
-            val products = answers.flatMap(HumbleApi::parseProducts).distinctBy { it.id }
+            val products = HumbleApi.products(session).distinctBy { it.id }
             val known = read(context).associateBy { it.product.id }
             val rows = products.map { product -> known[product.id]?.copy(product = product) ?: Row(product) }
             // A game installed here that the account no longer lists stays, as with every store.
@@ -118,9 +117,10 @@ class HumbleStore : StoreLibrary {
         val row = withContext(Dispatchers.IO) { read(context).firstOrNull { it.product.id == gameId } } ?: error("Humble no longer lists this game")
         progress.report(-1f, "Asking Humble for the files")
         // A download link is signed and short-lived: the order is read again for a fresh one.
-        val fresh = withContext(Dispatchers.IO) { HumbleApi.parseProducts(HumbleApi.order(session, row.product.gameKey)) }
-            .firstOrNull { it.id == gameId } ?: row.product
+        val fresh = withContext(Dispatchers.IO) { HumbleApi.productForInstall(session, row.product.gameKey, gameId) }
+            ?: error("Humble no longer lists this download.")
         val download = HumbleApi.choose(fresh.downloads) ?: error("Humble has no Windows or Linux build of ${row.product.title}")
+        check(download.url.startsWith("https://")) { "Humble did not provide a signed download link. Open the game in your Humble library to download it." }
         val installDir = File(row.installPath.ifBlank { StoreFiles.freshFolder(root, row.product.title, "humble-$gameId").absolutePath })
         // Recorded before the download, so a Cancel knows which folder is the unfinished one.
         update(context, gameId) { it.copy(product = fresh, installPath = installDir.absolutePath) }
