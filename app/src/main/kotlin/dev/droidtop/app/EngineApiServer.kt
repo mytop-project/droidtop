@@ -615,7 +615,7 @@ internal object EngineApiServer {
      * sends what is added as stdout frames, from where it ends now (or from the start with [fromStart]). With [live]
      * it goes on until the program has run and ended: attach comes before start, so it waits for the start, giving up
      * after [ATTACH_START_WAIT_MS] if none comes, or until [endAtMs] (logs' until). The log may be trimmed under it,
-     * which starts it from the top.
+     * which starts a live stream from the top. Without [live], send only the log bytes present at attach time.
      */
     private suspend fun followLog(
         log: File,
@@ -625,14 +625,17 @@ internal object EngineApiServer {
         out: java.io.OutputStream,
         endAtMs: Long? = null,
     ) {
-        var offset = if (fromStart) 0L else withContext(Dispatchers.IO) { log.length() }
+        val initialSize = withContext(Dispatchers.IO) { log.length() }
+        var offset = if (fromStart) 0L else initialSize
         val startBy = System.currentTimeMillis() + ATTACH_START_WAIT_MS
         // A program that starts and ends between two looks is seen by its state changing to over since the attach.
         val before = ContainerPrograms.state(containerId)
         var started = ContainerPrograms.isRunning(containerId)
         while (true) {
             offset = withContext(Dispatchers.IO) {
-                val size = log.length()
+                val currentSize = log.length()
+                val size = if (live) currentSize else minOf(currentSize, initialSize)
+                if (!live && size <= offset) return@withContext null
                 val from = if (size < offset) 0L else offset
                 if (size > from) {
                     val bytes = java.io.RandomAccessFile(log, "r").use { f ->
@@ -645,8 +648,9 @@ internal object EngineApiServer {
                 } else {
                     from
                 }
-            }
-            if (!live || (endAtMs != null && System.currentTimeMillis() >= endAtMs)) return
+            } ?: return
+            if (!live) continue
+            if (endAtMs != null && System.currentTimeMillis() >= endAtMs) return
             val running = ContainerPrograms.isRunning(containerId)
             if (ContainerPrograms.ranSince(containerId, before)) started = true
             if (started && !running) {
