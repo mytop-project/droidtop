@@ -95,8 +95,10 @@ while :; do
     case "$state" in
         '') ;;
         running) set -- "$@" stop 'Stop container' ;;
-        stopped|exited|created|configured) set -- "$@" start 'Start container' ;;
+        stopped|exited|created|configured|initialized) set -- "$@" start 'Start container' ;;
         paused) set -- "$@" stop 'Stop container' ;;
+        stopping) status='Stopping. Select Refresh status to check again' ;;
+        removing) status='Being removed. Select Refresh status to check again' ;;
         *) status="$state. Select Refresh status to check again" ;;
     esac
     action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" "$@") || break
