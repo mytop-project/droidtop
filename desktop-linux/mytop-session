@@ -92,7 +92,9 @@ case "${1:-}" in
                 set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
             elif [ -n "${MYTOP_WINDOWCAST_LISTEN:-}" ] && [ -n "${MYTOP_WINDOWCAST_STATE:-}" ] &&
                 [ -x "$capture_client" ] && command -v droidtop-agent >/dev/null 2>&1; then
-                if droidtop-agent --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
+                if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] || [ ! -d "$MYTOP_WINDOWCAST_STATE" ]; then
+                    printf '%s\n' 'Set MYTOP_WINDOWCAST_STATE to an existing absolute directory. Starting without window sharing.' >&2
+                elif droidtop-agent --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'; then
                     set -- "$@" --capture-client "$capture_client"
                 else
                     printf '%s\n' 'This Droidtop Agent does not support compositor-granted window sharing. Starting without window sharing.' >&2
