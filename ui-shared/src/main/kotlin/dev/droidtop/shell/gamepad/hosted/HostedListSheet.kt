@@ -68,17 +68,19 @@ class HostedCursor {
 }
 
 /**
- * The text a hardware keyboard's key press types, or null: only a press from a keyboard (not a pad), with no
- * Ctrl or Alt held, of a printable character other than a space (Space is X on the pad's table, 6e).
+ * Text from a hardware keyboard press without Ctrl, Alt, or Meta. Hosted lists accept letters and digits.
+ * Search can also accept punctuation and symbols. Space remains reserved for the pad mapping.
  */
-fun typedText(event: android.view.KeyEvent): String? {
+@JvmOverloads
+fun typedText(event: android.view.KeyEvent, allowPunctuation: Boolean = false): String? {
     if (event.action != android.view.KeyEvent.ACTION_DOWN) return null
     if (!event.isFromSource(android.view.InputDevice.SOURCE_KEYBOARD) || event.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)) return null
     if (event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return null
     val ch = event.unicodeChar
     if (ch <= 0 || (ch and android.view.KeyCharacterMap.COMBINING_ACCENT) != 0) return null
-    val c = ch.toChar()
-    return if (c.isLetterOrDigit()) c.toString() else null
+    val printable = Character.isLetterOrDigit(ch) ||
+        (allowPunctuation && event.isPrintingKey && !Character.isSpaceChar(ch) && !Character.isISOControl(ch))
+    return if (printable && Character.isValidCodePoint(ch)) String(Character.toChars(ch)) else null
 }
 
 private sealed interface HostedItem {

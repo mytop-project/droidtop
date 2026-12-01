@@ -1105,7 +1105,7 @@ internal fun LibrarySearchDialog(
                 // worked (console, mytop-project/tracker#747). The rows take no focus (padRow), so the panel holds it.
                 .onPreviewKeyEvent { event ->
                     if (fieldFocused || focusKey != null || choosing != null) return@onPreviewKeyEvent false
-                    val typed = typedText(event.nativeKeyEvent) ?: return@onPreviewKeyEvent false
+                    val typed = typedText(event.nativeKeyEvent, allowPunctuation = true) ?: return@onPreviewKeyEvent false
                     val selection = field.selection
                     val updated = field.text.replaceRange(selection.min, selection.max, typed)
                     field = TextFieldValue(updated, selection = TextRange(selection.min + typed.length))
