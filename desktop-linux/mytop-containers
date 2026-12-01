@@ -19,17 +19,28 @@ command -v kdialog >/dev/null 2>&1 || {
     fi
     exit 1
 }
-agent=
+supports_managed_container() {
+    "$1" --help 2>/dev/null | grep -Fq -- 'managed-container'
+}
+
+user_agent=
 case "${HOME:-}" in
     /*)
-        user_agent="$HOME/.local/lib/mytop-container-agent/bin/mytop-container-agent"
-        if [ -f "$user_agent" ] && [ -x "$user_agent" ]; then
-            agent=$user_agent
+        user_path="$HOME/.local/lib/mytop-container-agent/bin/mytop-container-agent"
+        if [ -f "$user_path" ] && [ -x "$user_path" ]; then
+            user_agent=$user_path
         fi
         ;;
 esac
-if [ -z "$agent" ] && ! agent=$(command -v mytop-container-agent); then
+path_agent=$(command -v mytop-container-agent || :)
+if [ -n "$user_agent" ] && supports_managed_container "$user_agent"; then
+    agent=$user_agent
+elif [ -n "$path_agent" ] && [ "$path_agent" != "$user_agent" ] && supports_managed_container "$path_agent"; then
+    agent=$path_agent
+elif [ -z "$user_agent$path_agent" ]; then
     error 'Install the Mytop container agent and start its user service.'
+else
+    error 'Could not find a working Mytop container client with managed-container support. Check the agent installation and Java runtime.'
 fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
 
