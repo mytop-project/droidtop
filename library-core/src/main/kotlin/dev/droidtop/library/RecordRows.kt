@@ -234,24 +234,28 @@ fun buildOf(d: UpdateSources.Download): String? = d.build?.trim()?.ifEmpty { nul
  * knows the copy ([steamCopy]; null on a page with no copy), and the others follow under "Other builds". Pure.
  */
 fun buildRows(downloads: List<UpdateSources.Download>, steamCopy: Boolean?): List<RecordRow> {
-    val groups = downloads.groupBy { it.section }
-    fun row(section: String, mine: Boolean): RecordRow {
-        val list = groups.getValue(section)
+    val groups = downloads.groupBy { it.section to buildOf(it) }
+    val headingCounts = groups.keys.groupingBy { it.first }.eachCount()
+    fun row(key: Pair<String, String?>, mine: Boolean): RecordRow {
+        val (section, build) = key
+        val heading = if (headingCounts.getValue(section) > 1) {
+            "$section · ${build ?: "Default build"}"
+        } else section
+        val list = groups.getValue(key)
         val base = if (list.size == 1) {
-            linkRow(list.single())
+            linkRow(list.single()).copy(subtitle = heading)
         } else {
-            RecordRow(section, subtitle = HostNames.distinct(list.map { it.host }).joinToString(", "), action = RecordAction.Group(list))
+            RecordRow(heading, subtitle = HostNames.distinct(list.map { it.host }).joinToString(", "), action = RecordAction.Group(list))
         }
         return if (mine) base.copy(value = "Your copy") else base
     }
-    // A heading's build: the one its links name, else the one the heading names.
-    val buildOfSection = groups.mapValues { (_, list) -> buildOf(list.first()) }
-    val builds = groups.keys.map { buildOfSection.getValue(it) }.distinct()
+    val builds = groups.keys.map { it.second }.distinct()
     if (builds.size < 2) return groups.keys.map { row(it, mine = false) }
-    val yours = steamCopy?.let { steam -> builds.firstOrNull { (it?.contains("steam", ignoreCase = true) == true) == steam } } ?: builds.first()
-    val (first, rest) = groups.keys.partition { buildOfSection.getValue(it) == yours }
+    val preferred = steamCopy?.let { steam -> builds.indexOfFirst { (it?.contains("steam", ignoreCase = true) == true) == steam } }
+    val yours = builds[preferred?.takeIf { it >= 0 } ?: 0]
+    val (first, rest) = groups.keys.partition { it.second == yours }
     return first.map { row(it, mine = steamCopy != null) } +
-        RecordRow("Other builds", subtitle = rest.map { buildOfSection.getValue(it) ?: "The default build" }.distinct().joinToString(", "), heading = true) +
+        RecordRow("Other builds", subtitle = rest.map { it.second ?: "The default build" }.distinct().joinToString(", "), heading = true) +
         rest.map { row(it, mine = false) }
 }
 
