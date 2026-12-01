@@ -129,11 +129,16 @@ internal fun ActionSheetBody(
     LaunchedEffect(typing, editingIndex) {
         if (editingIndex == null) typing = null
     }
+    val canChoose = when (val selected = choices.getOrNull(selectedIndex)) {
+        is ActionRow -> selected.onSelect != null
+        is ActionTextRow -> true
+        else -> false
+    }
     MenuPanel(
         modifier = modifier,
         focusLabel = focusLabel,
         title = title,
-        hints = ACTION_SHEET_HINTS,
+        hints = if (canChoose && editingIndex == null) ACTION_SHEET_HINTS else ACTION_SHEET_CLOSE_HINT,
         onPad = { press ->
             if (editingIndex != null) return@MenuPanel false
             when (press.action) {
@@ -208,4 +213,5 @@ internal fun ActionSheetBody(
     }
 }
 
-private val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose"), HintBinding(GamepadAction.B, "Close"))
+private val ACTION_SHEET_CLOSE_HINT = listOf(HintBinding(GamepadAction.B, "Close"))
+private val ACTION_SHEET_HINTS = listOf(HintBinding(GamepadAction.A, "Choose")) + ACTION_SHEET_CLOSE_HINT
