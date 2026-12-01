@@ -1,6 +1,7 @@
 package dev.droidtop.shell.gamepad.pc
 
 import android.content.Context
+import dev.droidtop.library.GameLaunchStrategy
 import dev.droidtop.library.GameNaming
 import dev.droidtop.library.LaunchStrategyOverridePrefs
 import dev.droidtop.library.LibraryEntry
@@ -20,8 +21,8 @@ import dev.droidtop.shell.gamepad.ActionRow
 internal data class HowItRuns(
     val runners: PcRunners,
     /** The runner Play uses now. */
-    val current: dev.droidtop.library.GameLaunchStrategy?,
-    val hasSavedOverride: Boolean,
+    val current: GameLaunchStrategy?,
+    val savedOverride: GameLaunchStrategy?,
     /** Each paired computer that has the game, with the key it has it under. */
     val streams: List<Pair<dev.droidtop.net.peer.Computer, String>>,
     val storeOptions: List<dev.droidtop.library.stores.StorePlayOption>,
@@ -29,7 +30,7 @@ internal data class HowItRuns(
     /** The menu also exposes launch actions that the main button cannot start. */
     fun hasChoice(primaryOutsideRunners: Boolean): Boolean {
         val localCount = runners.options.count { it.selectable }
-        return hasSavedOverride || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
+        return savedOverride != null || streams.isNotEmpty() || storeOptions.isNotEmpty() ||
             localCount > 1 || (primaryOutsideRunners && localCount > 0)
     }
 
@@ -43,7 +44,7 @@ internal data class HowItRuns(
                 runCatching { it.playOptions(context, (entry.pcInfo?.storeId ?: entry.id).substringAfter(':')) }.getOrNull()
             }.orEmpty()
             return HowItRuns(
-                runners, resolved?.option?.strategy, LaunchStrategyOverridePrefs.get(context, entry.id) != null,
+                runners, resolved?.option?.strategy, LaunchStrategyOverridePrefs.get(context, entry.id),
                 streamSources(context, entry), storeOptions,
             )
         }
@@ -88,7 +89,7 @@ internal fun howItRunsRows(
     onChanged: () -> Unit,
     close: () -> Unit,
 ): List<ActionRow> = buildList {
-    if (how.hasSavedOverride) {
+    if (how.savedOverride != null) {
         add(ActionRow("Use automatic runner", "Let Droidtop choose how to run this game") {
             LaunchStrategyOverridePrefs.set(context, entry.id, null)
             onChanged()
@@ -106,7 +107,7 @@ internal fun howItRunsRows(
                 },
                 onSelect = {
                     close()
-                    if (!current) {
+                    if (option.strategy != how.savedOverride) {
                         LaunchStrategyOverridePrefs.set(context, entry.id, option.strategy)
                         onChanged()
                     }
