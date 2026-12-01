@@ -59,17 +59,19 @@ open class PluginSandboxService : PluginProcessService() {
         // paths and turns droidtop's private folder into the plugin's own ([SandboxBroker]), so a process that cannot take
         // it does not run the plugin. Where it cannot be installed nothing is silently best-effort (mytop-project/tracker#481):
         // for the isolated sandbox droidtop asks the person in red whether to run it this time anyway.
-        // The first native call of the process, which loads droidtop's own libdroidtoppy.so; timed in logcat because on the
-        // BlueStacks rig that first library load waits 10 s inside its native bridge (docs/plugin-api.md 5.3, "The rigs").
-        val before = android.os.SystemClock.uptimeMillis()
-        val brokerFd = files[ContainedFiles.BROKER]?.detachFd() ?: return failLoad(pluginId, "droidtop did not hand over its file broker")
+        val brokerFile = files[ContainedFiles.BROKER] ?: return failLoad(pluginId, "droidtop did not hand over its file broker")
+        // Measure library loading separately from filter installation (tracker #881).
+        val beforeLoad = android.os.SystemClock.uptimeMillis()
+        System.loadLibrary("droidtoppy")
+        android.util.Log.i("droidtop.plugin", "$pluginId: native bridge loaded in ${android.os.SystemClock.uptimeMillis() - beforeLoad} ms")
         val claims = if (requiresIsolation) SandboxBroker.claims(applicationInfo) else null
         // An isolated process takes the network hole alone, its sockets made by droidtop's broker (5.6); never the GPU.
         val granted = if (requiresIsolation) holes[pluginId].orEmpty().filterTo(HashSet()) { it == PluginTiers.NET_SOCKETS } else holes[pluginId].orEmpty()
         val gpu = PluginTiers.GPU_RENDER in granted
         softwareRendering = !gpu
-        val report = PluginSyscallFilter.install(brokerFd, claims, gpu = gpu, network = PluginTiers.NET_SOCKETS in granted).also { filter = it }
-        android.util.Log.i("droidtop.plugin", "$pluginId: system-call filter ${report.substringBefore(':')} in ${android.os.SystemClock.uptimeMillis() - before} ms (first native call)")
+        val beforeInstall = android.os.SystemClock.uptimeMillis()
+        val report = PluginSyscallFilter.install(brokerFile.detachFd(), claims, gpu = gpu, network = PluginTiers.NET_SOCKETS in granted).also { filter = it }
+        android.util.Log.i("droidtop.plugin", "$pluginId: system-call filter ${report.substringBefore(':')} in ${android.os.SystemClock.uptimeMillis() - beforeInstall} ms")
         if (requiresIsolation && !PluginSyscallFilter.isOn(report) && pluginId !in runUnprotected) {
             return failLoad(pluginId, PluginDangers.PROTECTION_FAILED + report)
         }
