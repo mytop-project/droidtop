@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+# A display manager may leave per-user tools out of its search path.
+case "${HOME:-}" in
+    /*) export PATH="${PATH:-/usr/local/bin:/usr/bin:/bin}:$HOME/.local/bin" ;;
+esac
+
 error() {
     kdialog --title 'Mytop Containers' --error "$1"
     exit 1
