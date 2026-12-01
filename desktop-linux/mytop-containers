@@ -42,11 +42,14 @@ while :; do
         fi
         break
     }
-    if ! id=$(printf '%s\n' "$configured" | jq -er '
-        select(type == "object" and has("id")) | .id
+    if ! id=$(printf '%s\n' "$configured" | jq -ers '
+        select(length == 1) | .[0] | select(type == "object" and has("id")) | .id
         | if . == null then "" else select(type == "string" and test("^[0-9a-f]{64}$")) end
     ' 2>/dev/null); then
-        error 'The container service returned an invalid container ID.'
+        if kdialog --title 'Mytop Containers' --yesno 'The container service returned an invalid configuration reply. Check again?'; then
+            continue
+        fi
+        break
     fi
     if [ -z "$id" ]; then
         if kdialog --title 'Mytop Containers' --yesno 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service and restart the service. Check again?'; then
