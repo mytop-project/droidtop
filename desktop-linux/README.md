@@ -25,6 +25,10 @@ Use LXQt's **Log Out** action to end this session. The upstream labwc and Sway c
 
 Select **Mytop (Native LXQt Preview)** in the display manager or run `mytop-session --native-lxqt` from a Linux TTY to launch LXQt directly on the Mytop compositor. Install the LXQt desktop packages, including its Qt platform theme and the Qt Wayland plugin, and the native compositor dependencies below. The compositor starts `lxqt-session` on its Wayland display and exits when LXQt logs out. LXQt supplies the panel, application menu and notifications in this session.
 
+The native preview requires a Mytop compositor with desktop-session support.
+If the launcher asks you to update the compositor, you can still choose
+**Mytop (LXQt Wayland)** and use an upstream compositor.
+
 Start the LXQt preview as a direct login. LXQt updates the user's D-Bus activation environment, which a nested preview would share with the parent desktop. For a nested compositor preview, use `--native`.
 
 **Super+Enter** opens QTerminal when it is installed in the LXQt preview,
@@ -47,6 +51,8 @@ the LXQt panel on a private Wayland connection for window and workspace
 controls. It masks LXQt's standard panel autostart entries only when the
 installed compositor supports a managed panel. Older versions leave startup
 to LXQt.
+Set `MYTOP_NATIVE_PANEL=0` to hand panel startup back to LXQt for the native
+preview. LXQt then follows its usual autostart settings.
 If you already have a user override for either entry, LXQt handles panel
 startup and the private controls are unavailable. If a managed panel crashes
 while the desktop is unlocked, the current compositor retries once. If the

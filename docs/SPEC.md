@@ -125,6 +125,11 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   The session starts Sway explicitly until the extracted compositor supports the panel
   and window switching. Android's existing Desktop mode keeps its own UI.
 
+- The native LXQt preview requires the extracted compositor to support launching
+  a desktop session. It checks this before starting. The compositor manages
+  the LXQt panel by default when supported. With MYTOP_NATIVE_PANEL=0, LXQt
+  manages panel startup using its own autostart settings.
+
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
 - **Not the SteamOS model.** A gaming session under gamescope with a separate desktop session to log out to would break

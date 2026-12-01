@@ -56,6 +56,11 @@ case "${1:-}" in
             fi
         done
         compositor_help=$(mytop-compositor --help 2>&1 || :)
+        if [ "$desktop_mode" = --native-lxqt ] &&
+            ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--desktop-session PATH]'; then
+            printf '%s\n' 'Update mytop-compositor to use the native LXQt session.' >&2
+            exit 1
+        fi
         if [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
         elif ! terminal=$(command -v foot); then
@@ -108,7 +113,7 @@ case "${1:-}" in
             fi
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
             user_autostart=${XDG_CONFIG_HOME:-${HOME:-}/.config}/autostart
-            if panel=$(command -v lxqt-panel) &&
+            if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v lxqt-panel) &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '--shell-panel PATH' &&
                 [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
                 [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
