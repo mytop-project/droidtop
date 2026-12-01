@@ -1,1 +1,1 @@
-Restoring a maximized window brings it onto an available screen if its previous display was disconnected.
+Maximized windows move to an available screen when a display is disconnected and stay visible when restored.
