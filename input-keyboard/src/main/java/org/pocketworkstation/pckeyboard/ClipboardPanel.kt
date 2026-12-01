@@ -42,6 +42,7 @@ internal class ClipboardPanel(
 ) : LinearLayout(context) {
     private val status = TextView(context)
     private val rows = LinearLayout(context)
+    private val header = LinearLayout(context)
     private val scroll = ScrollView(context)
     private val body = FrameLayout(context)
     private val headerTools = ArrayList<View>()
@@ -58,7 +59,7 @@ internal class ClipboardPanel(
         orientation = VERTICAL
         setBackgroundColor(colors.panel)
         minimumHeight = dp(200)
-        val header = LinearLayout(context).apply {
+        header.apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(2), dp(4), dp(2))
@@ -221,6 +222,7 @@ internal class ClipboardPanel(
 
     /** The clip's menu over the dimmed list: the whole clip, its age, then Paste, Pin or Unpin, Delete and Cancel. */
     private fun openMenu(entry: ClipboardHistory.Entry) {
+        closeSheet()
         val card = card()
         card.addView(
             ScrollView(context).apply {
@@ -267,6 +269,7 @@ internal class ClipboardPanel(
     private fun askClear() {
         val count = visibleEntries(context).count { !it.pinned }
         if (count == 0) return
+        closeSheet()
         val card = card()
         card.addView(
             TextView(context).apply {
@@ -315,7 +318,6 @@ internal class ClipboardPanel(
 
     /** [card] over the list, which dims under it; a tap outside the card closes it. It rises in as panels do (H12a). */
     private fun openSheet(card: View) {
-        closeSheet()
         val scrim = FrameLayout(context).apply {
             isClickable = true
             setOnClickListener { closeSheet() }
@@ -327,6 +329,9 @@ internal class ClipboardPanel(
             },
         )
         sheet = scrim
+        header.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        status.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        scroll.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         body.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         PanelMotion.dim(scroll, DIMMED)
         PanelMotion.enter(card, dp(SHEET_RISE_DP).toFloat())
@@ -336,6 +341,10 @@ internal class ClipboardPanel(
         val open = sheet ?: return
         sheet = null
         sheetTools.clear()
+        open.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        header.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        status.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        scroll.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
         PanelMotion.exit(body, open, dp(SHEET_RISE_DP).toFloat())
         PanelMotion.dim(scroll, 1f)
     }
