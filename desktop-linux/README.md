@@ -83,6 +83,11 @@ cancels active contacts on screen lock or workspace changes.
 For a direct session with an unassigned touchscreen, set
 `MYTOP_NATIVE_TOUCH_OUTPUT` to the display name, such as `eDP-1`.
 
+For an embedded Windowcast host that accepts a private Wayland socket, set
+`MYTOP_NATIVE_CAPTURE_CLIENT` to its absolute executable path. **Super+Shift+S**
+starts or stops a video grant for the focused window. Leave the variable
+unset for a session without window sharing.
+
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
