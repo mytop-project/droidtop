@@ -2,6 +2,7 @@ PREFIX ?= /usr
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share
 SESSIONDIR ?= $(DATADIR)/wayland-sessions
+APPDIR ?= $(DATADIR)/applications
 
 .PHONY: install
 install:
@@ -12,6 +13,10 @@ install:
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
 	install -m 755 mytop-windowcast "$(DESTDIR)$(DATADIR)/mytop-session/"
+	install -d "$(DESTDIR)$(APPDIR)"
+	install -m 755 mytop-containers "$(DESTDIR)$(BINDIR)/mytop-containers"
+	sed 's|@MYTOP_CONTAINERS_EXEC@|$(BINDIR)/mytop-containers|g' mytop-containers.desktop > "$(DESTDIR)$(APPDIR)/mytop-containers.desktop"
+	chmod 644 "$(DESTDIR)$(APPDIR)/mytop-containers.desktop"
 	set -e; for session in mytop mytop-lxqt mytop-native mytop-native-lxqt; do \
 		sed 's|@MYTOP_SESSION_EXEC@|$(BINDIR)/mytop-session|g' "$$session.desktop" > "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 		chmod 644 "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \

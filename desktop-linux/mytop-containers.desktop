@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mytop Containers
+Comment=Start, inspect, or stop the configured Linux container
+Exec="@MYTOP_CONTAINERS_EXEC@"
+TryExec=kdialog
+Icon=utilities-system-monitor
+Categories=System;

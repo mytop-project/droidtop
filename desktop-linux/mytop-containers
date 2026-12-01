@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+
+error() {
+    kdialog --title 'Mytop Containers' --error "$1"
+    exit 1
+}
+
+command -v kdialog >/dev/null 2>&1 || {
+    printf '%s\n' 'Install KDialog to open Mytop Containers.' >&2
+    exit 1
+}
+command -v mytop-container-agent >/dev/null 2>&1 || error 'Install the Mytop container agent and start its user service.'
+command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
+
+if ! configured=$(mytop-container-agent managed-container); then
+    error 'Could not reach the container service. Check that the Mytop container agent is running and supports managed container discovery.'
+fi
+if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
+    error 'The container service returned an invalid container ID.'
+fi
+if [ -z "$id" ]; then
+    error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
+fi
+
+while action=$(kdialog --title 'Mytop Containers' --menu 'Manage the configured Podman container' \
+    inspect 'Check status' start 'Start container' stop 'Stop container'); do
+    case "$action" in
+        inspect|start) ;;
+        stop) kdialog --title 'Mytop Containers' --yesno 'Stop the configured container?' || continue ;;
+        *) exit 1 ;;
+    esac
+    if reply=$(mytop-container-agent "$action" "$id"); then
+        case "$action" in
+            inspect)
+                status=$(printf '%s\n' "$reply" | jq -r '.state // "Unknown"')
+                message="Container status: $status"
+                ;;
+            start) message='Container start completed.' ;;
+            stop) message='Container stop completed.' ;;
+        esac
+        kdialog --title 'Mytop Containers' --msgbox "$message" || :
+    else
+        kdialog --title 'Mytop Containers' --error 'The container operation did not complete. Check the status before retrying.' || :
+    fi
+done
