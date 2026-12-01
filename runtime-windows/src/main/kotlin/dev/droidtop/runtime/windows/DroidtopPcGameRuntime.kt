@@ -662,17 +662,19 @@ class DroidtopPcGameRuntime(
         }
 
     override suspend fun launchLinux(executable: File, gameRoot: File, entryId: String?): PcLaunchResult {
+        val host = hostArch() ?: return unsupportedLinuxHost()
         val (runtime, container) = linuxGameContainer(entryId)
             ?: return PcLaunchResult(false, linuxNotReadyReason())
-        return linuxExec(runtime, container, executable, gameRoot, entryId)
+        return linuxExec(runtime, container, executable, gameRoot, entryId, host)
     }
 
     override suspend fun runLinuxProgram(program: File, gameRoot: File, entryId: String): PcLaunchResult {
+        val host = hostArch() ?: return unsupportedLinuxHost()
         val (runtime, container) = linuxGameContainer(entryId)
             ?: return PcLaunchResult(false, linuxNotReadyReason())
         val inside = withContext(Dispatchers.IO) { program.isFile && PrefixFolderView.isInside(gameRoot, program) }
         if (!inside) return PcLaunchResult(false, "${program.name} is not a file inside the game's folder")
-        return linuxExec(runtime, container, program, gameRoot, entryId)
+        return linuxExec(runtime, container, program, gameRoot, entryId, host)
     }
 
     /** Whether [entryId]'s game has a container of its own (its Linux tools setting), else the shared one. */
@@ -711,11 +713,12 @@ class DroidtopPcGameRuntime(
         program: File,
         gameRoot: File,
         entryId: String?,
+        host: ContainerArch,
     ): PcLaunchResult {
         val launcher = withContext(Dispatchers.IO) { LinuxGames.recordedLauncher(context.filesDir, container.id) }
         val plan = withContext(Dispatchers.IO) {
-            val chosen = LinuxGames.platform(context.filesDir, LinuxGames.key(entryId, ownLinuxContainer(entryId)), hostArch()).translator
-            linuxCommand(program, gameRoot, launcher, chosen)
+            val chosen = LinuxGames.platform(context.filesDir, LinuxGames.key(entryId, ownLinuxContainer(entryId)), host).translator
+            linuxCommand(program, gameRoot, launcher, chosen, host)
         }
             .getOrElse { return PcLaunchResult(false, it.message ?: it.toString()) }
         val env = withContext(Dispatchers.IO) { linuxEnvironment(runtime, entryId) } + plan.second
@@ -737,7 +740,10 @@ class DroidtopPcGameRuntime(
         dev.droidtop.runtime.ContainerLayout.toContainerPath(context.filesDir, dev.droidtop.runtime.SharedVolume.mounted(context), file)
 
     /** The device's own architecture. */
-    private fun hostArch(): ContainerArch = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()) ?: ContainerArch.ARM64
+    private fun hostArch(): ContainerArch? = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+
+    private fun unsupportedLinuxHost() =
+        PcLaunchResult(false, "This device does not report a supported architecture for Linux games.")
 
     /**
      * The command and extra variables that run [program] here, through the container's [chosen] translator (FEX
@@ -749,8 +755,8 @@ class DroidtopPcGameRuntime(
         gameRoot: File,
         fexLauncher: String?,
         chosen: Translator,
+        host: ContainerArch,
     ): Result<Pair<List<String>, Map<String, String>>> = runCatching {
-        val host = hostArch()
         val path = gamePathInContainer(program)
             ?: error("${program.name} is on storage the Linux games container can't see; add its folder to your games folders")
         val libFolders = File(gameRoot, "lib").list()?.toList().orEmpty()
