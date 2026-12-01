@@ -37,6 +37,9 @@ Start the LXQt preview as a direct login. LXQt updates the user's D-Bus activati
 **Super+Enter** opens QTerminal when it is installed in the LXQt preview,
 with Foot as the fallback. Open applications from the LXQt panel's application
 menu. **Super+D** opens LXQt Runner, with Fuzzel as the fallback.
+**Super+E** opens your home folder in the default file manager through
+`xdg-open`, or in PCManFM-Qt if `xdg-open` is unavailable. The shortcut requires
+an existing home directory and a compositor with `--open-home` support.
 **Super+Shift+E** opens the LXQt session menu when `lxqt-leave` is installed and
 the compositor supports `--session-menu`, including if the panel has exited.
 With an older compositor, the shortcut keeps its existing exit behavior.

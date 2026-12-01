@@ -115,7 +115,8 @@ case "${1:-}" in
         fi
         case "${HOME:-}" in
             /*)
-                if printf '%s\n' "$compositor_help" | grep -Fq -- '[--open-home PATH]' &&
+                if [ -d "$HOME" ] &&
+                    printf '%s\n' "$compositor_help" | grep -Fq -- '[--open-home PATH]' &&
                     { opener=$(command -v xdg-open) ||
                         { [ "$desktop_mode" = --native-lxqt ] && opener=$(command -v pcmanfm-qt); }; }; then
                     set -- "$@" --open-home "$opener"
