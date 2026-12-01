@@ -251,10 +251,12 @@ fun buildRows(downloads: List<UpdateSources.Download>, steamCopy: Boolean?): Lis
     }
     val builds = groups.keys.map { it.second }.distinct()
     if (builds.size < 2) return groups.keys.map { row(it, mine = false) }
-    val preferred = steamCopy?.let { steam -> builds.indexOfFirst { (it?.contains("steam", ignoreCase = true) == true) == steam } }
-    val yours = builds[preferred?.takeIf { it >= 0 } ?: 0]
+    val preferred = steamCopy?.let { steam ->
+        builds.indexOfFirst { (it?.contains("steam", ignoreCase = true) == true) == steam }.takeIf { it >= 0 }
+    }
+    val yours = builds[preferred ?: 0]
     val (first, rest) = groups.keys.partition { it.second == yours }
-    return first.map { row(it, mine = steamCopy != null) } +
+    return first.map { row(it, mine = preferred != null) } +
         RecordRow("Other builds", subtitle = rest.map { it.second ?: "The default build" }.distinct().joinToString(", "), heading = true) +
         rest.map { row(it, mine = false) }
 }
