@@ -28,6 +28,8 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Search and launch a desktop application | **Super+D** |
 | Cycle through open windows | **Super+Tab** |
 | Ask the focused window to close | **Super+Shift+Q** |
+| Switch to workspace 1–5 | **Super+1–5** |
+| Move the focused window and follow it | **Super+Shift+1–5** |
 | Lock, or retry the locker if it has stopped | **Super+Escape** |
 | End the session while unlocked | **Super+Shift+E** |
 
@@ -35,7 +37,7 @@ The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
 option off so the compositor can supervise it. The preview
-has no integrated panel or workspaces yet. Use the Sway or LXQt session
+has no integrated panel or workspace indicator yet. Use the Sway or LXQt session
 for those workflows. Runtime verification remains pending.
 
 ## Sway and Waybar
