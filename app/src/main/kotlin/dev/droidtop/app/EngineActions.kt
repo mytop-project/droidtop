@@ -287,6 +287,7 @@ internal object EngineActions {
     ): List<String> =
         withContext(Dispatchers.IO) {
             val log = ContainerProgram.hostLogFile(app.filesDir, info.container.id)
+            if (tail == 0) return@withContext emptyList()
             if (sinceMs == null && untilMs == null) return@withContext ContainerProgram.lastLines(log, tail, endOffset)
             // By when the lines were written (mytop-project/tracker#715): the log's times say where those are.
             val length = minOf(log.length(), endOffset ?: Long.MAX_VALUE)
