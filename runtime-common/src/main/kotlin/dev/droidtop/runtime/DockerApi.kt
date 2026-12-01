@@ -271,6 +271,13 @@ object DockerApi {
         string(o, "Hostname")?.let { return refuse(501, EngineOptions.refusal("docker create", "--hostname", features)) }
         (o["Volumes"] as? JsonObject)?.takeIf { it.isNotEmpty() }?.let { return notYet("Volumes (volumes of droidtop's own)") }
         val env = strings(o["Env"]).orEmpty()
+        for (entry in env) {
+            // Preserve Docker create's bare names, but validate the name in either form.
+            val assignment = if ('=' in entry) entry else "$entry="
+            if (EngineOptionRules.environmentAssignment(assignment) == null) {
+                return refuse(400, "Env entries must use a valid environment variable name")
+            }
+        }
         val cmd = strings(o["Cmd"])
         val labels = (o["Labels"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.content ?: "" }.orEmpty()
 
