@@ -69,6 +69,7 @@ class RemoteStreamActivity : Activity() {
     /** Library calls block: they never run on the main thread. */
     private val worker = Executors.newSingleThreadExecutor()
     private val inputWorker = Executors.newSingleThreadExecutor()
+    private var streamEnded = false
     private val sessions = SessionHolder<WindowcastSession>()
     private val watchSet = WatchSet()
     private val gamepads = Gamepads { send(it) }
@@ -210,7 +211,7 @@ class RemoteStreamActivity : Activity() {
     }
 
     private fun windowsListed(list: List<WindowInfo>) {
-        if (watching != null) return
+        if (streamEnded || isFinishing || isDestroyed || watching != null) return
         val want = wanted
         if (want == null) {
             choose(list)
@@ -273,7 +274,8 @@ class RemoteStreamActivity : Activity() {
         val s = sessions.session ?: return
         surface.visibility = View.VISIBLE
         fitSurface()
-        val begin = {
+        fun begin() {
+            if (streamEnded || isFinishing || isDestroyed || sessions.session !== s || renderer != null) return
             renderer = WindowRenderers.create(s, window, event.backend, event.codec, surface.holder) { p ->
                 if (p.ended) main.post { end("The stream ended" + (p.error?.let { ": $it" } ?: "")) }
             }.also { it.start() }
@@ -310,7 +312,8 @@ class RemoteStreamActivity : Activity() {
 
     /** Says why the screen is over, and leaves when the person has read it. */
     private fun end(message: String) {
-        if (isFinishing) return
+        if (streamEnded || isFinishing || isDestroyed) return
+        streamEnded = true
         dialog?.dismiss()
         dialog = AlertDialog.Builder(this)
             .setMessage(message)
