@@ -54,6 +54,7 @@ case "${1:-}" in
                 exit 1
             fi
         done
+        compositor_help=$(mytop-compositor --help 2>&1 || :)
         if [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
         elif ! terminal=$(command -v foot); then
@@ -72,11 +73,13 @@ case "${1:-}" in
         if [ -n "${MYTOP_NATIVE_TOUCH_OUTPUT:-}" ]; then
             set -- "$@" --touch-output "$MYTOP_NATIVE_TOUCH_OUTPUT"
         fi
-        if [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}" ]; then
-            set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
-        elif [ -n "${MYTOP_WINDOWCAST_LISTEN:-}${MYTOP_WINDOWCAST_STATE:-}" ]; then
+        if [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}${MYTOP_WINDOWCAST_LISTEN:-}${MYTOP_WINDOWCAST_STATE:-}" ]; then
             capture_client="@MYTOP_SESSION_DATADIR@/mytop-windowcast"
-            if [ -n "${MYTOP_WINDOWCAST_LISTEN:-}" ] && [ -n "${MYTOP_WINDOWCAST_STATE:-}" ] &&
+            if ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--capture-client PATH]'; then
+                printf '%s\n' 'This Mytop compositor does not support window sharing. Starting the desktop without it.' >&2
+            elif [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}" ]; then
+                set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
+            elif [ -n "${MYTOP_WINDOWCAST_LISTEN:-}" ] && [ -n "${MYTOP_WINDOWCAST_STATE:-}" ] &&
                 [ -x "$capture_client" ] && command -v droidtop-agent >/dev/null 2>&1; then
                 set -- "$@" --capture-client "$capture_client"
             else
@@ -99,7 +102,7 @@ case "${1:-}" in
             export XDG_MENU_PREFIX=lxqt-
             set -- "$@" --desktop-session "$desktop_session"
             if session_menu=$(command -v lxqt-leave) &&
-                mytop-compositor --help 2>&1 | grep -Fq -- '[--session-menu PATH]'; then
+                printf '%s\n' "$compositor_help" | grep -Fq -- '[--session-menu PATH]'; then
                 set -- "$@" --session-menu "$session_menu"
             fi
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
