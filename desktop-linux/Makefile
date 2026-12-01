@@ -11,6 +11,7 @@ install:
 	install -m 644 lxqt-managed-panel/autostart/*.desktop "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart/"
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
+	install -m 755 mytop-windowcast "$(DESTDIR)$(DATADIR)/mytop-session/"
 	set -e; for session in mytop mytop-lxqt mytop-native mytop-native-lxqt; do \
 		sed 's|@MYTOP_SESSION_EXEC@|$(BINDIR)/mytop-session|g' "$$session.desktop" > "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 		chmod 644 "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \

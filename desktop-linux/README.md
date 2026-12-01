@@ -83,10 +83,15 @@ cancels active contacts on screen lock or workspace changes.
 For a direct session with an unassigned touchscreen, set
 `MYTOP_NATIVE_TOUCH_OUTPUT` to the display name, such as `eDP-1`.
 
-For an embedded Windowcast host that accepts a private Wayland socket, set
-`MYTOP_NATIVE_CAPTURE_CLIENT` to its absolute executable path. **Super+Shift+S**
-starts or stops a video grant for the focused window. Leave the variable
-unset for a session without window sharing.
+Install `droidtop-agent` with its Linux `granted-windowcast` feature. In the
+session environment, set `MYTOP_WINDOWCAST_LISTEN` to a specific local IP address
+and port and `MYTOP_WINDOWCAST_STATE` to an absolute directory with an existing
+Windowcast host identity and trusted devices. **Super+Shift+S** starts or stops
+sharing video from the focused window with a trusted device. The share uses a
+private Wayland connection and ends when the compositor revokes the grant.
+
+To supply your own capture client, set `MYTOP_NATIVE_CAPTURE_CLIENT` to its
+absolute executable path. This takes precedence over the bundled launcher.
 
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
