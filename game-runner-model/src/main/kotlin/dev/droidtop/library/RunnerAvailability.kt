@@ -113,6 +113,7 @@ data class RunnerFacts(
     /** The engines database's declared priority; ranks what is already available, never decides availability. */
     val preferredOrder: List<GameLaunchStrategy> = emptyList(),
     val linuxContainerRegistered: Boolean = true,
+    val linuxHostSupported: Boolean = true,
 )
 
 /**
@@ -288,6 +289,9 @@ object RunnerAvailability {
         }
         if (!facts.hasLinuxBuild) {
             return RunnerOption(strategy, RunnerState.NOT_FOR_THIS_GAME, "No native Linux build in this game's folder")
+        }
+        if (!facts.linuxHostSupported) {
+            return RunnerOption(strategy, RunnerState.NOT_ON_THIS_DEVICE, "This device does not report a supported architecture for Linux games.")
         }
         if (!facts.x86TranslationRegistered) {
             // An x86 build on an arm64 device runs through FEX in a Linux games container (docs/SPEC.md 3c): the

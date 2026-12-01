@@ -105,6 +105,7 @@ object PcRunnerOptions {
                 wineRendererWired = RunnerAvailability.WINE_RENDERER_WIRED,
                 x86TranslationRegistered = !linuxBuildNeedsTranslation(gameRoot) || runtime?.linuxGameReady(entry.id) == true,
                 linuxContainerRegistered = runtime?.linuxContainerReady(entry.id) == true,
+                linuxHostSupported = linuxHostArch() != null,
                 preferredOrder = engine?.let { EnginesDatabase.priorityFor(context, it) },
             ),
         )
@@ -283,13 +284,16 @@ object PcRunnerOptions {
         return bundles.any { EnginehostCapabilities.covers(it, target.engine, target.engineContext, engineVersion) }
     }
 
+    private fun linuxHostArch(): ContainerArch? =
+        ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+
     /**
-     * Whether this folder's native Linux build can run here (docs/SPEC.md 3c). An x86 build on an arm64 device runs
+     * Whether this folder's native Linux build needs translation (docs/SPEC.md 3c). An x86 build on an arm64 device runs
      * through translation in the game's Linux games container. Check the same launcher the runtime
      * selects, so x86 tools beside an ARM64 launcher do not make it require translation.
      */
     private fun linuxBuildNeedsTranslation(gameRoot: File): Boolean {
-        val host = ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+        val host = linuxHostArch()
         if (host != ContainerArch.ARM64) return false
         val launcher = if (gameRoot.isFile) gameRoot else GameExecutableResolver.linuxExecutable(gameRoot) ?: return false
         val renPy = if (launcher.extension.equals("sh", ignoreCase = true)) {
