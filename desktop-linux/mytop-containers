@@ -61,7 +61,7 @@ while :; do
             select(.type == "completed" and .operation == "inspect" and .containerId == $id)
             | .state | strings | select(test("^[a-z][a-z-]{0,31}$"))
         ' 2>/dev/null) || state=
-        status=${state:-The service did not confirm the container state}
+        status=${state:-The service did not confirm the container state. Select Refresh status to try again}
     else
         case $? in
             1) status='Container service rejected the request or could not be reached' ;;
@@ -75,10 +75,12 @@ while :; do
         fi
     fi
     set -- inspect 'Refresh status'
-    [ "$state" = running ] || set -- "$@" start 'Start container'
     case "$state" in
-        stopped|exited) ;;
-        *) set -- "$@" stop 'Stop container' ;;
+        '') ;;
+        running) set -- "$@" stop 'Stop container' ;;
+        stopped|exited|created|configured) set -- "$@" start 'Start container' ;;
+        paused) set -- "$@" stop 'Stop container' ;;
+        *) status="$state. Select Refresh status to check again" ;;
     esac
     action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" "$@") || break
     case "$action" in
