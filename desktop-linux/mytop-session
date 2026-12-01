@@ -89,7 +89,12 @@ case "${1:-}" in
             if ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--capture-client PATH]'; then
                 printf '%s\n' 'This Mytop compositor does not support window sharing. Starting the desktop without it.' >&2
             elif [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}" ]; then
-                set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
+                if [ "${MYTOP_NATIVE_CAPTURE_CLIENT#/}" != "$MYTOP_NATIVE_CAPTURE_CLIENT" ] &&
+                    [ -f "$MYTOP_NATIVE_CAPTURE_CLIENT" ] && [ -x "$MYTOP_NATIVE_CAPTURE_CLIENT" ]; then
+                    set -- "$@" --capture-client "$MYTOP_NATIVE_CAPTURE_CLIENT"
+                else
+                    printf '%s\n' 'Set MYTOP_NATIVE_CAPTURE_CLIENT to an absolute executable path. Starting without window sharing.' >&2
+                fi
             elif [ -n "${MYTOP_WINDOWCAST_LISTEN:-}" ] && [ -n "${MYTOP_WINDOWCAST_STATE:-}" ] &&
                 [ -x "$capture_client" ] && command -v droidtop-agent >/dev/null 2>&1; then
                 if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] || [ ! -d "$MYTOP_WINDOWCAST_STATE" ]; then
