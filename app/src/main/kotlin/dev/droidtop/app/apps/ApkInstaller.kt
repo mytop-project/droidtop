@@ -186,11 +186,16 @@ class ApkInstallStatusReceiver : BroadcastReceiver() {
         val name = ApkInstaller.pendingNames[sessionId] ?: "the app"
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val failure = "Android's installer could not show its confirmation. $name was not installed."
                 @Suppress("DEPRECATION")
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (confirm == null) {
+                    ApkInstaller.reportOutcome(sessionId, failure)
+                    return
+                }
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(confirm) }.onFailure {
-                    ApkInstaller.reportOutcome(sessionId, "Android's installer could not show its confirmation; $name was not installed.")
+                    ApkInstaller.reportOutcome(sessionId, failure)
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> ApkInstaller.reportOutcome(sessionId, "Installed $name.")
