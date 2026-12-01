@@ -520,13 +520,7 @@ class EngineCli private constructor(val front: Front) {
         return EngineRequest.Remove(names, force)
     }
 
-    private val ENV_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
-
-    private fun env(kv: String): Pair<String, String>? {
-        val name = kv.substringBefore('=')
-        if (!kv.contains('=') || !ENV_NAME.matches(name)) return null
-        return name to kv.substringAfter('=')
-    }
+    private fun env(kv: String): Pair<String, String>? = EngineOptionRules.environmentAssignment(kv)
 
     /** `info`'s answer: droidtop's engine, the backend running now if the desktop is up, and [features]. Pure. */
     fun formatInfo(features: EngineFeatures, backend: ContainerBackend?): String = buildString {

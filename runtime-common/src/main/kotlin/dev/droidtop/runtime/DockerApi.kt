@@ -515,7 +515,6 @@ object DockerApi {
     /** A command an exec runs: what `POST /containers/{id}/exec` asked for, after droidtop checked it. */
     data class ExecSpec(val command: List<String>, val env: Map<String, String>, val workdir: String?, val user: String? = null)
 
-    private val ENV_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
     /**
      * An exec-create body read into what droidtop runs, or the answer when it asks for what droidtop does not do. The
@@ -536,9 +535,8 @@ object DockerApi {
         val user = string("User")?.let { ContainerUser.parse(it)?.toString() ?: return null to error(400, "User takes a user or uid, with a group or gid after a colon: $it") }
         val env = linkedMapOf<String, String>()
         (o["Env"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.forEach { kv ->
-            val name = kv.substringBefore('=')
-            if (!kv.contains('=') || !ENV_NAME.matches(name)) return null to error(400, "not NAME=VALUE: $kv")
-            env[name] = kv.substringAfter('=')
+            val (name, value) = EngineOptionRules.environmentAssignment(kv) ?: return null to error(400, "not NAME=VALUE: $kv")
+            env[name] = value
         }
         val workdir = string("WorkingDir")
         if (workdir != null && !EngineOptionRules.validWorkdir(workdir)) {
