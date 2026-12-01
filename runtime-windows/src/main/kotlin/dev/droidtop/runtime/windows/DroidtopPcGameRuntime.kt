@@ -803,15 +803,21 @@ class DroidtopPcGameRuntime(
         needsTranslation: Boolean,
         onStatus: (String) -> Unit,
     ): PcProvisionResult = linuxSetup.withLock {
-        val runtime = runCatching { containerRuntime() }.getOrElse { return@withLock PcProvisionResult(false, "Couldn't start the container runtime: ${it.message ?: it}") }
+        val runtime = try {
+            containerRuntime()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return@withLock PcProvisionResult(false, "Couldn't start the container runtime: ${error.message ?: error}")
+        }
         val files = context.filesDir
         val own = ownLinuxContainer(entryId)
         val key = LinuxGames.key(entryId, own)
-        runCatching {
+        try {
             onStatus("Getting the Linux games container")
             val name = if (own && entryId != null) LinuxGames.ownName(gameTitle, entryId) else LinuxGames.SHARED_NAME
             val container = LinuxGames.container(runtime, files, key, name)
-            if (!needsTranslation) return@runCatching PcProvisionResult(true, "Linux games container is set up")
+            if (!needsTranslation) return@withLock PcProvisionResult(true, "Linux games container is set up")
             if (withContext(Dispatchers.IO) { LinuxGames.recordedLauncher(files, container.id) } == null) {
                 onStatus("Installing FEX")
                 val install = runtime.exec(container, listOf("sh", "-c", LinuxGames.installScript), emptyMap())
@@ -832,7 +838,11 @@ class DroidtopPcGameRuntime(
                 check(unpack.succeeded) { lastLines(unpack).ifBlank { "FEX's x86 system files didn't unpack" } }
             }
             PcProvisionResult(true, "Linux games are set up")
-        }.getOrElse { PcProvisionResult(false, it.message ?: it.toString()) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            PcProvisionResult(false, error.message ?: error.toString())
+        }
     }
 
     /** Held while Linux games are set up, so a second press waits for the first run instead of racing it. */
