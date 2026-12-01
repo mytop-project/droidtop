@@ -378,7 +378,7 @@ object WebViewProviders {
 
     private fun finishDownloads(asked: Pending, list: JSONArray?): List<WebSessionDownload> {
         list ?: return emptyList()
-        return (0 until list.length().coerceAtMost(256)).asSequence().mapNotNull { index ->
+        val accepted = (0 until list.length().coerceAtMost(256)).asSequence().mapNotNull { index ->
             val item = list.optJSONObject(index) ?: return@mapNotNull null
             if (item.has("streamOfferId")) {
                 if (item.keys().asSequence().toSet() != setOf("streamOfferId")) refuse("a browser body descriptor may only name its offer")
@@ -387,6 +387,10 @@ object WebViewProviders {
         }.distinctBy { it.headers[BrowserBodyOffers.TOKEN] ?: it.url }
             .take(asked.request.maxDownloads.coerceIn(0, DownloadJobs.MAX_FILES))
             .toList()
+        if (list.length() > 0 && accepted.isEmpty()) {
+            refuse("The browser returned no usable download. Reopen the page and try again.")
+        }
+        return accepted
     }
 
     private fun refuse(message: String): Nothing = throw BrokerException(PluginErrorCode.INVALID_ARGS, message)
