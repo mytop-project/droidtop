@@ -70,6 +70,7 @@ class RemoteStreamActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val inputWorker = Executors.newSingleThreadExecutor()
     private var streamEnded = false
+    private val startTimeout = Runnable { end("The Windowcast stream did not start in time") }
     private val sessions = SessionHolder<WindowcastSession>()
     private val watchSet = WatchSet()
     private val gamepads = Gamepads { send(it) }
@@ -259,6 +260,7 @@ class RemoteStreamActivity : Activity() {
         if (watchSet.begin(window.id) != WatchSet.Plan.PRIMARY) return
         watching = window
         say("Starting ${window.title.ifEmpty { window.appId }}…")
+        main.postDelayed(startTimeout, 15_000L)
         val codecs = WindowDecoder.decodableCodecs()
         worker.execute {
             try {
@@ -286,6 +288,7 @@ class RemoteStreamActivity : Activity() {
                 if (p.ended) main.post { end("The stream ended" + (p.error?.let { ": $it" } ?: "")) }
             }.also { it.start() }
             audio = AudioPlayer(s, event.window).also { it.start() }
+            main.removeCallbacks(startTimeout)
             status.visibility = View.GONE
         }
         if (surface.holder.surface?.isValid == true) {
@@ -320,6 +323,7 @@ class RemoteStreamActivity : Activity() {
     private fun end(message: String) {
         if (streamEnded || isFinishing || isDestroyed) return
         streamEnded = true
+        main.removeCallbacks(startTimeout)
         dialog?.dismiss()
         dialog = AlertDialog.Builder(this)
             .setMessage(message)
