@@ -87,7 +87,12 @@ internal fun howItRunsRows(
     close: () -> Unit,
 ): List<ActionRow> = buildList {
     if (how.savedOverride != null) {
-        add(ActionRow("Use automatic runner", "Let Droidtop choose how to run this game") {
+        val detail = if (how.savedOverride == how.current) {
+            "Let Droidtop choose how to run this game"
+        } else {
+            "The saved runner is unavailable. Clear the saved choice"
+        }
+        add(ActionRow("Use automatic runner", detail) {
             LaunchStrategyOverridePrefs.set(context, entry.id, null)
             onChanged()
             close()

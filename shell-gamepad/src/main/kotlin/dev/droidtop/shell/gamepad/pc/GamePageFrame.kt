@@ -678,7 +678,7 @@ internal fun dev.droidtop.shell.gamepad.GameInfoRow.toPageFact(
 internal enum class PageButton { PRIMARY, RUN_WITH, EDIT_METADATA, OPTIONS, FAVOURITE }
 
 /**
- * The band's buttons: the dropdown beside Play only when the game has a choice of how to run ([hasRunWith]), Edit
+ * The band's buttons: the dropdown beside Play when runner rows are available ([hasRunWith]), Edit
  * metadata only on a page that has metadata to edit ([hasEditMetadata]). Pure.
  */
 internal fun pageButtons(hasEditMetadata: Boolean, hasRunWith: Boolean = false): List<PageButton> =
