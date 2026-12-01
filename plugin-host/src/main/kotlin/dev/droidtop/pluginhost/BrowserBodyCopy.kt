@@ -4,7 +4,7 @@ import java.io.InputStream
 import java.io.IOException
 import java.io.OutputStream
 
-internal class BrowserDownloadDestinationFailure(message: String, cause: IOException) : IOException(message, cause)
+internal class BrowserDownloadDestinationFailure(message: String, cause: IOException? = null) : IOException(message, cause)
 
 /** Copy the already-owned response, with no retry or network request when a body is incomplete. */
 internal object BrowserBodyCopy {

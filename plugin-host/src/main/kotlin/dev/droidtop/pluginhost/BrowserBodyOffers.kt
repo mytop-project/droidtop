@@ -167,10 +167,15 @@ internal object BrowserBodyOffers {
                 val cap = minOf(BrowserBodyMetadata.MAX_BYTES, maxBytes.takeIf { it > 0 } ?: BrowserBodyMetadata.MAX_BYTES)
                 check(entry.metadata.size <= cap) { "The browser download exceeds this job's size limit" }
                 val directory = requireNotNull(destination.absoluteFile.parentFile)
-                check(directory.isDirectory || directory.mkdirs() || directory.isDirectory) {
-                    "The download folder is unavailable. Check the folder and start the download again."
+                if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
+                    throw BrowserDownloadDestinationFailure("The download folder is unavailable. Check the folder and start the download again.")
                 }
-                check(entry.metadata.size < 0 || entry.metadata.size <= directory.usableSpace) { "There is not enough space for this download" }
+                fun requireSpace(bytes: Long) {
+                    if (bytes > directory.usableSpace) {
+                        throw BrowserDownloadDestinationFailure("There is not enough space for this download. Free up space and start it again.")
+                    }
+                }
+                requireSpace(entry.metadata.size)
                 val staged = try {
                     Files.createTempFile(directory.toPath(), ".browser-download-", ".part")
                 } catch (failure: IOException) {
@@ -214,7 +219,7 @@ internal object BrowserBodyOffers {
                                         }
                                     } while (Os.poll(arrayOf(poll), 250) == 0)
                                 },
-                                beforeWrite = { count -> check(directory.usableSpace >= count) { "There is not enough space for this download" } },
+                                beforeWrite = { count -> requireSpace(count.toLong()) },
                                 progress = { done ->
                                     lastRead = SystemClock.elapsedRealtime()
                                     numbers.bytes(done, entry.metadata.size, if (lastRead > started) done * 1000 / (lastRead - started) else 0)
