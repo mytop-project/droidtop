@@ -42,7 +42,10 @@ while :; do
         fi
         break
     }
-    if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
+    if ! id=$(printf '%s\n' "$configured" | jq -er '
+        select(type == "object" and has("id")) | .id
+        | if . == null then "" else select(type == "string" and test("^[0-9a-f]{64}$")) end
+    ' 2>/dev/null); then
         error 'The container service returned an invalid container ID.'
     fi
     if [ -z "$id" ]; then
