@@ -381,7 +381,16 @@ internal fun EntryDetailScreen(
                     emulatorChoices != null -> emulatorChoices.map { option ->
                         val canClearSavedChoice = option.id == null && entry.altEmulator != null
                         val currentChoice = option.current && !canClearSavedChoice
-                        ActionRow(option.label + if (currentChoice) " (current)" else "", option.detail) {
+                        val savedChoiceUnavailable = canClearSavedChoice && option.current
+                        val label = when {
+                            savedChoiceUnavailable -> "${option.label} (fallback)"
+                            currentChoice -> "${option.label} (current)"
+                            else -> option.label
+                        }
+                        val detail = if (savedChoiceUnavailable) {
+                            "The saved emulator is unavailable. ${option.detail}"
+                        } else option.detail
+                        ActionRow(label, detail) {
                             if (savingEmulator) return@ActionRow
                             close()
                             if (!currentChoice) {
