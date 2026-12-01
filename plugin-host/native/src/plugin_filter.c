@@ -54,6 +54,7 @@
 #include <unistd.h>
 
 #include "sbx.h"
+#include "sbx_contract.h"
 
 static int installed = 0;
 static char report[240];
@@ -125,12 +126,20 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
         struct rlimit limit = {(rlim_t) file_limit, (rlim_t) file_limit};
         setrlimit(RLIMIT_FSIZE, &limit);
     }
-    int result = sbx_lockdown(broker_fd, &options);
+    struct sbx_requirements requirements = {
+        .size = sizeof(requirements),
+        .required = SBX_G_EXEC_NONE | SBX_G_SIGNALS_SELF | SBX_G_NOT_LEARNING,
+    };
+    if (!contained) requirements.required |= SBX_G_FS_MEDIATED;
+    if (brokered_net) requirements.required |= SBX_G_NET_FILTERED;
+    struct sbx_report confinement = {.size = sizeof(confinement)};
+    int result = sbx_lockdown_checked(broker_fd, &options, &requirements, &confinement);
     release_strings(env, opens, open_refs, open_count);
     release_strings(env, claimed, claim_refs, claim_count);
     if (result != 0) {
         close(broker_fd);
         if (result == -EBUSY) snprintf(report, sizeof(report), "error: a thread could not take the filter");
+        else if (confinement.reason[0]) snprintf(report, sizeof(report), "error: %s", confinement.reason);
         else snprintf(report, sizeof(report), "error: the sandbox lockdown was refused (%s)", strerror(-result));
         return (*env)->NewStringUTF(env, report);
     }
