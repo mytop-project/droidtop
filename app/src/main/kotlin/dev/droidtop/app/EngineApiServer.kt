@@ -296,6 +296,9 @@ internal object EngineApiServer {
             }
             is DockerApi.Call.Pull -> pull(app, libpod, call)
             is DockerApi.Call.Logs -> withContainer(libpod, runtime, call.id) { _, info ->
+                val contentType = "application/vnd.docker.multiplexed-stream"
+                // The program log merges both streams at capture time and is exposed as stdout frames.
+                if (!call.stdout) return@withContainer EngineHttp.Response(200, contentType, ByteArray(0))
                 val id = info.container.id
                 // follow (mytop-project/tracker#715): the tail, then what the program writes next, until it ends, as
                 // Docker's follow ends with its container. A program not running has nothing more to follow, and
@@ -308,12 +311,12 @@ internal object EngineApiServer {
                 if (endOffset != null) {
                     EngineHttp.Response(
                         status = 200,
-                        contentType = "application/vnd.docker.multiplexed-stream",
+                        contentType = contentType,
                         body = tail,
                         stream = { out -> followLog(log, id, fromStart = false, live = true, out, endAtMs = call.untilMs, followFrom = endOffset) },
                     )
                 } else {
-                    EngineHttp.Response(200, "application/vnd.docker.multiplexed-stream", tail)
+                    EngineHttp.Response(200, contentType, tail)
                 }
             }
             is DockerApi.Call.Wait -> withContainer(libpod, runtime, call.id) { _, info ->
