@@ -317,7 +317,12 @@ internal object PcPlayRefresh {
     fun bump() = changes.update { it + 1 }
 }
 
-internal data class PcRunnerRevision(val setupRunning: Boolean, val returns: Int, val menuChanges: Int)
+internal data class PcRunnerRevision(
+    val setupRunning: Boolean,
+    val returns: Int,
+    val menuChanges: Int,
+    val linuxRecords: Int,
+)
 
 /**
  * The focused game's resolved runner and the [PcPlayState] it gives,
@@ -348,7 +353,8 @@ internal fun rememberPcPlayState(entry: LibraryEntry, reload: Int = 0): Triple<P
             returns++
         }
     }
-    val revision = PcRunnerRevision(setupRunning, returns, menuChanges)
+    val linuxRecords by dev.droidtop.runtime.LinuxGames.recordsRevision.collectAsState()
+    val revision = PcRunnerRevision(setupRunning, returns, menuChanges, linuxRecords)
     val resolved by produceState<Triple<Boolean, ResolvedRunner?, String?>>(Triple(false, null, null), entry.id, reload, revision) {
         // Keep the last answer on screen while it is re-asked after a setup, so the button does not flash.
         if (!value.first) value = Triple(false, null, null)

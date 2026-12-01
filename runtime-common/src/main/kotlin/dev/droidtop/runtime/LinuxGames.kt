@@ -7,6 +7,9 @@ import dev.droidtop.shared.containers.Translator
 import dev.droidtop.shared.runners.TranslatedCommand
 import java.io.File
 import java.util.Properties
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 
 /**
@@ -24,6 +27,8 @@ import org.json.JSONObject
  * is bound into each of them at [ContainerLayout.APP_STORAGE_DIR].
  */
 object LinuxGames {
+    private val recordChanges = MutableStateFlow(0)
+    val recordsRevision: StateFlow<Int> = recordChanges.asStateFlow()
     /** The image a Linux games container is made from: glibc, the distro FEX's packages and rootfs are for. */
     val IMAGE = RootfsImage("docker.io/library/ubuntu:24.04")
 
@@ -283,5 +288,6 @@ object LinuxGames {
         change(props)
         val file = File(filesDir, RECORDS)
         AtomicWrite.stream(file) { props.store(it, "Linux games containers (docs/SPEC.md 3c)") }
+        recordChanges.value++
     }
 }
