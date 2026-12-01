@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.util.Log
 import android.view.Gravity
@@ -117,7 +118,6 @@ class RemoteStreamActivity : Activity() {
             return
         }
         request = asked
-        wanted = asked.window?.let { WantedWindow(it, System.currentTimeMillis()) }
 
         surface = SurfaceView(this).apply {
             visibility = View.GONE
@@ -158,7 +158,12 @@ class RemoteStreamActivity : Activity() {
                 sessions.start(listener(), opened = { s ->
                     // Switching a window's carrier while watching is not built here: it stays on the one it started on.
                     s.autoSwitch(false)
-                    main.post { if (!streamEnded && sessions.session === s) armWindowListTimeout() }
+                    main.post {
+                        if (!streamEnded && sessions.session === s) {
+                            wanted = asked.window?.let { WantedWindow(it, SystemClock.elapsedRealtime()) }
+                            armWindowListTimeout()
+                        }
+                    }
                 }) {
                     val s = c.connect(asked.address, pin)
                     if (streamEnded) {
@@ -231,7 +236,7 @@ class RemoteStreamActivity : Activity() {
             choose(list)
             return
         }
-        when (val step = want.next(list, System.currentTimeMillis())) {
+        when (val step = want.next(list, SystemClock.elapsedRealtime())) {
             is WantedWindow.Step.Found -> {
                 wanted = null
                 watch(step.window)
