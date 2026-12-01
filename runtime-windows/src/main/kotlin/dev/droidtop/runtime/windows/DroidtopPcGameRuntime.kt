@@ -32,6 +32,7 @@ import dev.droidtop.library.LinuxLauncherFacts
 import dev.droidtop.shared.runners.RenPyLinuxLaunch
 import dev.droidtop.shared.runners.TranslatedCommand
 import dev.droidtop.runtime.ContainerRuntime
+import dev.droidtop.runtime.ContainerInfo
 import dev.droidtop.runtime.EnvironmentMounts
 import dev.droidtop.runtime.SafeDelete
 import java.io.File
@@ -662,18 +663,18 @@ class DroidtopPcGameRuntime(
 
     override suspend fun launchLinux(executable: File, gameRoot: File, entryId: String?): PcLaunchResult {
         val host = hostArch() ?: return unsupportedLinuxHost()
-        val (runtime, container) = linuxGameContainer(entryId)
+        val (runtime, info) = linuxGameContainer(entryId)
             ?: return PcLaunchResult(false, linuxNotReadyReason())
-        return linuxExec(runtime, container, executable, gameRoot, entryId, host)
+        return linuxExec(runtime, info, executable, gameRoot, entryId, host)
     }
 
     override suspend fun runLinuxProgram(program: File, gameRoot: File, entryId: String): PcLaunchResult {
         val host = hostArch() ?: return unsupportedLinuxHost()
-        val (runtime, container) = linuxGameContainer(entryId)
-            ?: return PcLaunchResult(false, linuxNotReadyReason())
         val inside = withContext(Dispatchers.IO) { program.isFile && PrefixFolderView.isInside(gameRoot, program) }
         if (!inside) return PcLaunchResult(false, "${program.name} is not a file inside the game's folder")
-        return linuxExec(runtime, container, program, gameRoot, entryId, host)
+        val (runtime, info) = linuxGameContainer(entryId)
+            ?: return PcLaunchResult(false, linuxNotReadyReason())
+        return linuxExec(runtime, info, program, gameRoot, entryId, host)
     }
 
     /** Whether [entryId]'s game has a container of its own (its Linux tools setting), else the shared one. */
@@ -683,9 +684,9 @@ class DroidtopPcGameRuntime(
     /**
      * The Linux games container [entryId]'s game runs in (docs/SPEC.md 3c): its own or the shared one, as its settings
      * say, once "Set up Linux games" made it, with the runtime that runs it. Null before setup. Needs no Desktop
-     * session: the container is started here, through [containerRuntime].
+     * session. Looking it up does not start it.
      */
-    private suspend fun linuxGameContainer(entryId: String?): Pair<ContainerRuntime, dev.droidtop.runtime.Container>? {
+    private suspend fun linuxGameContainer(entryId: String?): Pair<ContainerRuntime, ContainerInfo>? {
         val runtime = containerRuntime()
         val key = LinuxGames.key(entryId, ownLinuxContainer(entryId))
         val id = withContext(Dispatchers.IO) { LinuxGames.recordedId(context.filesDir, key) } ?: return null
@@ -694,36 +695,45 @@ class DroidtopPcGameRuntime(
             withContext(Dispatchers.IO) { LinuxGames.forgetMissingContainer(context.filesDir, key, id) }
             return null
         }
-        // proot runs a command straight in a container's files; the rooted backend runs it in a started container.
+        return runtime to info
+    }
+
+    private suspend fun startLinuxContainer(runtime: ContainerRuntime, info: ContainerInfo) {
+        // PRoot runs against the container's files without a separate start.
         if (!info.running && info.container.backend != dev.droidtop.runtime.ContainerBackend.PROOT) runtime.start(info.container)
-        return runtime to info.container
     }
 
     private fun linuxNotReadyReason(): String = "set up Linux games first, from the game's page"
 
     /**
-     * [program] in [container], in the environment the game starts in: its own home when it has one, and on an arm64
+     * [program] in [info]'s container, in the environment the game starts in: its own home when it has one, and on an arm64
      * device its x86 binaries through FEX (docs/SPEC.md 3c). A Ren'Py game's own launcher runs as it is, told which of
      * its lib/ folders to use and to start that binary through FEX (mytop-runners' RenPyLinuxLaunch).
      */
     private suspend fun linuxExec(
         runtime: ContainerRuntime,
-        container: dev.droidtop.runtime.Container,
+        info: ContainerInfo,
         program: File,
         gameRoot: File,
         entryId: String?,
         host: ContainerArch,
     ): PcLaunchResult {
+        val container = info.container
         val launcher = withContext(Dispatchers.IO) { LinuxGames.recordedLauncher(context.filesDir, container.id) }
         val plan = withContext(Dispatchers.IO) {
             val chosen = LinuxGames.platform(context.filesDir, LinuxGames.key(entryId, ownLinuxContainer(entryId)), host).translator
             linuxCommand(program, gameRoot, launcher, chosen, host)
         }
             .getOrElse { return PcLaunchResult(false, it.message ?: it.toString()) }
-        val env = withContext(Dispatchers.IO) { linuxEnvironment(runtime, entryId) } + plan.second
-        val result = runCatching {
+        val result = try {
+            startLinuxContainer(runtime, info)
+            val env = withContext(Dispatchers.IO) { linuxEnvironment(runtime, entryId) } + plan.second
             NativeLinuxGameSession(container, runtime).launch(plan.first.first(), plan.first.drop(1), env)
-        }.getOrElse { return PcLaunchResult(false, it.message ?: it.toString()) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return PcLaunchResult(false, error.message ?: error.toString())
+        }
 
         return PcLaunchResult(
             succeeded = result.succeeded,
@@ -899,11 +909,13 @@ class DroidtopPcGameRuntime(
         if (!home.isDirectory) return@withContext "This game's own home is empty already"
         // Inside the game's container when there is one: a rooted container made those files, and the app may not
         // delete them. Otherwise from the app, which made them under proot.
-        val inside = runCatching { linuxGameContainer(entryId) }.getOrNull()
+        val inside = runCatching {
+            linuxGameContainer(entryId)?.also { (runtime, info) -> startLinuxContainer(runtime, info) }
+        }.getOrNull()
         val emptied = if (inside != null) {
             runCatching {
                 inside.first.exec(
-                    inside.second,
+                    inside.second.container,
                     listOf("sh", "-c", LinuxGameHome.RESET_SCRIPT),
                     mapOf("DT_HOME" to inside.first.hostStorageToContainerPath(home)),
                 ).succeeded
