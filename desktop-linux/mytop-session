@@ -131,8 +131,8 @@ case "${1:-}" in
             user_autostart=${XDG_CONFIG_HOME:-${HOME:-}/.config}/autostart
             if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v lxqt-panel) &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '--shell-panel PATH' &&
-                [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
-                [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
+                [ -f "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel_wayland.desktop" ] &&
+                [ -f "$panel_mask/autostart/lxqt-panel.desktop" ] && [ -r "$panel_mask/autostart/lxqt-panel.desktop" ]; then
                 if [ -e "$user_autostart/lxqt-panel_wayland.desktop" ] ||
                     [ -L "$user_autostart/lxqt-panel_wayland.desktop" ] ||
                     [ -e "$user_autostart/lxqt-panel.desktop" ] ||
@@ -151,7 +151,8 @@ case "${1:-}" in
                 /*) ;;
                 *) panel_assets=$PWD/$panel_assets ;;
             esac
-            if [ -r "$panel_assets/native-waybar.json" ] && [ -r "$panel_assets/style.css" ]; then
+            if [ -f "$panel_assets/native-waybar.json" ] && [ -r "$panel_assets/native-waybar.json" ] &&
+                [ -f "$panel_assets/style.css" ] && [ -r "$panel_assets/style.css" ]; then
                 set -- "$@" --panel "$panel" --panel-config "$panel_assets/native-waybar.json" \
                     --panel-style "$panel_assets/style.css"
             else
