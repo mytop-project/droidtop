@@ -28,6 +28,7 @@ import dev.windowcast.Event
 import dev.windowcast.Gamepads
 import dev.windowcast.Input
 import dev.windowcast.InputAdapter
+import dev.windowcast.Keys
 import dev.windowcast.Letterbox
 import dev.windowcast.SessionHolder
 import dev.windowcast.SessionListener
@@ -74,6 +75,7 @@ class RemoteStreamActivity : Activity() {
     private val sessions = SessionHolder<WindowcastSession>()
     private val watchSet = WatchSet()
     private val gamepads = Gamepads { send(it) }
+    private val heldRemoteKeys = mutableSetOf<Int>()
 
     private lateinit var stage: FrameLayout
     private lateinit var surface: SurfaceView
@@ -361,7 +363,13 @@ class RemoteStreamActivity : Activity() {
         if (streamEnded || renderer == null || event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (gamepads.onKey(event)) return true
         val (input, handled) = InputAdapter.key(event)
-        input?.let { send(it) }
+        if (input != null) {
+            Keys.evdev(event.keyCode)?.let { code ->
+                if (event.action == KeyEvent.ACTION_DOWN) heldRemoteKeys.add(code)
+                else heldRemoteKeys.remove(code)
+            }
+            send(input)
+        }
         return handled || super.dispatchKeyEvent(event)
     }
 
@@ -371,8 +379,14 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
-        if (!hasFocus) gamepads.releaseAll()
+        if (!hasFocus) releaseRemoteInputs()
         super.onWindowFocusChanged(hasFocus)
+    }
+
+    private fun releaseRemoteInputs() {
+        gamepads.releaseAll()
+        heldRemoteKeys.forEach { send(Input.key(it, false)) }
+        heldRemoteKeys.clear()
     }
 
     override fun onDestroy() {
@@ -390,7 +404,7 @@ class RemoteStreamActivity : Activity() {
         renderer = null
         audio = null
         // The host is told every pad is gone, then the input queue drains before the session closes.
-        gamepads.releaseAll()
+        releaseRemoteInputs()
         inputWorker.shutdown()
         // Close on the connection worker so client shutdown cannot race a native connect.
         worker.execute {
