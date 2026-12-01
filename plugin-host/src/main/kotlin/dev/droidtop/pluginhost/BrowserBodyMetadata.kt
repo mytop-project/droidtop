@@ -21,9 +21,9 @@ internal data class BrowserBodyMetadata(val sourceUrl: String, val fileName: Str
             require(AcquireFileName.clean(name) == name && name.none { it == '/' || it == '\\' || it.isISOControl() })
             val mime = if (json.isNull("mimeType")) null else {
                 val value = json.get("mimeType") as? String ?: return null
+                require(value.length <= 256 && value.none { it.isISOControl() })
                 value.takeIf { it.isNotBlank() }
             }
-            require(mime == null || (mime.length <= 256 && mime.none { it.isISOControl() }))
             val rawSize = json.opt("size")
             require(rawSize == null || (rawSize is Number && rawSize.toString().matches(Regex("-1|0|[1-9][0-9]*"))))
             val size = rawSize?.toString()?.toLong() ?: -1L
