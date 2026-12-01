@@ -55,10 +55,11 @@ to LXQt.
 Set `MYTOP_NATIVE_PANEL=0` to hand panel startup back to LXQt for the native
 preview. LXQt then follows its usual autostart settings.
 If you already have a user override for either entry, LXQt handles panel
-startup and the private controls are unavailable. If a managed panel crashes
-while the desktop is unlocked, the current compositor retries once. If the
-panel is still missing after that, or you closed it yourself, unlock the
-session and press **Super+Shift+P** to relaunch it.
+startup and the private controls are unavailable. The current compositor
+retries a managed panel crash once, waiting until you unlock if it crashed
+while the session was locked. If the panel is still missing after that, or
+you closed it yourself, press **Super+Shift+P** from the unlocked desktop to
+relaunch it.
 
 The native LXQt preview still needs live validation of taskbar, workspace and
 session behavior. The regular LXQt session with Labwc or Sway is the
