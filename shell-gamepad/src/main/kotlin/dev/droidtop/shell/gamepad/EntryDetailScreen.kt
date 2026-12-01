@@ -359,9 +359,9 @@ internal fun EntryDetailScreen(
 
     // What runs it, beside Play (docs/SPEC.md "How it runs, beside Play", mytop-project/tracker#965), as on a PC game's page:
     // Follow the system, then each installed emulator, the one Play uses marked. Shown only when there is a choice.
-    val emulatorChoices = emulators?.takeIf { isRomEntry && GameEmulatorChoice.offered(it) }
+    val emulatorChoices = emulators?.takeIf { isRomEntry }
         ?.let { GameEmulatorChoice.options(it, entry.altEmulator) }
-        ?.takeIf { it.size > 1 }
+        ?.takeIf { it.size > 1 || entry.altEmulator != null }
     val peerRevision by dev.droidtop.library.computers.ComputerLibrary.changes.collectAsState()
     val appStreams by key(entry.id, peerRevision) {
         produceState(emptyList<Pair<dev.droidtop.net.peer.Computer, String>>(), entry) {
@@ -379,10 +379,12 @@ internal fun EntryDetailScreen(
             { close ->
                 if (savingEmulator) listOf(ActionRow("Saving emulator choice…", onSelect = null))
                 else options.map { option ->
-                    ActionRow(option.label + if (option.current) " (current)" else "", option.detail) {
+                    val canClearSavedChoice = option.id == null && entry.altEmulator != null
+                    val currentChoice = option.current && !canClearSavedChoice
+                    ActionRow(option.label + if (currentChoice) " (current)" else "", option.detail) {
                         if (savingEmulator) return@ActionRow
                         close()
-                        if (!option.current) {
+                        if (!currentChoice) {
                             savingEmulator = true
                             scope.launch {
                                 try {
