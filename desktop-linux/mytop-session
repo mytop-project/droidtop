@@ -91,6 +91,8 @@ case "${1:-}" in
         elif [ "$desktop_mode" = --native ]; then
             printf '%s\n' 'The native Mytop session needs fuzzel.' >&2
             exit 1
+        else
+            printf '%s\n' 'Install LXQt Runner or Fuzzel to use Super+D. Applications can still open from the LXQt panel.' >&2
         fi
         if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
             if printf '%s\n' "$compositor_help" | grep -Fq -- '[--output-scale FACTOR]'; then
@@ -225,6 +227,8 @@ case "${1:-}" in
             if activation_environment=$(command -v dbus-update-activation-environment) &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '[--activation-environment PATH]'; then
                 set -- "$@" --activation-environment "$activation_environment"
+            elif [ "$desktop_mode" = --native-lxqt ]; then
+                printf '%s\n' 'Install dbus-update-activation-environment and a current mytop-compositor to publish the display for desktop services.' >&2
             fi
             if [ "$desktop_mode" = --native ] && notifications=$(command -v mako) &&
                 printf '%s\n' "$compositor_help" | grep -Fq -- '[--notifications PATH]'; then
