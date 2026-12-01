@@ -734,7 +734,8 @@ OUT from there". So Desktop's chrome is Gaming's own pieces handed outward, not 
   surface: the library's entries (the scan the Start menu observes, collected only while the search is open)
   and the container's desktop entries (`ContainerApplications`, already read for the menu) as the apps,
   matched by `StartMenuSections.appMatches` on the name or generic name. A Linux app starts in the session, a
-  game takes the one launch rule (a store game that is not installed offers the install), a download source's
+  game with a detail page opens it so the runner menu is reachable (mytop-project/tracker#965), and
+  other game entries use the normal launch rule. A download source's
   result opens its detail. Nothing in it loads the launcher's model. The owner's issue for the Start menu
   (mytop-project/tracker#348) asked for a field that filters every section in place; a second filter beside the
   one search would be a second mechanism for one job, so the menu's search is the one search, which already

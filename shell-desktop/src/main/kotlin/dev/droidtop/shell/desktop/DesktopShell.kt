@@ -62,6 +62,7 @@ import dev.droidtop.input.PointerTransform
 import dev.droidtop.library.Library
 import dev.droidtop.library.LaunchResult
 import dev.droidtop.library.LibraryKinds
+import dev.droidtop.library.hasGamePage
 import dev.droidtop.runtime.ContainerApp
 import dev.droidtop.runtime.DesktopLaunchRequests
 import dev.droidtop.runtime.DesktopScale
@@ -386,7 +387,15 @@ fun DesktopShell(
                 linuxApps = linuxApps,
                 initialText = searchText,
                 onLaunchLinuxApp = onLaunchLinuxApp,
-                onPlay = playEntry,
+                onOpen = { entry ->
+                    if (hasGamePage(entry)) {
+                        searchOpen = false
+                        startMenuOpen = false
+                        pageId = entry.id
+                    } else {
+                        playEntry(entry)
+                    }
+                },
                 onDismiss = { searchOpen = false },
             )
         }
@@ -458,7 +467,7 @@ private fun DesktopSearch(
     linuxApps: List<ContainerApp>,
     initialText: String,
     onLaunchLinuxApp: ((ContainerApp) -> Unit)?,
-    onPlay: (LibraryEntry) -> Unit,
+    onOpen: (LibraryEntry) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val games by library.backgroundScanState(START_MENU_KINDS).collectAsState()
@@ -485,8 +494,7 @@ private fun DesktopSearch(
                 LauncherSearchApp(key = "linux:" + app.id, title = app.name, icon = icons[app.id], open = { launch?.invoke(app) })
             }
         },
-        // Desktop has no game page; the Start menu's search plays the game.
-        onPlay,
+        onOpen,
         // The whole settings tree is searched, Desktop's own page with it.
         remember { dev.droidtop.library.settings.SettingsScreenRegistry.get(SETTINGS_SCREEN_ID) },
         onDismiss,
