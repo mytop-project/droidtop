@@ -296,19 +296,21 @@ internal object EngineApiServer {
             }
             is DockerApi.Call.Pull -> pull(app, libpod, call)
             is DockerApi.Call.Logs -> withContainer(libpod, runtime, call.id) { _, info ->
-                val tail = DockerApi.logFrames(EngineActions.logs(app, info, call.tail, call.sinceMs, call.untilMs))
                 val id = info.container.id
                 // follow (mytop-project/tracker#715): the tail, then what the program writes next, until it ends, as
                 // Docker's follow ends with its container. A program not running has nothing more to follow, and
                 // neither has an until already past.
                 val untilAhead = call.untilMs.let { it == null || it > System.currentTimeMillis() }
-                if (call.follow && untilAhead && ContainerPrograms.isRunning(id)) {
-                    val log = dev.droidtop.runtime.ContainerProgram.hostLogFile(app.filesDir, id)
+                val log = dev.droidtop.runtime.ContainerProgram.hostLogFile(app.filesDir, id)
+                val follow = call.follow && untilAhead && ContainerPrograms.isRunning(id)
+                val endOffset = if (follow) withContext(Dispatchers.IO) { log.length() } else null
+                val tail = DockerApi.logFrames(EngineActions.logs(app, info, call.tail, call.sinceMs, call.untilMs, endOffset))
+                if (endOffset != null) {
                     EngineHttp.Response(
                         status = 200,
                         contentType = "application/vnd.docker.multiplexed-stream",
                         body = tail,
-                        stream = { out -> followLog(log, id, fromStart = false, live = true, out, endAtMs = call.untilMs) },
+                        stream = { out -> followLog(log, id, fromStart = false, live = true, out, endAtMs = call.untilMs, followFrom = endOffset) },
                     )
                 } else {
                     EngineHttp.Response(200, "application/vnd.docker.multiplexed-stream", tail)
@@ -624,13 +626,14 @@ internal object EngineApiServer {
         live: Boolean,
         out: java.io.OutputStream,
         endAtMs: Long? = null,
+        followFrom: Long? = null,
     ) {
         val initialSize = withContext(Dispatchers.IO) { log.length() }
-        var offset = if (fromStart) 0L else initialSize
+        var offset = followFrom ?: if (fromStart) 0L else initialSize
         val startBy = System.currentTimeMillis() + ATTACH_START_WAIT_MS
         // A program that starts and ends between two looks is seen by its state changing to over since the attach.
         val before = ContainerPrograms.state(containerId)
-        var started = ContainerPrograms.isRunning(containerId)
+        var started = followFrom != null || ContainerPrograms.isRunning(containerId)
         while (true) {
             offset = withContext(Dispatchers.IO) {
                 val currentSize = log.length()

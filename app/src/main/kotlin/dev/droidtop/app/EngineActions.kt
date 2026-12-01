@@ -277,12 +277,20 @@ internal object EngineActions {
         return outcomes
     }
 
-    suspend fun logs(app: Context, info: ContainerInfo, tail: Int, sinceMs: Long? = null, untilMs: Long? = null): List<String> =
+    suspend fun logs(
+        app: Context,
+        info: ContainerInfo,
+        tail: Int,
+        sinceMs: Long? = null,
+        untilMs: Long? = null,
+        endOffset: Long? = null,
+    ): List<String> =
         withContext(Dispatchers.IO) {
             val log = ContainerProgram.hostLogFile(app.filesDir, info.container.id)
-            if (sinceMs == null && untilMs == null) return@withContext ContainerProgram.lastLines(log, tail)
+            if (sinceMs == null && untilMs == null) return@withContext ContainerProgram.lastLines(log, tail, endOffset)
             // By when the lines were written (mytop-project/tracker#715): the log's times say where those are.
-            val range = LogTimes.range(LogTimes.read(LogTimes.fileFor(log)), log.length(), sinceMs, untilMs)
+            val length = minOf(log.length(), endOffset ?: Long.MAX_VALUE)
+            val range = LogTimes.range(LogTimes.read(LogTimes.fileFor(log)), length, sinceMs, untilMs)
             LogTimes.lines(log, range).takeLast(tail)
         }
 }

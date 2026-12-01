@@ -150,12 +150,13 @@ object ContainerProgram {
     }
 
     /** The log's last [lines] lines, for the container page. */
-    fun lastLines(log: File, lines: Int = 40): List<String> {
+    fun lastLines(log: File, lines: Int = 40, endOffset: Long? = null): List<String> {
         if (!log.isFile) return emptyList()
         val bytes = RandomAccessFile(log, "r").use { file ->
-            val take = file.length().coerceAtMost(64L * 1024).toInt()
+            val end = minOf(file.length(), endOffset ?: Long.MAX_VALUE)
+            val take = end.coerceAtMost(64L * 1024).toInt()
             ByteArray(take).also {
-                file.seek(file.length() - take)
+                file.seek(end - take)
                 file.readFully(it)
             }
         }
