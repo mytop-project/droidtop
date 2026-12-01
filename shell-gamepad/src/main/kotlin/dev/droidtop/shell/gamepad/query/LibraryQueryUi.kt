@@ -1001,6 +1001,8 @@ internal fun LibrarySearchDialog(
         }
     }
     val entries = lines.filterIsInstance<SearchLine.Stop>()
+    val firstResult = entries.firstOrNull { it.key.startsWith("row:") || it.key.startsWith("setting:") }
+        ?: entries.firstOrNull()
 
     if (activeCatalog == null) ShellDialog(
         // Back from the places of one game returns to the results, as B does.
@@ -1041,7 +1043,7 @@ internal fun LibrarySearchDialog(
                                 keyboardUp -> {
                                     keyboard?.hide()
                                     typing = false
-                                    entries.firstOrNull()?.let { focusKey = it.key }
+                                    focusKey = firstResult?.key
                                 }
                                 else -> onDismiss()
                             }
@@ -1148,7 +1150,7 @@ internal fun LibrarySearchDialog(
                     onSearch = {
                         keyboard?.hide()
                         typing = false
-                        entries.firstOrNull()?.let { focusKey = it.key }
+                        focusKey = firstResult?.key
                     },
                 ),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MenuTokens.OnSurface),
