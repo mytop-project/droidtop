@@ -135,7 +135,16 @@ public class Main extends Activity {
         CharSequence message = getText(!enabled ? R.string.main_setup_status_disabled :
                 selected ? R.string.main_setup_status_ready : R.string.main_setup_status_enabled);
         if (!android.text.TextUtils.equals(status.getText(), message)) status.setText(message);
-        findViewById(R.id.main_setup_btn_set_ime).setEnabled(enabled);
+        View picker = findViewById(R.id.main_setup_btn_set_ime);
+        View configure = findViewById(R.id.main_setup_btn_configure_imes);
+        TextView practice = findViewById(R.id.main_setup_edit_test);
+        picker.setEnabled(enabled);
+        boolean ready = enabled && selected;
+        if (!ready && practice.hasFocus() && !practice.isInTouchMode()) {
+            (enabled ? picker : configure).requestFocus();
+        }
+        practice.setEnabled(ready);
+        if (!ready && practice.length() > 0) practice.setText("");
     }
 }
 

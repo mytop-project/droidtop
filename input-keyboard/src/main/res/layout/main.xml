@@ -18,6 +18,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
+            android:enabled="false"
+            android:saveEnabled="false"
+            android:importantForAutofill="no"
             android:hint="@string/main_setup_practice_hint"
             android:imeOptions="flagNoExtractUi|flagNoPersonalizedLearning"
             android:inputType="textMultiLine|textCapSentences" />
