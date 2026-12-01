@@ -1,5 +1,6 @@
 package dev.droidtop.runtime
 
+import dev.droidtop.net.AtomicWrite
 import dev.droidtop.shared.containers.ContainerArch
 import dev.droidtop.shared.containers.ContainerPlatform
 import dev.droidtop.shared.containers.Translator
@@ -119,12 +120,22 @@ object LinuxGames {
      * key, not by container id, so the choice can be made before the container exists (it is made on first run).
      */
     fun platform(filesDir: File, key: String, host: ContainerArch): ContainerPlatform =
-        records(filesDir).getProperty("platform.$key")?.let { ContainerPlatform.decode(it, host) } ?: ContainerPlatform.native(host)
+        platform(records(filesDir), key, host)
+
+    private fun platform(records: Properties, key: String, host: ContainerArch): ContainerPlatform =
+        records.getProperty("platform.$key")?.let { ContainerPlatform.decode(it, host) } ?: ContainerPlatform.native(host)
 
     /** Keeps [platform] for [key] through [ContainerPlatform.encode], with a translator that covers its architecture. */
-    fun recordPlatform(filesDir: File, key: String, platform: ContainerPlatform, host: ContainerArch) {
-        val translator = platform.translator.takeIf { it in translatorChoices(platform.arch, host) } ?: Translator.DEFAULT
-        update(filesDir) { it.setProperty("platform.$key", platform.copy(translator = translator).encode()) }
+    fun recordPlatform(filesDir: File, key: String, platform: ContainerPlatform, host: ContainerArch) =
+        updatePlatform(filesDir, key, host) { platform }
+
+    /** Updates one platform setting without overwriting a concurrent change to the other. */
+    fun updatePlatform(filesDir: File, key: String, host: ContainerArch, change: (ContainerPlatform) -> ContainerPlatform) {
+        update(filesDir) { records ->
+            val updated = change(platform(records, key, host))
+            val translator = updated.translator.takeIf { it in translatorChoices(updated.arch, host) } ?: Translator.DEFAULT
+            records.setProperty("platform.$key", updated.copy(translator = translator).encode())
+        }
     }
 
     /**
@@ -265,8 +276,6 @@ object LinuxGames {
         val props = records(filesDir)
         change(props)
         val file = File(filesDir, RECORDS)
-        val temp = File(filesDir, "$RECORDS.tmp")
-        temp.outputStream().use { props.store(it, "Linux games containers (docs/SPEC.md 3c)") }
-        check(temp.renameTo(file)) { "couldn't save ${file.name}" }
+        AtomicWrite.stream(file) { props.store(it, "Linux games containers (docs/SPEC.md 3c)") }
     }
 }

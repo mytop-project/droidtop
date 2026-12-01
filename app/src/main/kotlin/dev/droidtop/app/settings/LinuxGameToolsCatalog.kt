@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 object LinuxGameToolsCatalog {
 
     /** Saving a choice is file work, and the picker's callback is not suspending. */
-    private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     private val host: ContainerArch =
         ContainerArch.host(android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()) ?: ContainerArch.ARM64
@@ -52,7 +52,7 @@ object LinuxGameToolsCatalog {
         val platform = LinuxGames.platform(filesDir, key, host)
         val save = { context: android.content.Context, change: (ContainerPlatform) -> ContainerPlatform ->
             val dir = context.filesDir
-            saveScope.launch { LinuxGames.recordPlatform(dir, key, change(LinuxGames.platform(dir, key, host)), host) }
+            saveScope.launch { LinuxGames.updatePlatform(dir, key, host, change) }
             Unit
         }
         val translators = LinuxGames.translatorChoices(platform.arch, host)
