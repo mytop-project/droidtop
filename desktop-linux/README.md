@@ -18,8 +18,11 @@ For the custom compositor, LXQt lists layer shell and wlr foreign toplevel manag
 
 ## Mytop compositor preview
 
-With `mytop-compositor`, Swaylock, Foot, and Fuzzel installed, run
-`mytop-session --native` from a Linux TTY. For a nested preview in a
+With `mytop-compositor`, Swaylock, Foot, and Fuzzel installed, select
+**Mytop (Native Preview)** in the display manager, or run
+`mytop-session --native` from a Linux TTY. The display manager shows
+the entry when it can find `mytop-compositor` on its executable search path.
+For a nested preview in a
 Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 
 | Action | Control |
