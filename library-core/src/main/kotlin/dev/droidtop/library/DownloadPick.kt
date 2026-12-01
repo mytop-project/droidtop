@@ -58,7 +58,10 @@ object DownloadPick {
     ): List<UpdateSources.Download> {
         fun systemRank(d: UpdateSources.Download): Int =
             if (d.systems.isEmpty()) systems.size else systems.indexOfFirst { it in d.systems }.let { if (it < 0) systems.size + 1 else it }
-        fun buildRank(d: UpdateSources.Download): Int = if (d.section.contains("steam", ignoreCase = true) == steamCopy) 0 else 1
+        fun buildRank(download: UpdateSources.Download): Int {
+            val build = buildOf(download) ?: download.section
+            return if (build.contains("steam", ignoreCase = true) == steamCopy) 0 else 1
+        }
         return downloads.filter { isUsableBuild(it) && fitsSystems(it, systems) }
             .map { it to hostRank(it, order, served) }
             .sortedWith(compareBy({ buildRank(it.first) }, { systemRank(it.first) }, { it.second }))
