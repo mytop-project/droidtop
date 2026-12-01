@@ -149,12 +149,17 @@ class RemoteStreamActivity : Activity() {
         val asked = request ?: return
         say("Connecting to ${asked.address}…")
         worker.execute {
+            if (streamEnded) return@execute
             try {
                 sessions.start(listener(), opened = { s ->
                     // Switching a window's carrier while watching is not built here: it stays on the one it started on.
                     s.autoSwitch(false)
                 }) {
                     val s = c.connect(asked.address, pin)
+                    if (streamEnded) {
+                        s.close()
+                        throw IOException("The remote stream screen closed")
+                    }
                     if (s.hostId != asked.hostId) {
                         s.close()
                         throw IOException("it answered as another computer, not the one asked for")
@@ -170,6 +175,7 @@ class RemoteStreamActivity : Activity() {
 
     /** The first try has no PIN and works for a computer already paired; a failure then asks for the PIN. */
     private fun connectFailed(hadPin: Boolean, reason: String?) {
+        if (streamEnded || isFinishing || isDestroyed) return
         if (hadPin) {
             end("Could not connect: $reason")
             return
@@ -380,9 +386,8 @@ class RemoteStreamActivity : Activity() {
         // The host is told every pad is gone, then the input queue drains before the session closes.
         gamepads.releaseAll()
         inputWorker.shutdown()
-        worker.shutdown()
-        // Stopping the stream and closing the session wait on the host and on the reader, so not on the main thread.
-        Thread({
+        // Close on the connection worker so client shutdown cannot race a native connect.
+        worker.execute {
             runCatching { shown?.stop() }.onFailure { Log.w(TAG, "Could not stop the stream renderer", it) }
             runCatching { sound?.stop() }.onFailure { Log.w(TAG, "Could not stop stream audio", it) }
             runCatching { inputWorker.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
@@ -392,7 +397,8 @@ class RemoteStreamActivity : Activity() {
             } finally {
                 c?.close()
             }
-        }, "remote-stream-close").start()
+        }
+        worker.shutdown()
         super.onDestroy()
     }
 
