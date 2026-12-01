@@ -940,7 +940,7 @@ private fun PageActionBand(
         if (play.detail.isNotBlank()) {
             Text(
                 play.detail,
-                color = if (play.pressable) MenuTokens.Value else MenuTokens.OnSurfaceDisabled,
+                color = if (play.pressable) MenuTokens.Value else MenuTokens.OnSurfaceMuted,
                 style = TypeRole.supporting,
                 modifier = Modifier.padding(top = Space.Sm),
             )
