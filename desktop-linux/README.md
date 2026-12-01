@@ -26,6 +26,8 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | --- | --- |
 | Open a terminal | **Super+Enter** |
 | Search and launch a desktop application | **Super+D** |
+| Cycle through open windows | **Super+Tab** |
+| Ask the focused window to close | **Super+Shift+Q** |
 | Lock, or retry the locker if it has stopped | **Super+Escape** |
 | End the session while unlocked | **Super+Shift+E** |
 
