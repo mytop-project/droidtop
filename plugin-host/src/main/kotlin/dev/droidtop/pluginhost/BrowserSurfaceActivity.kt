@@ -468,6 +468,8 @@ class BrowserSurfaceActivity : Activity() {
     }
 
     override fun onDestroy() {
+        // Retire callback work before unbinding or closing its channels.
+        scope.cancel()
         session?.let { asked ->
             if (asked.activity === this) {
                 asked.activity = null
@@ -485,7 +487,6 @@ class BrowserSurfaceActivity : Activity() {
         embeddedSurface = null
         events.close()
         sizes.close()
-        scope.cancel()
         super.onDestroy()
     }
 
