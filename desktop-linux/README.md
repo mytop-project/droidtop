@@ -34,6 +34,7 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Action | Control |
 | --- | --- |
 | Open a terminal | **Super+Enter** |
+| Open the home folder in the default file manager (requires `xdg-open`) | **Super+E** |
 | Search and launch a desktop application | **Super+D** |
 | Cycle through open windows | **Super+Tab** |
 | Ask the focused window to close | **Super+Shift+Q** |
