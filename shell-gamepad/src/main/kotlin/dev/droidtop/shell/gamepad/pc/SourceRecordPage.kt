@@ -184,15 +184,18 @@ internal suspend fun getBest(
     hostOrder: List<String>,
     say: (String) -> Unit,
 ): String {
+    val systems = DownloadPick.systemsFor(newest)
+    if (!DownloadPick.offers(record.downloads, systems)) {
+        return "${source.label} lists no compatible build for automatic download. Choose a mirror below."
+    }
     primeDebrid()
     val candidates = DownloadPick.candidates(
         record.downloads,
-        systems = DownloadPick.systemsFor(newest),
+        systems = systems,
         steamCopy = DownloadPick.isSteamCopy(newest),
         order = hostOrder,
         served = ::servedHere,
     )
-    if (candidates.isEmpty()) return "${source.label} lists no build for this system, so pick a link below"
     return tryInTurn(library, source, record, candidates, gameName, newest, say)
 }
 
