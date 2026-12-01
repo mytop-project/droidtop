@@ -61,6 +61,10 @@ section with `Environment=MYTOP_PODMAN_CONTAINER_ID=ID`, using the full
 `systemctl --user restart mytop-container-agent.service` before opening the
 launcher.
 
+If Podman rejects an operation, refresh the container status before retrying.
+Run `journalctl --user -u mytop-container-agent.service` to see Podman's
+detailed error in the user service log. The container menu shows a short summary.
+
 Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file
 chooser when the LXQt backend is absent. Install

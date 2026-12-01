@@ -133,7 +133,7 @@ while :; do
                 fi
                 ;;
             2) message='The configured Podman backend is unavailable. Check that Podman is installed and the user service is configured.' ;;
-            3) message='Podman did not complete the operation. Check container status before retrying.' ;;
+            3) message='Podman did not complete the operation. Refresh container status before retrying. For details, run journalctl --user -u mytop-container-agent.service in a terminal.' ;;
             4) message='The service did not confirm the operation. Refresh container status before retrying.' ;;
             *) message='The container client exited unexpectedly. Check that the user service is running.' ;;
         esac
