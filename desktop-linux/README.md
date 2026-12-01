@@ -82,6 +82,7 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 | Minimize the focused window | **Super+M** |
 | Maximize the focused window or restore its previous size | **Super+Up** |
 | Toggle fullscreen for the focused window | **Super+F** |
+| Move the focused floating or maximized window to the next enabled display | **Super+Shift+Right** |
 | Restore the most recently minimized window on this workspace | **Super+Shift+M** |
 | Switch to workspace 1–5 | **Super+1–5** |
 | Move the focused window and follow it | **Super+Shift+1–5** |
