@@ -90,7 +90,10 @@ internal fun howItRunsRows(
         val detail = if (how.savedOverride == how.current) {
             "Let Droidtop choose how to run this game"
         } else {
-            "The saved runner is unavailable. Clear the saved choice"
+            val savedRunner = how.savedOverride.displayName(how.runners.engine)
+            how.runners.options.firstOrNull { it.strategy == how.savedOverride }?.reason?.let {
+                "$savedRunner is unavailable. $it"
+            } ?: "$savedRunner is unavailable. Clear the saved choice"
         }
         add(ActionRow("Use automatic runner", detail) {
             LaunchStrategyOverridePrefs.set(context, entry.id, null)
