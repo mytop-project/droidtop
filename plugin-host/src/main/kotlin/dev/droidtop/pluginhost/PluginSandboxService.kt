@@ -72,6 +72,9 @@ open class PluginSandboxService : PluginProcessService() {
         val beforeInstall = android.os.SystemClock.uptimeMillis()
         val report = PluginSyscallFilter.install(brokerFile.detachFd(), claims, gpu = gpu, network = PluginTiers.NET_SOCKETS in granted).also { filter = it }
         android.util.Log.i("droidtop.plugin", "$pluginId: system-call filter ${report.substringBefore(':')} in ${android.os.SystemClock.uptimeMillis() - beforeInstall} ms")
+        if (PluginSyscallFilter.fileLimitFailed(report)) {
+            return failLoad(pluginId, "Droidtop could not enforce the plugin storage limit ($report)")
+        }
         if (requiresIsolation && !PluginSyscallFilter.isOn(report) && pluginId !in runUnprotected) {
             return failLoad(pluginId, PluginDangers.PROTECTION_FAILED + report)
         }
@@ -267,6 +270,8 @@ internal object PluginSyscallFilter {
         )
 
     fun isOn(report: String): Boolean = report.startsWith("on:")
+
+    fun fileLimitFailed(report: String): Boolean = report.startsWith("error: file-size limit ")
 }
 
 /** Dex code from a descriptor, for a process that can open no file (docs/plugin-api.md 5.3). */

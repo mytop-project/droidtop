@@ -99,11 +99,11 @@ Java_dev_droidtop_pluginhost_PluginSyscallFilter_nativeInstall(JNIEnv *env, jcla
         rlim_t capped = (rlim_t) file_limit;
         if (capped == RLIM_INFINITY || (uint64_t) capped != (uint64_t) file_limit) {
             close(broker_fd);
-            return (*env)->NewStringUTF(env, "error: the plugin file-size limit is out of range");
+            return (*env)->NewStringUTF(env, "error: file-size limit is out of range");
         }
         struct rlimit limit = {capped, capped};
         if (setrlimit(RLIMIT_FSIZE, &limit) != 0 || signal(SIGXFSZ, SIG_IGN) == SIG_ERR) {
-            snprintf(report, sizeof(report), "error: could not apply the plugin file-size limit (%s)", strerror(errno));
+            snprintf(report, sizeof(report), "error: file-size limit could not be applied (%s)", strerror(errno));
             close(broker_fd);
             return (*env)->NewStringUTF(env, report);
         }
