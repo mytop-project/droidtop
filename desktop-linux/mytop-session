@@ -98,6 +98,9 @@ case "${1:-}" in
             export QT_ACCESSIBILITY=1
             export XDG_MENU_PREFIX=lxqt-
             set -- "$@" --desktop-session "$desktop_session"
+            if session_menu=$(command -v lxqt-leave); then
+                set -- "$@" --session-menu "$session_menu"
+            fi
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
             user_autostart=${XDG_CONFIG_HOME:-${HOME:-}/.config}/autostart
             if panel=$(command -v lxqt-panel) &&
