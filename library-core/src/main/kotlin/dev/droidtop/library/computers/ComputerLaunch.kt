@@ -141,9 +141,9 @@ object ComputerLaunch {
     /** The row's title for streaming from [computer]. */
     fun streamTitle(computer: Computer, sources: List<Pair<Computer, String>>): String {
         val sameName = sources.any { (other, _) ->
-            other.id != computer.id && other.name.trim().equals(computer.name.trim(), ignoreCase = true)
+            other.id != computer.id && other.nameForComparison == computer.nameForComparison
         }
-        val identity = if (sameName) " · ${computer.id.take(12).chunked(4).joinToString(" ")}" else ""
+        val identity = if (sameName) " · ${computer.shortIdentity}" else ""
         return "Stream from ${computer.name}$identity"
     }
 

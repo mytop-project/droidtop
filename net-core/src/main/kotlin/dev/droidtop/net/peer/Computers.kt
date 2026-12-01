@@ -43,6 +43,8 @@ data class Computer(
     val fingerprint: String? = null,
 ) {
     val handheld: Boolean get() = kind == Computers.KIND_HANDHELD
+    val nameForComparison: String get() = name.trim().lowercase()
+    val shortIdentity: String get() = id.take(12).chunked(4).joinToString(" ")
 }
 
 /**

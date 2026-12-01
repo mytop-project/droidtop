@@ -116,9 +116,9 @@ object ComputersCatalog {
                 ),
             )
             if (computers.isNotEmpty()) {
-                val nameCounts = computers.groupingBy { it.name.trim().lowercase() }.eachCount()
+                val nameCounts = computers.groupingBy { it.nameForComparison }.eachCount()
                 val rows = computers.map { computer ->
-                    computerRow(computer, (nameCounts[computer.name.trim().lowercase()] ?: 0) > 1)
+                    computerRow(computer, nameCounts.getValue(computer.nameForComparison) > 1)
                 }
                 add(CatalogGroup(id = "computers_paired", title = "Computers", items = rows))
             }
@@ -264,8 +264,7 @@ object ComputersCatalog {
         id = "computer_${computer.id.take(16)}",
         title = computer.name,
         subtitle = if (sharedName) {
-            val identity = computer.id.take(12).chunked(4).joinToString(" ")
-            listOfNotNull("Device $identity", computer.addresses.firstOrNull()).joinToString(" · ")
+            listOfNotNull("Device ${computer.shortIdentity}", computer.addresses.firstOrNull()).joinToString(" · ")
         } else {
             computer.lastLine ?: "Not synced yet"
         },
