@@ -905,6 +905,7 @@ object DownloadJobs {
         val known = jobId?.let { resolvedHere[it] } ?: kept?.takeIf { inner == FETCHED }
         val download = known ?: run {
             kept?.let { runCatching { cancelDownload(context, it, inner) } }
+            if (kept != null && hasBrowserBody(kept)) error(BrowserBodyOffers.RESTART_REQUIRED)
             val stage = DownloadStage { percent, line -> report(percent, line, null) }
             val summary = try {
                 withContext(stage) { resolver.resolve(context, args, stage) }
