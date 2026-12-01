@@ -95,17 +95,25 @@ object LauncherSearch {
      */
     fun findShortcuts(context: Context, query: String): List<ShortcutHit> {
         if (query.isBlank()) return emptyList()
-        val all = allShortcuts(context.applicationContext)
+        val app = context.applicationContext
+        val launcher = app.getSystemService(LauncherApps::class.java)
+        if (!runCatching { launcher.hasShortcutHostPermission() }.getOrDefault(false)) return emptyList()
+        val users = app.getSystemService(UserManager::class.java)
+        val userCache = UserCache.INSTANCE.get(app)
+        val visibleProfiles = users.userProfiles.filterTo(mutableSetOf()) { user ->
+            !userCache.getUserInfo(user).isPrivate || !users.isQuietModeEnabled(user)
+        }
+        val all = allShortcuts(app)
         val lower = query.lowercase()
         val matcher = StringMatcherUtility.StringMatcher.getInstance()
-        return all.filter { StringMatcherUtility.matches(lower, it.title, matcher) }.take(MAX_SHORTCUTS)
+        return all.asSequence().filter { it.info.userHandle in visibleProfiles && StringMatcherUtility.matches(lower, it.title, matcher) }
+            .take(MAX_SHORTCUTS).toList()
     }
 
     private fun allShortcuts(app: Context): List<ShortcutHit> {
         val now = android.os.SystemClock.elapsedRealtime()
         shortcutCache?.takeIf { now - it.first < SHORTCUT_CACHE_MS }?.let { return it.second }
         val apps = app.getSystemService(LauncherApps::class.java)
-        if (!runCatching { apps.hasShortcutHostPermission() }.getOrDefault(false)) return emptyList()
         val query = LauncherApps.ShortcutQuery().setQueryFlags(
             LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
                 LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
@@ -114,7 +122,7 @@ object LauncherSearch {
         val pm = app.packageManager
         val hits = app.getSystemService(UserManager::class.java).userProfiles.flatMap { user ->
             runCatching { apps.getShortcuts(query, user).orEmpty() }.getOrDefault(emptyList())
-        }.filter { it.isEnabled }.distinctBy { it.`package` to it.id }.map { info ->
+        }.filter { it.isEnabled }.distinctBy { Triple(it.userHandle, it.`package`, it.id) }.map { info ->
             val label = (info.shortLabel ?: info.longLabel)?.toString().orEmpty()
             val appTitle = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(info.`package`, 0)).toString() }.getOrDefault(info.`package`)
             val icon = runCatching { apps.getShortcutIconDrawable(info, density)?.let(::toBitmap) }.getOrNull()

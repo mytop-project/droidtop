@@ -86,7 +86,7 @@ class LauncherSearchActivity : ComponentActivity() {
                                 }
                             }.map { hit ->
                                 LauncherSearchApp(
-                                    key = "shortcut:${hit.info.`package`}/${hit.info.id}",
+                                    key = "shortcut:${hit.info.`package`}/${hit.info.id}/${hit.info.userHandle}",
                                     title = hit.title,
                                     icon = hit.icon,
                                     open = { LauncherSearch.launch(this@LauncherSearchActivity, hit) },
