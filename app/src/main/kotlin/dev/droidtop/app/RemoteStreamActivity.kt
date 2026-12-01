@@ -370,6 +370,11 @@ class RemoteStreamActivity : Activity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) gamepads.releaseAll()
+        super.onWindowFocusChanged(hasFocus)
+    }
+
     override fun onDestroy() {
         streamEnded = true
         OwnGameScreens.unregister(ownScreen)
