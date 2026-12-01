@@ -12,7 +12,11 @@ error() {
 }
 
 command -v kdialog >/dev/null 2>&1 || {
-    printf '%s\n' 'Install KDialog to open Mytop Containers.' >&2
+    message='Install KDialog to open Mytop Containers.'
+    printf '%s\n' "$message" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send 'Mytop Containers' "$message" || :
+    fi
     exit 1
 }
 agent=
