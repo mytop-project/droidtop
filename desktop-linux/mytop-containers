@@ -33,7 +33,10 @@ reply_reason() {
 
 while :; do
     if ! configured=$("$agent" managed-container); then
-        error 'Could not reach the container service. Check that the Mytop container agent is running and supports managed container discovery.'
+        if kdialog --title 'Mytop Containers' --yesno 'Could not reach the container service. Check that the Mytop container agent is running. Try again?'; then
+            continue
+        fi
+        break
     fi
     if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
         error 'The container service returned an invalid container ID.'
