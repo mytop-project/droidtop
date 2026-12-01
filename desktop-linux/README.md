@@ -14,7 +14,9 @@ Install the distribution's LXQt and LXQt Wayland session packages with a support
 
 Use LXQt's **Log Out** action to end this session. The upstream labwc and Sway configurations connect the compositor's exit to the LXQt session. [LXQt Wayland session configuration](https://github.com/lxqt/lxqt/wiki/ConfigWaylandSettings)
 
-For the custom compositor, LXQt lists layer shell and wlr foreign toplevel management as the panel and taskbar baseline. Workspace switching and logout are separate acceptance checks. Keep the LXQt shell path free of any dependency on Compose. [Upstream Wayland session](https://github.com/lxqt/lxqt-wayland-session) · [LXQt compositor support](https://github.com/lxqt/lxqt/wiki/Wayland-Session)
+Select **Mytop (Native LXQt Preview)** in the display manager or run `mytop-session --native-lxqt` from a Linux TTY to launch LXQt directly on the Mytop compositor. Install the LXQt desktop packages and the native compositor dependencies below. The compositor starts `lxqt-session` on its Wayland display and exits when LXQt logs out. LXQt supplies the panel and notifications in this session.
+
+The native LXQt preview still needs live validation. LXQt uses layer shell for panel placement. Its taskbar and workspace switcher expect protocols beyond the compositor's private Waybar integration. Use the regular LXQt session with Labwc or Sway for the upstream-supported path. [LXQt Wayland session documentation](https://lxqt-project.org/wiki/Wayland-Session)
 
 ## Mytop compositor preview
 

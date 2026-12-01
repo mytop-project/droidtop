@@ -28,7 +28,8 @@ case "${1:-}" in
         fi
         exec startlxqtwayland
         ;;
-    --native)
+    --native|--native-lxqt)
+        desktop_mode=$1
         for dependency in mytop-compositor swaylock foot fuzzel; do
             if ! command -v "$dependency" >/dev/null 2>&1; then
                 printf 'The native Mytop session needs %s.\n' "$dependency" >&2
@@ -44,7 +45,15 @@ case "${1:-}" in
         case "${HOME:-}" in
             /*) if opener=$(command -v xdg-open); then set -- "$@" --open-home "$opener"; fi ;;
         esac
-        if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
+        if [ "$desktop_mode" = --native-lxqt ]; then
+            if ! desktop_session=$(command -v lxqt-session); then
+                printf '%s\n' 'Install LXQt to use this desktop.' >&2
+                exit 1
+            fi
+            export XDG_CURRENT_DESKTOP=Mytop:LXQt
+            export XDG_SESSION_DESKTOP=mytop-native-lxqt
+            set -- "$@" --desktop-session "$desktop_session"
+        elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
             case "$panel_assets" in
                 /*) ;;
@@ -62,7 +71,7 @@ case "${1:-}" in
             if activation_environment=$(command -v dbus-update-activation-environment); then
                 set -- "$@" --activation-environment "$activation_environment"
             fi
-            if notifications=$(command -v mako); then
+            if [ "$desktop_mode" = --native ] && notifications=$(command -v mako); then
                 set -- "$@" --notifications "$notifications"
             fi
         fi
@@ -70,7 +79,7 @@ case "${1:-}" in
         ;;
     '') ;;
     *)
-        printf '%s\n' 'Usage: mytop-session [--lxqt | --native]' >&2
+        printf '%s\n' 'Usage: mytop-session [--lxqt | --native | --native-lxqt]' >&2
         exit 2
         ;;
 esac

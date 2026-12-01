@@ -9,7 +9,7 @@ install:
 	install -m 644 mytop-portals.conf "$(DESTDIR)$(DATADIR)/xdg-desktop-portal/mytop-portals.conf"
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
-	set -e; for session in mytop mytop-lxqt mytop-native; do \
+	set -e; for session in mytop mytop-lxqt mytop-native mytop-native-lxqt; do \
 		sed 's|@MYTOP_SESSION_EXEC@|$(BINDIR)/mytop-session|g' "$$session.desktop" > "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 		chmod 644 "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 	done
