@@ -2,6 +2,11 @@
 
 These Wayland sessions give the compositor and panel work in tracker #919 a native Linux desktop to develop against while `mytop-compositor` gains the protocols the panels need.
 
+Build and install `mytop-compositor` from the
+[standalone Mytop compositor repository](https://github.com/mytop-project/mytop-compositor)
+to use the native entries. The session launcher finds the installed executable
+on `PATH`.
+
 ## Install the session entries
 
 From this directory, use `make install` with permission to write the target paths. It defaults to `/usr` and supports `DESTDIR` for distro packaging.
