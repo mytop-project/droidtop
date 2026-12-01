@@ -89,7 +89,7 @@ object ComputerLaunch {
             "agent_too_old" -> Outcome(false, "droidtop-agent on $computer is too old to start games. Update it on the computer.")
             "cannot_stream" -> Outcome(
                 false,
-                "$computer can't stream games yet: droidtop-agent streams from Windows only, and an older one not at all. Update it on the computer.",
+                "$computer can't start and stream games to this handheld. If it's running Windows, update Droidtop Agent there.",
             )
             "not_allowed" -> Outcome(
                 false,
