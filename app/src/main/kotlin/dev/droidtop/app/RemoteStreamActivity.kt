@@ -351,13 +351,14 @@ class RemoteStreamActivity : Activity() {
     }
 
     private fun touch(view: View, event: MotionEvent): Boolean {
+        if (streamEnded || renderer == null) return false
         val window = watching ?: return false
         for (input in InputAdapter.touches(window.id, view, event)) send(input)
         return true
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (watching == null || event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (streamEnded || renderer == null || event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (gamepads.onKey(event)) return true
         val (input, handled) = InputAdapter.key(event)
         input?.let { send(it) }
@@ -365,7 +366,7 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (watching != null && gamepads.onMotion(event)) return true
+        if (!streamEnded && renderer != null && gamepads.onMotion(event)) return true
         return super.dispatchGenericMotionEvent(event)
     }
 
