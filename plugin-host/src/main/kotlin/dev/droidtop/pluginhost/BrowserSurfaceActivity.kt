@@ -496,9 +496,10 @@ class BrowserSurfaceActivity : Activity() {
         }
         private val sessions = ConcurrentHashMap<String, Session>()
         private val executor = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64), { task -> Thread(task, "browser-surface").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
-        // Closing a session must not wait behind its own stalled requests.
+        // Keep cleanup separate from ordinary requests and let another
+        // session close even if one provider stops responding to close.
         private val closeExecutor = ThreadPoolExecutor(
-            1, 1, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(64),
+            2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(64),
             { task -> Thread(task, "browser-surface-close").apply { isDaemon = true } },
             ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
