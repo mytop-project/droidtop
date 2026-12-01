@@ -39,7 +39,8 @@ case "${1:-}" in
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" \
-            --terminal "$(command -v foot)" --launcher "$(command -v fuzzel)"
+            --terminal "$(command -v foot)" --launcher "$(command -v fuzzel)" \
+            --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
         if [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
             case "$panel_assets" in

@@ -18,6 +18,8 @@ For the custom compositor, LXQt lists layer shell and wlr foreign toplevel manag
 
 ## Mytop compositor preview
 
+Set `MYTOP_NATIVE_IDLE_LOCK_SECONDS` to a positive timeout to lock automatically after inactivity. The default is `0` (automatic locking off). The timeout tracks keyboard and pointer activity, and begins again after unlocking.
+
 Install Mako to receive desktop notifications in a direct native session. A nested preview leaves notifications with the parent desktop.
 
 For portal dialogs such as file selection, install `xdg-desktop-portal`, its GTK backend, and `dbus-update-activation-environment`. A direct native session publishes its Wayland display to newly activated desktop services. The installed Mytop portal configuration selects the GTK backend. [XDG Desktop Portal system integration](https://flatpak.github.io/xdg-desktop-portal/docs/system-integration.html)
