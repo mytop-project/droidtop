@@ -103,6 +103,7 @@ public class Main extends Activity {
                     }
                 }
                 clearPractice.setEnabled(text.length() > 0);
+                updateSetupFocusOrder();
             }
 
             @Override
@@ -177,13 +178,32 @@ public class Main extends Activity {
         View picker = findViewById(R.id.main_setup_btn_set_ime);
         View configure = findViewById(R.id.main_setup_btn_configure_imes);
         TextView practice = findViewById(R.id.main_setup_edit_test);
-        picker.setEnabled(enabled);
         boolean ready = enabled && selected;
+        boolean pickerJustEnabled = enabled && !picker.isEnabled();
+        boolean practiceJustEnabled = ready && !practice.isEnabled();
+        if (!enabled && !picker.isInTouchMode() && picker.hasFocus()) configure.requestFocus();
+        picker.setEnabled(enabled);
+        if (pickerJustEnabled && !ready && !configure.isInTouchMode() && configure.hasFocus()) picker.requestFocus();
         if (!ready && practice.hasFocus() && !practice.isInTouchMode()) {
             (enabled ? picker : configure).requestFocus();
         }
         practice.setEnabled(ready);
+        if (practiceJustEnabled && !picker.isInTouchMode() && picker.hasFocus()) practice.requestFocus();
         if (!ready && practice.length() > 0) practice.setText("");
+        updateSetupFocusOrder();
+    }
+
+    private void updateSetupFocusOrder() {
+        View previous = findViewById(R.id.main_setup_btn_configure_imes);
+        int[] nextIds = { R.id.main_setup_btn_set_ime, R.id.main_setup_edit_test,
+                R.id.main_setup_clear_practice, R.id.main_setup_btn_input_lang };
+        for (int id : nextIds) {
+            View next = findViewById(id);
+            if (!next.isEnabled()) continue;
+            previous.setNextFocusDownId(id);
+            next.setNextFocusUpId(previous.getId());
+            previous = next;
+        }
     }
 }
 
