@@ -114,7 +114,7 @@ object GameEngineDetector {
         else -> false
     }
 
-    private val GODOT_EXECUTABLE_SUFFIXES = setOf("exe", "x86_64", "x86", "")
+    private val GODOT_EXECUTABLE_SUFFIXES = setOf("exe", "")
     private val GODOT_EMBEDDED_PCK_MAGIC = byteArrayOf('G'.code.toByte(), 'D'.code.toByte(), 'P'.code.toByte(), 'C'.code.toByte())
 
     /**
@@ -125,6 +125,11 @@ object GameEngineDetector {
      */
     private const val GODOT_MAX_TRAILER_READS = 4
 
+    private fun isGodotExecutableName(name: String): Boolean {
+        val suffix = name.substringAfterLast('.', "").lowercase()
+        return suffix in GODOT_EXECUTABLE_SUFFIXES || GameExecutableResolver.hasLinuxElfExtension(suffix)
+    }
+
     private fun isGodot(facts: FolderListing): Boolean {
         // A `.pck` counts only when it is Godot's pack: its first bytes are `GDPC`, as Enginehost checks
         // (GodotPack.kt), so a stray file with that extension is not a Godot game (mytop-project/tracker#873).
@@ -133,7 +138,7 @@ object GameEngineDetector {
             .take(GODOT_MAX_TRAILER_READS)
         if (packs.any { startsWithPackMagic(File(facts.folder, it)) }) return true
         return facts.entryNames().asSequence()
-            .filter { it.substringAfterLast('.', "").lowercase() in GODOT_EXECUTABLE_SUFFIXES && facts.isFile(it) }
+            .filter { isGodotExecutableName(it) && facts.isFile(it) }
             .take(GODOT_MAX_TRAILER_READS)
             .any { hasEmbeddedPckTrailer(File(facts.folder, it)) }
     }
@@ -148,7 +153,7 @@ object GameEngineDetector {
     internal fun looseGodotBuilds(folder: File): List<File> {
         val facts = FolderListing(folder)
         return facts.entryNames().asSequence()
-            .filter { it.substringAfterLast('.', "").lowercase() in GODOT_EXECUTABLE_SUFFIXES && facts.isFile(it) }
+            .filter { isGodotExecutableName(it) && facts.isFile(it) }
             .sorted()
             .take(GODOT_MAX_TRAILER_READS)
             .map { File(folder, it) }

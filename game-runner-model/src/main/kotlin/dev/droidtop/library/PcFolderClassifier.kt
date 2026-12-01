@@ -105,10 +105,10 @@ object PcFolderClassifier {
     private val NOT_ALNUM = Regex("[^a-z0-9]")
 
     /** The extensions a program in a game folder can have. */
-    private val LAUNCHABLE = setOf("exe", "sh", "x86_64", "x86")
+    private val LAUNCHABLE = setOf("exe", "sh")
 
     /** Whether [file] could be run at all; an extensionless program is the caller's to decide (it needs the execute bit). */
-    fun isLaunchable(file: ListedFile): Boolean = file.extension in LAUNCHABLE
+    fun isLaunchable(file: ListedFile): Boolean = file.extension in LAUNCHABLE || GameExecutableResolver.hasLinuxElfExtension(file.extension)
 
     /** The role of the program at [path] (below its game folder, `/`-separated). */
     fun roleOf(path: String): ExeRole {

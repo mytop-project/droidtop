@@ -107,10 +107,8 @@ object GameLaunchStrategyResolver {
      * FAT or exFAT card every file reads as executable.
      */
     private fun hasLinuxBuild(folder: File): Boolean {
-        if (folder.isFile) return folder.extension.lowercase() in LINUX_LAUNCHER_EXTENSIONS
+        if (folder.isFile) return GameExecutableResolver.hasLinuxElfExtension(folder.extension)
         val launcher = GameExecutableResolver.linuxExecutable(folder) ?: return false
-        return launcher.extension.lowercase() in LINUX_LAUNCHER_EXTENSIONS + "sh"
+        return launcher.extension.equals("sh", ignoreCase = true) || GameExecutableResolver.hasLinuxElfExtension(launcher.extension)
     }
-
-    private val LINUX_LAUNCHER_EXTENSIONS = setOf("x86_64", "x86")
 }

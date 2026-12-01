@@ -113,7 +113,9 @@ object GameExecutableResolver {
     }
 
     /** Conventional extensions for a native Linux ELF launcher. */
-    private val LINUX_ELF_EXTENSIONS = setOf("x86_64", "x86")
+    private val LINUX_ELF_EXTENSIONS = setOf("x86_64", "x86", "aarch64", "arm64")
+
+    fun hasLinuxElfExtension(extension: String): Boolean = extension.lowercase() in LINUX_ELF_EXTENSIONS
 
     private fun candidates(gameRoot: File, matches: (File) -> Boolean): List<File> =
         (gameRoot.listFiles() ?: emptyArray())

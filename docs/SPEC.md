@@ -16559,6 +16559,8 @@ each choice is made:
   ranks only runners that are available. Wine availability checks nested Windows
   executables with the same bounded search as its launcher. If several programs
   qualify, the game can still offer Wine and let the user choose the executable.
+  Native Linux detection and executable selection use the same ELF filename
+  extensions, including .aarch64 and .arm64 (mytop-project/tracker#962).
   The per-game override is
   `LaunchStrategyOverridePrefs`, set and cleared from that row's picker.
 - **A console game's emulator is decided in four levels, one function.**
