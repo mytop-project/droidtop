@@ -49,7 +49,10 @@ while :; do
         error 'The container service returned an invalid container ID.'
     fi
     if [ -z "$id" ]; then
-        error 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service.'
+        if kdialog --title 'Mytop Containers' --yesno 'No container is configured. Set MYTOP_PODMAN_CONTAINER_ID in the container agent user service and restart the service. Check again?'; then
+            continue
+        fi
+        break
     fi
     short_id=$(printf '%.12s' "$id")
     if reply=$("$agent" inspect "$id"); then
