@@ -318,6 +318,9 @@ class SourceUpdateCheck(
                     for (key in batch) {
                         val last = due[key]
                         val answer = answers[key.externalId]
+                        if (answer == null && only != null) {
+                            errors += "The source did not return an update result for this game."
+                        }
                         val next = when (answer) {
                             UpdateSources.Answer.Gone -> SourceAnswer(null, now(), gone = true, url = last?.url)
                             is UpdateSources.Answer.Version -> SourceAnswer(answer.version?.trim()?.takeIf { it.isNotEmpty() }, now(), url = answer.url ?: last?.url)
