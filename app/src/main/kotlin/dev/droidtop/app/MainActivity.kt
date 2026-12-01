@@ -39,6 +39,7 @@ import dev.droidtop.display.SecondScreenOrchestrator
 import dev.droidtop.shell.desktop.DesktopSessionMessage
 import dev.droidtop.shell.desktop.DesktopPadRoutes
 import dev.droidtop.shell.desktop.DesktopShell
+import dev.droidtop.shell.gamepad.hosted.QuickMenuStandalone
 import dev.droidtop.shell.gamepad.GamepadShell
 import dev.droidtop.shell.gamepad.ShellRestore
 import dev.droidtop.shell.gamepad.input.LocalOverlayKeys
@@ -413,6 +414,9 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                     val connected = sessionState as? DesktopSessionState.Connected
                     DesktopShell(
                         library = library,
+                        quickMenu = { openStartMenu, dismiss ->
+                            QuickMenuStandalone(onOpenStartMenu = openStartMenu, onDismiss = dismiss)
+                        },
                         hostBridge = connected?.hostBridge,
                         primaryOutput = connected?.primaryOutput,
                         windows = connected?.windows,

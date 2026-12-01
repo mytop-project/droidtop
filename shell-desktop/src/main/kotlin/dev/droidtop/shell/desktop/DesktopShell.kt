@@ -106,7 +106,6 @@ import dev.droidtop.library.StartMenuSections
 import dev.droidtop.shell.gamepad.hosted.HostedListSheet
 import dev.droidtop.shell.gamepad.hosted.HostedRow
 import dev.droidtop.shell.gamepad.hosted.PadLegend
-import dev.droidtop.shell.gamepad.hosted.QuickMenuStandalone
 import dev.droidtop.shell.gamepad.input.GamepadAction
 import dev.droidtop.shell.gamepad.pc.rememberPcLaunch
 
@@ -146,6 +145,7 @@ fun DesktopShell(
     library: Library,
     hostBridge: HostBridge?,
     primaryOutput: DisplayOutput?,
+    quickMenu: @Composable (onOpenStartMenu: () -> Unit, onDismiss: () -> Unit) -> Unit,
     /**
      * The session's window actions: raise, minimize and restore for whichever
      * compositor it started (mytop-project/tracker#145, #391). Null with no session.
@@ -391,12 +391,12 @@ fun DesktopShell(
             )
         }
         if (quickMenuOpen) {
-            QuickMenuStandalone(
-                onOpenStartMenu = {
+            quickMenu(
+                {
                     quickMenuOpen = false
                     startMenuOpen = true
                 },
-                onDismiss = { quickMenuOpen = false },
+                { quickMenuOpen = false },
             )
         }
         if (windowsOpen) {
