@@ -120,20 +120,27 @@ internal fun ActionSheetBody(
     LaunchedEffect(focus, lastChoice) {
         focusIndex = focusIndex.coerceIn(0, lastChoice)
     }
-    // The text row being typed in: while it is, the pad belongs to its field.
-    var typing by remember(rows) { mutableStateOf<ActionTextRow?>(null) }
+    // Rows may be rebuilt while the user is typing. Keep editing the same slot
+    // and field, but stop if that slot is replaced by a different choice.
+    var typing by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    val editingIndex = typing?.let { (index, title) ->
+        index.takeIf { (choices.getOrNull(it) as? ActionTextRow)?.title == title }
+    }
+    LaunchedEffect(typing, editingIndex) {
+        if (editingIndex == null) typing = null
+    }
     MenuPanel(
         modifier = modifier,
         focusLabel = focusLabel,
         title = title,
         hints = ACTION_SHEET_HINTS,
         onPad = { press ->
-            if (typing != null) return@MenuPanel false
+            if (editingIndex != null) return@MenuPanel false
             when (press.action) {
                 GamepadAction.UP, GamepadAction.DOWN -> focusIndex = menuMove(focusIndex.coerceIn(0, lastChoice), choices.size, press)
                 GamepadAction.A -> when (val chosen = choices.getOrNull(focusIndex.coerceIn(0, lastChoice))) {
                     is ActionRow -> chosen.onSelect?.invoke()
-                    is ActionTextRow -> typing = chosen
+                    is ActionTextRow -> typing = focusIndex.coerceIn(0, lastChoice) to chosen.title
                     else -> Unit
                 }
                 // The release of the same press cannot step out a second time; it belongs to this press (SPEC 6e).
@@ -152,7 +159,7 @@ internal fun ActionSheetBody(
                 is ActionNote -> Text(item.text, color = MenuTokens.Value, style = MaterialTheme.typography.bodySmall)
                 is ActionTextRow -> {
                     val index = rowIndex++
-                    if (typing === item) {
+                    if (editingIndex == index) {
                         InPlaceTextField(
                             initial = item.value,
                             hint = item.hint,
@@ -173,7 +180,7 @@ internal fun ActionSheetBody(
                             selected = index == selectedIndex,
                             onClick = {
                                 focusIndex = index
-                                typing = item
+                                typing = index to item.title
                             },
                         )
                     }
