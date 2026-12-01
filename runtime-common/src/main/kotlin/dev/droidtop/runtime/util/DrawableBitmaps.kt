@@ -1,4 +1,4 @@
-package dev.droidtop.library
+package dev.droidtop.runtime.util
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

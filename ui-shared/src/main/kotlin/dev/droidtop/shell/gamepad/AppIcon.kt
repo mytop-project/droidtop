@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.droidtop.library.DrawableBitmaps
+import dev.droidtop.runtime.util.DrawableBitmaps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * An installed app's launcher icon, loaded off the main thread and kept for the process (a handful of
  * running apps, so the cache stays small). Draws nothing until the icon is ready, which keeps a row's
- * height steady. Used by the task manager's lists on the Quick Menu and the companion.
+ * height steady. Used by the Quick Menu, companion, and desktop taskbar.
  */
 @Composable
 fun AppIcon(packageName: String, modifier: Modifier = Modifier, size: Dp = 32.dp) {
