@@ -226,7 +226,11 @@ internal object BrowserBodyOffers {
                                     report(if (entry.metadata.size > 0) (done * 100 / entry.metadata.size).toInt().coerceAtMost(99) else -1, "Receiving from the browser…", null)
                                 },
                             )
-                            fd.checkError()
+                            try {
+                                fd.checkError()
+                            } catch (failure: IOException) {
+                                throw IOException("The browser could not finish sending this download. Open the page and start it again.", failure)
+                            }
                             try {
                                 output.fd.sync()
                             } catch (failure: IOException) {
