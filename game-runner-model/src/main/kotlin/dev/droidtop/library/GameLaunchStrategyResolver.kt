@@ -73,7 +73,7 @@ object GameLaunchStrategyResolver {
         preferredOrder: List<GameLaunchStrategy>? = null,
     ): RunnerFacts = RunnerFacts(
         engine = engine,
-        hasWindowsExecutable = hasWindowsExecutable(folder),
+        hasWindowsExecutable = GameExecutableResolver.hasWindowsCandidate(folder),
         hasLinuxBuild = hasLinuxBuild(folder),
         enginehostSupported = enginehostSupported,
         enginehostInstalled = engineHostInstalled,
@@ -91,11 +91,6 @@ object GameLaunchStrategyResolver {
         x86TranslationRegistered = x86TranslationRegistered,
         preferredOrder = preferredOrder.orEmpty(),
     )
-
-    // A single-file game (such as a loose Godot build) is its own program.
-    private fun hasWindowsExecutable(folder: File): Boolean =
-        if (folder.isFile) folder.extension.lowercase() == "exe"
-        else folder.listFiles()?.any { it.isFile && it.extension.lowercase() == "exe" } == true
 
     /**
      * Real, checkable evidence that this folder contains a native Linux

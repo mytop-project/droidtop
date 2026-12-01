@@ -63,6 +63,15 @@ object GameExecutableResolver {
         return program && !PcFolderClassifier.roleOf(file.name).collapsed
     }
 
+    /** Whether a folder can offer Wine, including folders that need a manual executable choice. */
+    fun hasWindowsCandidate(gameRoot: File): Boolean =
+        if (gameRoot.isFile) {
+            gameRoot.extension.equals("exe", ignoreCase = true)
+        } else {
+            candidates(gameRoot) { it.extension.equals("exe", ignoreCase = true) }.isNotEmpty() ||
+                PcFolderClassifier.read(gameRoot).any { it.extension == "exe" && !PcFolderClassifier.roleOf(it.path).collapsed }
+        }
+
     fun windowsExecutable(gameRoot: File): File? {
         val top = candidates(gameRoot) { it.extension.equals("exe", ignoreCase = true) }
         if (top.isNotEmpty()) return pickOne(top, gameRoot)

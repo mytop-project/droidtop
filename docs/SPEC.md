@@ -16556,7 +16556,10 @@ each choice is made:
 
 - **A PC or engine game** states its resolved runner and why it won on its
   own detail ("Runs with", 7i). The engines database's `strategies` list
-  ranks only runners that are available; the per-game override is
+  ranks only runners that are available. Wine availability checks nested Windows
+  executables with the same bounded search as its launcher. If several programs
+  qualify, the game can still offer Wine and let the user choose the executable.
+  The per-game override is
   `LaunchStrategyOverridePrefs`, set and cleared from that row's picker.
 - **A console game's emulator is decided in four levels, one function.**
   `EmulatorResolution` answers, most specific first: the game's own choice,
