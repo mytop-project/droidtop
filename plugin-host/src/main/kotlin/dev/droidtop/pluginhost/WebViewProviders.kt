@@ -97,7 +97,7 @@ object WebViewProviders {
     ): Boolean {
         val record = runCatching { provider(context) }.onFailure { Log.w(TAG, "web.view provider could not be read", it) }.getOrNull() ?: return false
         if (Build.VERSION.SDK_INT < 30) return request.mode != WebSessionRequest.Mode.BROWSE && openLegacy(context, record, request, sites, onClosed, fallback)
-        val packageName = record.manifest.app?.packageName ?: return false
+        if (record.manifest.app?.packageName == null) return false
         val token = register(record.manifest.id, request, sites, onClosed)
         if (request.mode == WebSessionRequest.Mode.OPEN) requireBodyBeforeTake(token)
         val app = context.applicationContext
@@ -105,7 +105,7 @@ object WebViewProviders {
             if (request.mode == WebSessionRequest.Mode.BROWSE || !openLegacy(app, record, request, sites, onClosed, fallback)) fallback()
         }
         if (!BrowserSurfaceActivity.open(context, record, token, request.label, request.mode == WebSessionRequest.Mode.BROWSE, surfaceFallback)) {
-            pending.remove(token)
+            withdrawUntaken(token)
             return request.mode != WebSessionRequest.Mode.BROWSE && openLegacy(context, record, request, sites, onClosed, fallback)
         }
         Log.i(TAG, "${request.mode.name.lowercase()} for ${request.label} shown in ${record.manifest.label}")
@@ -140,7 +140,10 @@ object WebViewProviders {
                     } else cancel(token)
                 },
             )
-        } else if (!start()) { pending.remove(token); return false }
+        } else if (!start()) {
+            withdrawUntaken(token)
+            return false
+        }
         schedule(token, TAKE_MS) { if (withdrawUntaken(token)) fallback() }
         schedule(token, TIMEOUT_MS) { cancel(token) }
         return true
