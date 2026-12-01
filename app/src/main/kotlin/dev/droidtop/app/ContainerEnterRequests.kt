@@ -210,7 +210,7 @@ internal object ContainerEnterRequests {
                 }
             }
             is EngineRequest.Start, is EngineRequest.Stop -> {
-                val names = if (command is EngineRequest.Start) command.containers else (command as EngineRequest.Stop).containers
+                val names = (command as EngineRequest.Lifecycle).containers
                 val out = StringBuilder()
                 val err = StringBuilder()
                 for (name in names) {
