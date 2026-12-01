@@ -14,7 +14,7 @@ Install the distribution's LXQt and LXQt Wayland session packages with a support
 
 Use LXQt's **Log Out** action to end this session. The upstream labwc and Sway configurations connect the compositor's exit to the LXQt session. [LXQt Wayland session configuration](https://github.com/lxqt/lxqt/wiki/ConfigWaylandSettings)
 
-Select **Mytop (Native LXQt Preview)** in the display manager or run `mytop-session --native-lxqt` from a Linux TTY to launch LXQt directly on the Mytop compositor. Install the LXQt desktop packages and the native compositor dependencies below. The compositor starts `lxqt-session` on its Wayland display and exits when LXQt logs out. LXQt supplies the panel and notifications in this session.
+Select **Mytop (Native LXQt Preview)** in the display manager or run `mytop-session --native-lxqt` from a Linux TTY to launch LXQt directly on the Mytop compositor. Install the LXQt desktop packages, including its Qt platform theme and the Qt Wayland plugin, and the native compositor dependencies below. The compositor starts `lxqt-session` on its Wayland display and exits when LXQt logs out. LXQt supplies the panel, application menu and notifications in this session.
 
 Start the LXQt preview as a direct login. LXQt updates the user's D-Bus activation environment, which a nested preview would share with the parent desktop. For a nested compositor preview, use `--native`.
 

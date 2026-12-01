@@ -66,6 +66,9 @@ case "${1:-}" in
             export XDG_CURRENT_DESKTOP=Mytop:LXQt
             export XDG_SESSION_DESKTOP=mytop-native-lxqt
             export QT_QPA_PLATFORM=wayland
+            export QT_QPA_PLATFORMTHEME=lxqt
+            export QT_ACCESSIBILITY=1
+            export XDG_MENU_PREFIX=lxqt-
             set -- "$@" --desktop-session "$desktop_session"
         elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
