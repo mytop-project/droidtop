@@ -64,6 +64,9 @@ case "${1:-}" in
         if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
             set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
         fi
+        if [ -n "${MYTOP_NATIVE_TOUCH_OUTPUT:-}" ]; then
+            set -- "$@" --touch-output "$MYTOP_NATIVE_TOUCH_OUTPUT"
+        fi
         case "${HOME:-}" in
             /*) if opener=$(command -v xdg-open); then set -- "$@" --open-home "$opener"; fi ;;
         esac

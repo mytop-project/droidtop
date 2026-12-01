@@ -80,6 +80,8 @@ Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 With a touchscreen, tap an application or panel control to interact with it.
 The compositor keeps each contact with the surface where it began and
 cancels active contacts on screen lock or workspace changes.
+For a direct session with an unassigned touchscreen, set
+`MYTOP_NATIVE_TOUCH_OUTPUT` to the display name, such as `eDP-1`.
 
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
