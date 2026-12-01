@@ -136,9 +136,12 @@ case "${1:-}" in
             export QT_ACCESSIBILITY=1
             export XDG_MENU_PREFIX=lxqt-
             set -- "$@" --desktop-session "$desktop_session"
-            if session_menu=$(command -v lxqt-leave) &&
-                printf '%s\n' "$compositor_help" | grep -Fq -- '[--session-menu PATH]'; then
+            if ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--session-menu PATH]'; then
+                printf '%s\n' 'This Mytop compositor may end the session immediately on Super+Shift+E. Use LXQt Log Out or update the compositor.' >&2
+            elif session_menu=$(command -v lxqt-leave); then
                 set -- "$@" --session-menu "$session_menu"
+            else
+                printf '%s\n' 'Install lxqt-leave to open the LXQt session menu with Super+Shift+E.' >&2
             fi
             panel_mask="@MYTOP_SESSION_DATADIR@/lxqt-managed-panel"
             user_autostart=

@@ -42,7 +42,8 @@ menu. **Super+D** opens LXQt Runner, with Fuzzel as the fallback.
 an existing home directory and a compositor with `--open-home` support.
 **Super+Shift+E** opens the LXQt session menu when `lxqt-leave` is installed and
 the compositor supports `--session-menu`, including if the panel has exited.
-With an older compositor, the shortcut keeps its existing exit behavior.
+If the menu is unavailable, use LXQt's **Log Out** action. Older compositor
+versions may end the session immediately when you press the shortcut.
 
 **Mytop Containers** in the application menu checks the configured rootless
 Podman container's status and lets you start or stop it. Install KDialog, jq,
