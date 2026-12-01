@@ -1,6 +1,5 @@
 package dev.droidtop.shell.gamepad.query
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -24,18 +23,7 @@ import dev.droidtop.shell.gamepad.pc.kindBadgeOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * One installed app in the launcher's search results. The launcher owns the
- * app list (its model, its icons, its private space rules), so it hands
- * this screen only what a row needs: a name, the icon it already holds, and
- * what opening it does.
- */
-class LauncherSearchApp(
-    val key: String,
-    val title: String,
-    val icon: Bitmap?,
-    val open: () -> Unit,
-    /** The row's second line; null reads "App". An app shortcut names its app ("Shortcut · Maps"). */
+/** The row's second line; null reads "App". An app shortcut names its app ("Shortcut · Maps"). */
     val detail: String? = null,
 )
 

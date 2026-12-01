@@ -99,7 +99,6 @@ import dev.droidtop.shell.gamepad.MenuTokens
 import dev.droidtop.shell.gamepad.StatusCluster
 import dev.droidtop.shell.gamepad.hosted.HostedArt
 import dev.droidtop.shell.gamepad.query.LauncherSearchApp
-import dev.droidtop.shell.gamepad.query.LauncherSearchScreen
 import dev.droidtop.library.StartMenuSections
 import dev.droidtop.shell.gamepad.hosted.HostedListSheet
 import dev.droidtop.shell.gamepad.hosted.HostedRow
@@ -145,6 +144,7 @@ fun DesktopShell(
     quickMenu: @Composable (onOpenStartMenu: () -> Unit, onDismiss: () -> Unit) -> Unit,
     gamePage: @Composable (Library, String, (LibraryEntry) -> Unit, () -> Unit, () -> Unit) -> Unit,
     rememberPcActions: @Composable ((LibraryEntry) -> Unit, () -> Unit) -> DesktopPcActions,
+    search: DesktopSearchContent,
     /**
      * The session's window actions: raise, minimize and restore for whichever
      * compositor it started (mytop-project/tracker#145, #391). Null with no session.
@@ -381,6 +381,7 @@ fun DesktopShell(
         }
         if (searchOpen) {
             DesktopSearch(
+                search = search,
                 library = library,
                 linuxApps = linuxApps,
                 initialText = searchText,
@@ -452,6 +453,7 @@ private fun BoxScope.LaunchFailureNotice(message: String, onDismiss: () -> Unit)
  */
 @Composable
 private fun DesktopSearch(
+    search: DesktopSearchContent,
     library: Library,
     linuxApps: List<ContainerApp>,
     initialText: String,
@@ -475,19 +477,19 @@ private fun DesktopSearch(
             (loader.execute(request) as? coil3.request.SuccessResult)?.image?.toBitmap()?.let { app.id to it }
         }.toMap()
     }
-    LauncherSearchScreen(
-        initialText = initialText,
-        games = games,
-        findApps = { text ->
+    search(
+        initialText,
+        games,
+        { text ->
             apps.filter { StartMenuSections.appMatches(it.name, it.genericName, text) }.map { app ->
                 LauncherSearchApp(key = "linux:" + app.id, title = app.name, icon = icons[app.id], open = { launch?.invoke(app) })
             }
         },
         // Desktop has no game page; the Start menu's search plays the game.
-        onOpen = onPlay,
+        onPlay,
         // The whole settings tree is searched, Desktop's own page with it.
-        settingsRoot = remember { dev.droidtop.library.settings.SettingsScreenRegistry.get(SETTINGS_SCREEN_ID) },
-        onDismiss = onDismiss,
+        remember { dev.droidtop.library.settings.SettingsScreenRegistry.get(SETTINGS_SCREEN_ID) },
+        onDismiss,
     )
 }
 

@@ -44,6 +44,7 @@ import dev.droidtop.shell.gamepad.GamePageStandalone
 import dev.droidtop.shell.gamepad.hosted.QuickMenuStandalone
 import dev.droidtop.shell.gamepad.pc.PcLaunchOfferSheet
 import dev.droidtop.shell.gamepad.pc.rememberPcLaunch
+import dev.droidtop.shell.gamepad.query.LauncherSearchScreen
 import dev.droidtop.shell.gamepad.GamepadShell
 import dev.droidtop.shell.gamepad.ShellRestore
 import dev.droidtop.shell.gamepad.input.LocalOverlayKeys
@@ -427,6 +428,9 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                         rememberPcActions = { launch, downloads ->
                             val actions = rememberPcLaunch(launch, downloads)
                             DesktopPcActions(actions.launch) { PcLaunchOfferSheet(actions) }
+                        },
+                        search = { text, games, findApps, open, settings, dismiss ->
+                            LauncherSearchScreen(text, games, findApps, open, dismiss, settingsRoot = settings)
                         },
                         hostBridge = connected?.hostBridge,
                         primaryOutput = connected?.primaryOutput,
