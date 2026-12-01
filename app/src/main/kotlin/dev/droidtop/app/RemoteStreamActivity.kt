@@ -366,7 +366,7 @@ class RemoteStreamActivity : Activity() {
         if (input != null) {
             Keys.evdev(event.keyCode)?.let { code ->
                 if (event.action == KeyEvent.ACTION_DOWN) heldRemoteKeys.add(code)
-                else heldRemoteKeys.remove(code)
+                else if (!heldRemoteKeys.remove(code)) return handled
             }
             send(input)
         }
