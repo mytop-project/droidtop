@@ -300,11 +300,18 @@ object LibpodApi {
         } ?: RestartPolicy.No
         val autoRemove = bool("remove")
         if (autoRemove && restart != RestartPolicy.No) return refuse(409, "the --rm option conflicts with --restart")
+        val environment = map("env").map { (name, value) ->
+            val assignment = "$name=$value"
+            if (EngineOptionRules.environmentAssignment(assignment)?.first != name) {
+                return refuse(400, "env keys must be valid environment variable names")
+            }
+            assignment
+        }
         return EngineRequest.Run(
             image = image,
             name = string(o, "name"),
             args = strings("command").takeIf { o["command"] is JsonArray && it.isNotEmpty() },
-            env = map("env").map { (k, v) -> "$k=$v" },
+            env = environment,
             volumes = volumes,
             restart = restart,
             pod = string(o, "pod"),
