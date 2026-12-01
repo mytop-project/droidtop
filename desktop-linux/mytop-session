@@ -43,17 +43,23 @@ case "${1:-}" in
                 exit 1
             fi
         fi
-        for dependency in mytop-compositor swaylock foot fuzzel; do
+        for dependency in mytop-compositor swaylock fuzzel; do
             if ! command -v "$dependency" >/dev/null 2>&1; then
                 printf 'The native Mytop session needs %s.\n' "$dependency" >&2
                 exit 1
             fi
         done
+        if [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
+            :
+        elif ! terminal=$(command -v foot); then
+            printf '%s\n' 'Install Foot or, for the LXQt preview, QTerminal.' >&2
+            exit 1
+        fi
         export XDG_CURRENT_DESKTOP=Mytop
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" \
-            --terminal "$(command -v foot)" --launcher "$(command -v fuzzel)" \
+            --terminal "$terminal" --launcher "$(command -v fuzzel)" \
             --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
         if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
             set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
