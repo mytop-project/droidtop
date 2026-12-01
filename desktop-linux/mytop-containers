@@ -33,7 +33,7 @@ while action=$(kdialog --title 'Mytop Containers' --menu 'Manage the configured 
     if reply=$(mytop-container-agent "$action" "$id"); then
         case "$action" in
             inspect)
-                status=$(printf '%s\n' "$reply" | jq -r '.state // "Unknown"')
+                status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
                 message="Container status: $status"
                 ;;
             start) message='Container start completed.' ;;
@@ -41,6 +41,12 @@ while action=$(kdialog --title 'Mytop Containers' --menu 'Manage the configured 
         esac
         kdialog --title 'Mytop Containers' --msgbox "$message" || :
     else
-        kdialog --title 'Mytop Containers' --error 'The container operation did not complete. Check the status before retrying.' || :
+        case $? in
+            1) message='The container service could not accept the request. Reopen Mytop Containers to reload its configuration.' ;;
+            2) message='The configured Podman backend is unavailable. Check that Podman is installed and the user service is configured.' ;;
+            3) message='Podman did not complete the operation. Check container status before retrying.' ;;
+            *) message='The container client exited unexpectedly. Check that the user service is running.' ;;
+        esac
+        kdialog --title 'Mytop Containers' --error "$message" || :
     fi
 done
