@@ -409,7 +409,17 @@ internal fun EntryDetailScreen(
             }
         } ?: if (appStreams.isNotEmpty()) {
             { close ->
-                dev.droidtop.shell.gamepad.pc.streamLaunchRows(context, entry, appStreams, launch = { run ->
+                val local = ActionRow(
+                    "On this device",
+                    play.detail,
+                    onSelect = if (play.pressable) {
+                        {
+                            close()
+                            onLaunch()
+                        }
+                    } else null,
+                )
+                listOf(local) + dev.droidtop.shell.gamepad.pc.streamLaunchRows(context, entry, appStreams, launch = { run ->
                     if (!streamingApp) {
                         streamingApp = true
                         scope.launch {
