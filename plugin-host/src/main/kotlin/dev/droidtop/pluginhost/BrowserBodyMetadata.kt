@@ -10,11 +10,14 @@ internal data class BrowserBodyMetadata(val sourceUrl: String, val fileName: Str
             require(text.length <= 8192)
             val json = JSONObject(text)
             require(json.keys().asSequence().toSet().all { it in setOf("sourceUrl", "fileName", "mimeType", "size") })
-            val url = json.getString("sourceUrl")
+            val url = json.get("sourceUrl") as? String ?: return null
             require(WebSurfaceEvents.safeUrl(url))
-            val name = json.getString("fileName")
+            val name = json.get("fileName") as? String ?: return null
             require(AcquireFileName.clean(name) == name && name.none { it == '/' || it == '\\' || it.isISOControl() })
-            val mime = if (json.isNull("mimeType")) null else json.getString("mimeType").takeIf { it.isNotBlank() }
+            val mime = if (json.isNull("mimeType")) null else {
+                val value = json.get("mimeType") as? String ?: return null
+                value.takeIf { it.isNotBlank() }
+            }
             require(mime == null || (mime.length <= 256 && mime.none { it.isISOControl() }))
             val rawSize = json.opt("size")
             require(rawSize == null || (rawSize is Number && rawSize.toString().matches(Regex("-1|0|[1-9][0-9]*"))))
