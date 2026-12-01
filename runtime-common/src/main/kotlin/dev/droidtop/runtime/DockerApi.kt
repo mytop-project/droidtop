@@ -535,7 +535,7 @@ object DockerApi {
         val user = string("User")?.let { ContainerUser.parse(it)?.toString() ?: return null to error(400, "User takes a user or uid, with a group or gid after a colon: $it") }
         val env = linkedMapOf<String, String>()
         (o["Env"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.forEach { kv ->
-            val (name, value) = EngineOptionRules.environmentAssignment(kv) ?: return null to error(400, "not NAME=VALUE: $kv")
+            val (name, value) = EngineOptionRules.environmentAssignment(kv) ?: return null to error(400, "expected an environment assignment in NAME=VALUE form")
             env[name] = value
         }
         val workdir = string("WorkingDir")
