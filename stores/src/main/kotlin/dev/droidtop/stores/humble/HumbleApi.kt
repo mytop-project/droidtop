@@ -2,7 +2,9 @@ package dev.droidtop.stores.humble
 
 import dev.droidtop.stores.util.StoreHttp
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -18,6 +20,9 @@ internal object HumbleApi {
     const val SESSION_COOKIE = "_simpleauth_sess"
     private const val LIBRARY = "$SITE/home/library"
     private const val FLIGHT_CHUNK = "self.__next_f.push([1,"
+    private val chunkPath = Regex("""/_next/static/chunks/[\w./%-]+\.js""")
+    private val signedUrlAction = Regex("""createServerReference\)\("([0-9a-f]{40,64})"[^)]{0,200}"getSignedUrlsForEntitlements"""")
+    private val http by lazy { StoreHttp.http.newBuilder().followRedirects(false).build() }
     private val modernSessionCookie = Regex("ory_session_[A-Za-z0-9_-]+")
 
     /** Keep only Humble's session cookie from the signed-in library page. */
@@ -39,6 +44,7 @@ internal object HumbleApi {
     data class Product(val id: String, val title: String, val iconUrl: String?, val gameKey: String, val downloads: List<Download>)
 
     class SignedOut : IllegalStateException("Sign in to Humble again")
+    private class PageUnavailable(code: Int) : IllegalStateException("Humble's library endpoint is unavailable (HTTP $code).")
 
     /** The account's order keys from `/api/v1/user/order`. Pure. */
     fun parseOrderKeys(json: String): List<String> {
@@ -109,12 +115,9 @@ internal object HumbleApi {
             .header("Accept", accept)
             .apply { if (accept == "text/x-component") header("RSC", "1") }
             .build()
-        val client = StoreHttp.http.newBuilder().followRedirects(false).build()
-        return client.newCall(request).execute().use { response ->
+        return http.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) throw SignedOut()
-            check(response.code != 404 && response.code != 410) {
-                "Humble's library endpoint is unavailable (HTTP ${response.code})."
-            }
+            if (response.code == 404 || response.code == 410) throw PageUnavailable(response.code)
             check(response.isSuccessful) { "Humble did not answer (HTTP ${response.code})" }
             val body = response.body?.string().orEmpty()
             check(body.isNotBlank()) { "Humble returned no library data. Your saved library was kept." }
@@ -153,23 +156,76 @@ internal object HumbleApi {
             if (product.optString("type") != "download_drm_free") return@mapNotNull null
             val id = product.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
             if (installId != null && installId != id) return@mapNotNull null
-            var signed = signedUrls(product.optJSONObject("signedUrls"))
-            if (installId != null && signed == null) {
-                val content = get(session, libraryPath("content", id), "text/html")
-                signed = signedUrls(flightField(inlineFlight(content), "signedUrls") as? JSONObject)
-            }
-            val files = objects(product.optJSONArray("downloads")).flatMap { platform ->
-                val key = platform.optString("key")
-                objects(platform.optJSONArray("downloadStruct")).mapNotNull fileEntry@{ file ->
-                    val path = file.optJSONObject("url")?.optString("web")?.takeIf(String::isNotBlank)
-                        ?: return@fileEntry null
-                    val url = signed?.optJSONObject(key)?.optString(path)?.takeIf(String::isNotBlank) ?: path
-                    Download(key, file.optString("name"), url, file.optLong("fileSize", 0), file.optString("md5"))
+            val inline = signedUrls(product.optJSONObject("signedUrls"))
+            var files = modernFiles(product, inline)
+            if (installId != null && choose(files)?.url?.startsWith("https://") == false) {
+                val linked = try {
+                    val content = get(session, libraryPath("content", id), "text/html")
+                    signedUrls(flightField(inlineFlight(content), "signedUrls") as? JSONObject)
+                } catch (_: PageUnavailable) {
+                    null
                 }
-            }.toList()
+                if (linked != null) files = modernFiles(product, linked)
+                if (choose(files)?.url?.startsWith("https://") == false) {
+                    actionLinks(session, orderId, id, page)?.let { files = modernFiles(product, it) }
+                }
+            }
             if (choose(files) == null) return@mapNotNull null
             Product(id, product.optString("title", id), null, orderId, files)
         }.toList()
+    }
+
+    private fun modernFiles(product: JSONObject, signed: JSONObject?): List<Download> =
+        objects(product.optJSONArray("downloads")).flatMap { platform ->
+            val key = platform.optString("key")
+            objects(platform.optJSONArray("downloadStruct")).mapNotNull { file ->
+                val path = file.optJSONObject("url")?.optString("web")?.takeIf(String::isNotBlank)
+                    ?: return@mapNotNull null
+                val url = signed?.optJSONObject(key)?.optString(path)?.takeIf(String::isNotBlank) ?: path
+                Download(key, file.optString("name"), url, file.optLong("fileSize", 0), file.optString("md5"))
+            }
+        }.toList()
+
+    /** Resolve the same signed URLs as Humble's download button, using the current bundle page's assets. */
+    private fun actionLinks(session: String, orderId: String, productId: String, page: String): JSONObject? {
+        val actionId = chunkPath.findAll(page).map { it.value }.distinct().take(32).firstNotNullOfOrNull { path ->
+            val url = "$SITE$path".toHttpUrl()
+            if (!url.encodedPath.startsWith("/_next/static/chunks/")) return@firstNotNullOfOrNull null
+            val request = Request.Builder().url(url).build()
+            http.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    signedUrlAction.find(response.peekBody(2L * 1024 * 1024).string())?.groupValues?.get(1)
+                } else null
+            }
+        } ?: return null
+        val bundleUrl = libraryPath(orderId)
+        val request = Request.Builder().url(bundleUrl)
+            .header("Cookie", session)
+            .header("Next-Action", actionId)
+            .header("Next-Router-State-Tree", bundleRouterState(orderId))
+            .header("Origin", SITE)
+            .header("Referer", bundleUrl)
+            .header("Accept", "text/x-component")
+            .post(JSONArray().put(JSONArray().put(productId)).toString().toRequestBody("text/plain;charset=UTF-8".toMediaType()))
+            .build()
+        return http.newCall(request).execute().use { response ->
+            if (response.code == 401 || response.code == 403) throw SignedOut()
+            if (!response.isSuccessful) return@use null
+            signedUrls(flightField(response.body?.string().orEmpty(), "signedUrls") as? JSONObject)
+        }
+    }
+
+    private fun bundleRouterState(orderId: String): String {
+        fun branch(segment: Any, children: JSONArray, flags: Int) =
+            JSONArray().put(segment).put(JSONObject().put("children", children))
+                .put(JSONObject.NULL).put(JSONObject.NULL).put(flags)
+        val page = JSONArray().put("__PAGE__").put(JSONObject())
+            .put(JSONObject.NULL).put(JSONObject.NULL).put(0)
+        val segment = branch(JSONArray().put("id").put(orderId).put("d").put(JSONObject.NULL), page, 0)
+        val inner = JSONArray().put(segment).put(JSONObject.NULL).put(JSONObject.NULL).put(4)
+        val account = branch("(account)", branch("home", branch("library", inner, 8), 8), 8)
+        val root = JSONArray().put(JSONArray().put("").put(JSONObject().put("children", branch("(default)", account, 24))))
+        return java.net.URLEncoder.encode(root.toString(), Charsets.UTF_8.name())
     }
 
     private fun objects(array: JSONArray?): Sequence<JSONObject> =
