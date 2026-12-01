@@ -32,12 +32,16 @@ reply_reason() {
 }
 
 while :; do
-    if ! configured=$("$agent" managed-container); then
-        if kdialog --title 'Mytop Containers' --yesno 'Could not reach the container service. Check that the Mytop container agent is running. Try again?'; then
+    configured=$("$agent" managed-container) || {
+        case $? in
+            4) message='The container service did not confirm which container is configured. Try again?' ;;
+            *) message='Could not reach the container service. Check that the Mytop container agent is running. Try again?' ;;
+        esac
+        if kdialog --title 'Mytop Containers' --yesno "$message"; then
             continue
         fi
         break
-    fi
+    }
     if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
         error 'The container service returned an invalid container ID.'
     fi
