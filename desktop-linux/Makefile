@@ -6,6 +6,8 @@ APPDIR ?= $(DATADIR)/applications
 
 .PHONY: install
 install:
+	@case "$(BINDIR)" in /*) ;; *) echo 'BINDIR must be absolute for desktop launchers.' >&2; exit 1;; esac
+	@case "$(DATADIR)" in /*) ;; *) echo 'DATADIR must be absolute for session assets.' >&2; exit 1;; esac
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(DATADIR)/xdg-desktop-portal"
 	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf "$(DESTDIR)$(DATADIR)/xdg-desktop-portal/"
 	install -d "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart"
