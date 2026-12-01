@@ -64,6 +64,7 @@ class HostedRow(
  */
 class HostedCursor {
     var index: Int = 0
+    internal var rowKey: String? = null
 }
 
 /**
@@ -151,10 +152,28 @@ fun HostedListSheet(
 ) {
     val window = currentShellWindow()
     val currentRows by rememberUpdatedState(rows)
-    var selected by remember { mutableIntStateOf(cursor.index) }
-    LaunchedEffect(selected) { cursor.index = selected }
+    var lastIndex by remember(cursor) { mutableIntStateOf(cursor.index) }
+    var rowKey by remember(cursor) { mutableStateOf(cursor.rowKey ?: rows.getOrNull(cursor.index)?.key) }
+    val selected = rows.indexOfFirst { it.key == rowKey }.takeIf { it >= 0 }
+        ?: lastIndex.coerceIn(0, maxOf(0, rows.lastIndex))
+    val selectedKey = rows.getOrNull(selected)?.key
+    val currentSelected by rememberUpdatedState(selected)
+    fun select(index: Int) {
+        val key = currentRows.getOrNull(index)?.key ?: return
+        lastIndex = index
+        rowKey = key
+        cursor.index = index
+        cursor.rowKey = key
+    }
+    LaunchedEffect(cursor, selected, selectedKey) {
+        if (selectedKey != null) {
+            cursor.index = selected
+            cursor.rowKey = selectedKey
+            lastIndex = selected
+            rowKey = selectedKey
+        }
+    }
     var repeating by remember { mutableStateOf(false) }
-    LaunchedEffect(rows.size) { selected = selected.coerceIn(0, maxOf(0, rows.size - 1)) }
     val flat = remember(rows) { flatten(rows) }
     val listState = rememberLazyListState()
     LaunchedEffect(selected, flat) {
@@ -165,8 +184,8 @@ fun HostedListSheet(
     val hints = remember(selectLabel, toggleLabel, detailLabel, extraBindings) {
         listOf(
             HintBinding(GamepadAction.A, selectLabel) { currentRows.isNotEmpty() },
-            HintBinding(GamepadAction.X, toggleLabel) { currentRows.getOrNull(selected)?.onToggle != null },
-            HintBinding(GamepadAction.Y, detailLabel) { currentRows.getOrNull(selected)?.onDetail != null },
+            HintBinding(GamepadAction.X, toggleLabel) { currentRows.getOrNull(currentSelected)?.onToggle != null },
+            HintBinding(GamepadAction.Y, detailLabel) { currentRows.getOrNull(currentSelected)?.onDetail != null },
         ) + extraBindings + HintBinding(GamepadAction.B, "Close")
     }
     CompositionLocalProvider(LocalShellWindow provides window) {
@@ -196,11 +215,11 @@ fun HostedListSheet(
                 onPad = { press ->
                     repeating = press.repeat
                     when (press.action) {
-                        GamepadAction.UP, GamepadAction.DOWN -> selected = menuMove(selected, rows.size, press)
+                        GamepadAction.UP, GamepadAction.DOWN -> select(menuMove(selected, rows.size, press))
                         // Section jumps only where there are sections; otherwise the caller may use Left and Right.
                         GamepadAction.LEFT, GamepadAction.RIGHT ->
                             if (currentRows.mapTo(HashSet()) { it.section }.size > 1) {
-                                selected = sectionJump(currentRows.map { it.section }, selected, forward = press.action == GamepadAction.RIGHT)
+                                select(sectionJump(currentRows.map { it.section }, selected, forward = press.action == GamepadAction.RIGHT))
                             } else {
                                 onExtraPad(press)
                             }
@@ -238,7 +257,7 @@ fun HostedListSheet(
                                     value = item.row.value,
                                     selected = item.index == selected,
                                     onClick = {
-                                        selected = item.index
+                                        select(item.index)
                                         item.row.onSelect()
                                     },
                                     onLongClick = item.row.onDetail ?: item.row.onToggle,
