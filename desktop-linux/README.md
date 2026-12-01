@@ -13,6 +13,13 @@ From this directory, use `make install` with permission to write the target path
 
 With a custom prefix such as `/opt/mytop`, set `SESSIONDIR` to a directory your display manager searches. For example, run `make install PREFIX=/opt/mytop SESSIONDIR=/usr/share/wayland-sessions`. Use absolute `BINDIR` and `DATADIR` paths. Keep whitespace out of `BINDIR` for display managers such as SDDM. The session entries use the installed launcher path and omit the staging root. [SDDM Wayland settings](https://github.com/sddm/sddm/blob/develop/data/man/sddm.conf.rst.in)
 
+The application menu and portal service each have their own search paths.
+With a custom prefix, set `APPDIR=/usr/share/applications` for the Mytop Containers
+menu entry and `PORTALDIR=/usr/share/xdg-desktop-portal` for the Mytop portal settings,
+or add the custom data directory to the corresponding services' search paths.
+The display manager must also be able to find `mytop-compositor` on its own `PATH`
+to list the native sessions.
+
 ## LXQt foundation
 
 For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a
@@ -59,9 +66,6 @@ request a portal dialog. The native LXQt preview falls back to the GTK file
 chooser when the LXQt backend is absent. Install
 `dbus-update-activation-environment` so the compositor can publish the direct
 login's Wayland display and desktop name to D-Bus and systemd user services.
-For a custom prefix outside the portal service's data search path, set
-`PORTALDIR` at install time to a directory it searches, such as
-`/usr/share/xdg-desktop-portal`.
 
 With a current `mytop-compositor` installed, the native LXQt preview starts
 the LXQt panel on a private Wayland connection for window and workspace
