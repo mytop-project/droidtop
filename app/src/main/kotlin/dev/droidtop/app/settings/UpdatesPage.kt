@@ -603,9 +603,10 @@ object UpdatesPage {
             NestedScreenItem(
                 id = "updates_plugin_held_${held.installed.manifest.id}",
                 title = held.installed.manifest.label,
-                subtitle = "${held.version} held back: ${held.reason}. Check its key in Keys you trust",
+                subtitle = "${held.installed.manifest.version} → ${held.version} · Held back: ${held.reason}",
                 iconFile = PluginStore.iconFile(context, held.installed),
                 registryId = AppSettingsCatalogs.SCREEN_PLUGIN_KEYS,
+                valueLabel = { "Review keys" },
             )
         }
         val listings = PluginCatalog.listings(context)
@@ -616,10 +617,11 @@ object UpdatesPage {
             NestedScreenItem(
                 id = "updates_plugin_newkey_${record.manifest.id}",
                 title = record.manifest.label,
-                subtitle = "${held.release.version} is out in ${held.source.name}, signed with a new key for \"${held.origin}\" " +
-                    "(${held.namedFingerprint}; you trust ${held.trustedFingerprint}). Review the key on that catalog's page",
+                subtitle = "${record.manifest.version} → ${held.release.version} · ${held.source.name} uses a new key for \"${held.origin}\" " +
+                    "(${held.namedFingerprint}; you trust ${held.trustedFingerprint})",
                 iconFile = PluginStore.iconFile(context, record),
                 inline = PluginCatalogScreen.catalogScreen(held.source.id, held.source.name),
+                valueLabel = { "Review catalog" },
             )
         }
         val catalogs = PluginCatalog.refreshProblems(context).map { (source, problem) ->
