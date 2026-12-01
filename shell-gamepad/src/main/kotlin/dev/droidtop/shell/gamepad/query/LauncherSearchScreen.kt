@@ -65,6 +65,7 @@ fun LauncherSearchScreen(
     // The providers the person left on (Settings > Search bar, mytop-project/tracker#704).
     calculator: Boolean = true,
     androidPages: Boolean = true,
+    appResultsKey: Any? = null,
 ) {
     CompositionLocalProvider(LocalShellWindow provides currentShellWindow()) {
         val context = LocalContext.current
@@ -102,7 +103,7 @@ fun LauncherSearchScreen(
             onDismiss = onDismiss,
             suggestions = suggestions,
             settingsRoot = settingsRoot,
-            localKey = playable to systemNames,
+            localKey = Triple(playable, systemNames, appResultsKey),
             switches = listOf(
                 SearchSwitch("Include hidden games", includeHidden) { includeHidden = !includeHidden },
                 SearchSwitch("Include free-to-play games not in your library", includeFree) { includeFree = !includeFree },

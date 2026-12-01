@@ -494,6 +494,7 @@ private fun DesktopSearch(
                 LauncherSearchApp(key = "linux:" + app.id, title = app.name, icon = icons[app.id], open = { launch?.invoke(app) })
             }
         },
+        linuxApps to icons,
         onOpen,
         // The whole settings tree is searched, Desktop's own page with it.
         remember { dev.droidtop.library.settings.SettingsScreenRegistry.get(SETTINGS_SCREEN_ID) },

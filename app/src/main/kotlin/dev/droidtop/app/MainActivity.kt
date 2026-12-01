@@ -429,8 +429,8 @@ class MainActivity : AppCompatActivity(), SecondScreenHost {
                             val actions = rememberPcLaunch(launch, downloads)
                             DesktopPcActions(actions.launch) { PcLaunchOfferSheet(actions) }
                         },
-                        search = { text, games, findApps, open, settings, dismiss ->
-                            LauncherSearchScreen(text, games, findApps, open, dismiss, settingsRoot = settings)
+                        search = { text, games, findApps, appResultsKey, open, settings, dismiss ->
+                            LauncherSearchScreen(text, games, findApps, open, dismiss, settingsRoot = settings, appResultsKey = appResultsKey)
                         },
                         hostBridge = connected?.hostBridge,
                         primaryOutput = connected?.primaryOutput,
