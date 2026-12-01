@@ -301,7 +301,7 @@ class BrowserSurfaceActivity : Activity() {
                     downloadStatus.visibility = View.VISIBLE
                 }
                 val accepted = try {
-                    !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
+                    showDownloadStatus && !isFinishing && !isDestroyed && bodyCapable && metadata != null && runtime != null &&
                         withContext(Dispatchers.IO) {
                             WebViewProviders.bodyOffer(this@BrowserSurfaceActivity, token!!, offerId, SurfaceBodyTransport(p, runtime), metadata)
                         }
