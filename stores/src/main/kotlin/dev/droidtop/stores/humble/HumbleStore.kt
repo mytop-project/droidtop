@@ -96,9 +96,11 @@ class HumbleStore : StoreLibrary {
 
     override suspend fun signOut(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            clearSession(context)
-            // Installed games stay listed: their folders are the person's.
-            write(context, read(context).filter { it.installPath.isNotBlank() })
+            synchronized(sessionLock) {
+                clearSession(context)
+                // Installed games stay listed: their folders are the person's.
+                write(context, read(context).filter { it.installPath.isNotBlank() })
+            }
         }
     }
 
@@ -116,12 +118,15 @@ class HumbleStore : StoreLibrary {
             .getOrElse { return@withContext Result.failure(it) }
         runCatchingCancellable {
             val products = HumbleApi.products(activeSession).distinctBy { it.id }
-            val known = read(context).associateBy { it.product.id }
-            val rows = products.map { product -> known[product.id]?.copy(product = product) ?: Row(product) }
-            // A game installed here that the account no longer lists stays, as with every store.
-            val kept = known.values.filter { it.installed && products.none { p -> p.id == it.product.id } }
-            write(context, rows + kept)
-            rows.size
+            synchronized(sessionLock) {
+                check(session(context) == activeSession) { "The Humble sign-in changed during sync. Sync again for the current account." }
+                val known = read(context).associateBy { it.product.id }
+                val rows = products.map { product -> known[product.id]?.copy(product = product) ?: Row(product) }
+                // A game installed here that the account no longer lists stays, as with every store.
+                val kept = known.values.filter { it.installed && products.none { p -> p.id == it.product.id } }
+                write(context, rows + kept)
+                rows.size
+            }
         }.also { result ->
             if (result.exceptionOrNull() is HumbleApi.SignedOut) runCatching {
                 synchronized(sessionLock) { if (session(context) == activeSession) clearSession(context) }
@@ -196,7 +201,7 @@ class HumbleStore : StoreLibrary {
         31 * StoreFiles.stamp(listOf(libraryFile(context))) + if (signedIn(context)) 1 else 0
 
     @Synchronized
-    private fun update(context: Context, gameId: String, change: (Row) -> Row) {
+    private fun update(context: Context, gameId: String, change: (Row) -> Row) = synchronized(sessionLock) {
         write(context, read(context).map { if (it.product.id == gameId) change(it) else it })
     }
 
