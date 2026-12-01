@@ -113,6 +113,9 @@ object Computers {
      */
     fun anyKnown(): Boolean = cache?.any { !it.handheld } == true
 
+    /** The last known capability, from memory only for a game page. */
+    fun supportsRemotePlay(id: String): Boolean? = cache?.firstOrNull { it.id == id }?.supportsRemotePlay
+
     @Synchronized
     fun put(context: Context, computer: Computer): Computer {
         val current = devices(context)
