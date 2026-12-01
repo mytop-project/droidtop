@@ -55,11 +55,13 @@ while :; do
         break
     fi
     short_id=$(printf '%.12s' "$id")
+    state=
     if reply=$("$agent" inspect "$id"); then
-        status=$(printf '%s\n' "$reply" | jq -er --arg id "$id" '
+        state=$(printf '%s\n' "$reply" | jq -er --arg id "$id" '
             select(.type == "completed" and .operation == "inspect" and .containerId == $id)
             | .state | strings | select(test("^[a-z][a-z-]{0,31}$"))
-        ' 2>/dev/null) || status='The service did not confirm the container state'
+        ' 2>/dev/null) || state=
+        status=${state:-The service did not confirm the container state}
     else
         case $? in
             1) status='Container service rejected the request or could not be reached' ;;
@@ -72,8 +74,13 @@ while :; do
             status=$reason
         fi
     fi
-    action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" \
-        inspect 'Refresh status' start 'Start container' stop 'Stop container') || break
+    set -- inspect 'Refresh status'
+    [ "$state" = running ] || set -- "$@" start 'Start container'
+    case "$state" in
+        stopped|exited) ;;
+        *) set -- "$@" stop 'Stop container' ;;
+    esac
+    action=$(kdialog --title 'Mytop Containers' --menu "Container $short_id: $status" "$@") || break
     case "$action" in
         inspect) continue ;;
         start) ;;
