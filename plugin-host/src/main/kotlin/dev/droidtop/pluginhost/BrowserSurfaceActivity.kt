@@ -427,19 +427,18 @@ class BrowserSurfaceActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (::surfaceView.isInitialized) {
-            queueResize(surfaceView.width, surfaceView.height, newConfig.densityDpi)
-        }
+        if (isFinishing || isDestroyed || !::surfaceView.isInitialized) return
+        queueResize(surfaceView.width, surfaceView.height, newConfig.densityDpi)
         if (Build.VERSION.SDK_INT >= 33) embeddedSurface?.let { surface ->
             val config = Configuration(newConfig)
             scope.launch {
+                if (isFinishing || isDestroyed || embeddedSurface !== surface) return@launch
                 try { remote { surface.notifyConfigurationChanged(config) } }
                 catch (_: TimeoutCancellationException) { failed() }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { failed() }
             }
         }
-        if (::surfaceView.isInitialized) queueResize(surfaceView.width, surfaceView.height, newConfig.densityDpi)
     }
 
     private fun end() {
