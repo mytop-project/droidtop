@@ -37,9 +37,12 @@ import android.view.inputmethod.InputMethodInfo;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.TextView.BufferType;
-import android.widget.Toast;
 
 public class Main extends Activity {
+    private static final String STATE_SETTINGS_UNAVAILABLE = "inputSettingsUnavailable";
+    private static final String STATE_PICKER_UNAVAILABLE = "inputPickerUnavailable";
+    private boolean inputSettingsUnavailable;
+    private boolean inputPickerUnavailable;
     private final ContentObserver keyboardSettings = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override
         public void onChange(boolean selfChange) {
@@ -50,6 +53,10 @@ public class Main extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            inputSettingsUnavailable = savedInstanceState.getBoolean(STATE_SETTINGS_UNAVAILABLE);
+            inputPickerUnavailable = savedInstanceState.getBoolean(STATE_PICKER_UNAVAILABLE);
+        }
         setContentView(R.layout.main);
         String html = getString(R.string.main_body);
         html += "<p><i>Version: " + getString(R.string.auto_version) + "</i></p>";
@@ -64,8 +71,15 @@ public class Main extends Activity {
             public void onClick(View v) {
                 try {
                     startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                    inputSettingsUnavailable = false;
                 } catch (ActivityNotFoundException | SecurityException error) {
-                    Toast.makeText(Main.this, R.string.main_setup_settings_unavailable, Toast.LENGTH_LONG).show();
+                    inputSettingsUnavailable = true;
+                    updateSetupStatus();
+                    try {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS));
+                    } catch (ActivityNotFoundException | SecurityException ignored) {
+                        // The setup status still tells the user what to open.
+                    }
                 }
             }
         });
@@ -77,12 +91,14 @@ public class Main extends Activity {
                 try {
                     if (mgr != null) {
                         mgr.showInputMethodPicker();
-                        return;
+                        inputPickerUnavailable = false;
+                    } else {
+                        inputPickerUnavailable = true;
                     }
                 } catch (SecurityException ignored) {
-                    // Some devices only allow the picker from their system settings.
+                    inputPickerUnavailable = true;
                 }
-                Toast.makeText(Main.this, R.string.main_setup_picker_unavailable, Toast.LENGTH_LONG).show();
+                updateSetupStatus();
             }
         });
         
@@ -161,19 +177,24 @@ public class Main extends Activity {
         TextView status = findViewById(R.id.main_setup_status);
         if (status == null) return;
         InputMethodManager manager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (manager == null) return;
         ComponentName keyboard = new ComponentName(this, LatinIME.class);
         boolean enabled = false;
-        for (InputMethodInfo method : manager.getEnabledInputMethodList()) {
-            if (keyboard.equals(ComponentName.unflattenFromString(method.getId()))) {
-                enabled = true;
-                break;
+        if (manager != null) {
+            for (InputMethodInfo method : manager.getEnabledInputMethodList()) {
+                if (keyboard.equals(ComponentName.unflattenFromString(method.getId()))) {
+                    enabled = true;
+                    break;
+                }
             }
         }
         String selectedId = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
         boolean selected = selectedId != null && keyboard.equals(ComponentName.unflattenFromString(selectedId));
-        CharSequence message = getText(!enabled ? R.string.main_setup_status_disabled :
-                selected ? R.string.main_setup_status_ready : R.string.main_setup_status_enabled);
+        if (enabled) inputSettingsUnavailable = false;
+        if (selected || !enabled) inputPickerUnavailable = false;
+        CharSequence message = getText(!enabled
+                ? (inputSettingsUnavailable ? R.string.main_setup_settings_unavailable : R.string.main_setup_status_disabled)
+                : selected ? R.string.main_setup_status_ready
+                : inputPickerUnavailable ? R.string.main_setup_picker_unavailable : R.string.main_setup_status_enabled);
         if (!android.text.TextUtils.equals(status.getText(), message)) status.setText(message);
         View picker = findViewById(R.id.main_setup_btn_set_ime);
         View configure = findViewById(R.id.main_setup_btn_configure_imes);
@@ -204,6 +225,19 @@ public class Main extends Activity {
             next.setNextFocusUpId(previous.getId());
             previous = next;
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) updateSetupStatus();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_SETTINGS_UNAVAILABLE, inputSettingsUnavailable);
+        outState.putBoolean(STATE_PICKER_UNAVAILABLE, inputPickerUnavailable);
     }
 }
 
