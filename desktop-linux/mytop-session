@@ -55,6 +55,9 @@ case "${1:-}" in
         set -- mytop-compositor --locker "$(command -v swaylock)" \
             --terminal "$(command -v foot)" --launcher "$(command -v fuzzel)" \
             --idle-lock "${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}"
+        if [ -n "${MYTOP_NATIVE_OUTPUT_SCALE:-}" ]; then
+            set -- "$@" --output-scale "$MYTOP_NATIVE_OUTPUT_SCALE"
+        fi
         case "${HOME:-}" in
             /*) if opener=$(command -v xdg-open); then set -- "$@" --open-home "$opener"; fi ;;
         esac

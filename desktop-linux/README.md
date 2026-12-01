@@ -10,6 +10,10 @@ With a custom prefix such as `/opt/mytop`, set `SESSIONDIR` to a directory your 
 
 ## LXQt foundation
 
+For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a
+factor from 1 to 4, such as `1.5`, before starting the session. The factor
+applies to every connected display.
+
 Install the distribution's LXQt and LXQt Wayland session packages with a supported compositor such as labwc or Sway. Select **Mytop (LXQt Wayland)** in the display manager or run `mytop-session --lxqt` from a Linux TTY. Configure labwc for stacking or Sway for tiling in LXQt Session Settings. This entry delegates compositor selection, session startup, and desktop components to upstream LXQt. Use LXQt's panel, runner, notifications and PCManFM-Qt together while evaluating the native shell.
 
 Use LXQt's **Log Out** action to end this session. The upstream labwc and Sway configurations connect the compositor's exit to the LXQt session. [LXQt Wayland session configuration](https://github.com/lxqt/lxqt/wiki/ConfigWaylandSettings)
