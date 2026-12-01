@@ -8,4 +8,5 @@ install:
 	sed 's|@MYTOP_SESSION_DATADIR@|$(DATADIR)/mytop-session|' mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
 	install -m 644 mytop.desktop "$(DESTDIR)$(DATADIR)/wayland-sessions/mytop.desktop"
+	install -m 644 mytop-lxqt.desktop "$(DESTDIR)$(DATADIR)/wayland-sessions/mytop-lxqt.desktop"
 	install -m 644 sway.conf waybar.json style.css "$(DESTDIR)$(DATADIR)/mytop-session/"

@@ -6,6 +6,21 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
     exit 1
 fi
 
+case "${1:-}" in
+    --lxqt)
+        if ! command -v startlxqtwayland >/dev/null 2>&1; then
+            printf '%s\n' 'Install the LXQt Wayland session to use this desktop.' >&2
+            exit 1
+        fi
+        exec startlxqtwayland
+        ;;
+    '') ;;
+    *)
+        printf '%s\n' 'Usage: mytop-session [--lxqt]' >&2
+        exit 2
+        ;;
+esac
+
 for dependency in sway swaybg swaymsg swaynag waybar fuzzel foot mako swaylock swayidle dbus-update-activation-environment; do
     if ! command -v "$dependency" >/dev/null 2>&1; then
         printf 'Mytop needs %s. Install it before starting the session.\n' "$dependency" >&2

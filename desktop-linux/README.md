@@ -2,6 +2,12 @@
 
 This Wayland session runs directly on Linux with Sway, Waybar, Fuzzel, Foot, Mako, and Sway's lock and idle tools. It gives the compositor and panel work in tracker #919 a native session to develop against while `mytop-compositor` is extracted. Sway is the current backend because the panel requires layer-shell and workspace support.
 
+## LXQt foundation
+
+Install the distribution's LXQt and LXQt Wayland session packages. Select **Mytop (LXQt Wayland)** in the display manager or run `mytop-session --lxqt` from a Linux TTY. Configure labwc for stacking or Sway for tiling in LXQt Session Settings. This entry delegates compositor selection, session startup, and desktop components to upstream LXQt. Use LXQt's panel, runner, notifications and PCManFM-Qt together while evaluating the native shell.
+
+For the custom compositor, LXQt lists layer shell and wlr foreign toplevel management as the panel and taskbar baseline. Workspace switching and logout are separate acceptance checks. Keep the LXQt shell path free of any dependency on Compose. [Upstream Wayland session](https://github.com/lxqt/lxqt-wayland-session) · [LXQt compositor support](https://github.com/lxqt/lxqt/wiki/Wayland-Session)
+
 ## Install and start
 
 1. Install Sway with `swaybg`, `swaymsg`, and `swaynag`, plus Waybar, Fuzzel, Foot, Mako, Swaylock, Swayidle, and D-Bus. Use a distribution package of Sway that exposes the wlr foreign-toplevel protocol for clickable window icons. Install the editor, browser, and file manager you want to launch.
