@@ -75,7 +75,11 @@ class LauncherSearchActivity : ComponentActivity() {
                                 key = "${hit.component.flattenToShortString()}/${hit.user}",
                                 title = hit.title,
                                 icon = hit.icon,
-                                open = { LauncherSearch.launch(this@LauncherSearchActivity, hit) },
+                                open = {
+                                    if (!LauncherSearch.launch(this@LauncherSearchActivity, hit)) {
+                                        Toast.makeText(applicationContext, R.string.launcher_search_app_unavailable, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
                             )
                         } +
                             // The apps' own shortcuts (mytop-project/tracker#704), read off the main thread.

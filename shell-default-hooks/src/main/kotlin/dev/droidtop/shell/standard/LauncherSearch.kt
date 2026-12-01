@@ -151,8 +151,7 @@ object LauncherSearch {
         }.onFailure { shortcutCache = null }.isSuccess
 
     /** Opens [hit] the way the launcher's own icons do: through the platform's launcher API, for its user. */
-    fun launch(context: Context, hit: AppHit) {
-        context.getSystemService(LauncherApps::class.java)
-            .startMainActivity(hit.component, hit.user, null, null)
-    }
+    fun launch(context: Context, hit: AppHit): Boolean = runCatching {
+        context.getSystemService(LauncherApps::class.java).startMainActivity(hit.component, hit.user, null, null)
+    }.isSuccess
 }
