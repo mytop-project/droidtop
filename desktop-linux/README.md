@@ -25,7 +25,10 @@ Use LXQt's **Log Out** action to end this session. The upstream labwc and Sway c
 
 Select **Mytop (Native LXQt Preview)** in the display manager or run `mytop-session --native-lxqt` from a Linux TTY to launch LXQt directly on the Mytop compositor. Install the LXQt desktop packages, including its Qt platform theme and the Qt Wayland plugin, and the native compositor dependencies below. The compositor starts `lxqt-session` on its Wayland display and exits when LXQt logs out. LXQt supplies the panel, application menu and notifications in this session.
 
-The native preview requires a Mytop compositor with desktop-session support.
+The display manager looks for `mytop-compositor` on its executable search path
+before listing the native LXQt entry. The entry can appear before all session
+dependencies are installed. The session itself requires `lxqt-session`,
+Swaylock, QTerminal or Foot, and a compositor with desktop-session support.
 If the launcher asks you to update the compositor, you can still choose
 **Mytop (LXQt Wayland)** and use an upstream compositor.
 
