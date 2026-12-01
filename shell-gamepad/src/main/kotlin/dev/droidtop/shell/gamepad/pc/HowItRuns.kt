@@ -60,7 +60,7 @@ internal data class HowItRuns(
             } else {
                 dev.droidtop.library.computers.ComputerLibrary.keysOf(entry)
             }
-            val computers = dev.droidtop.net.peer.Computers.list(context)
+            val computers = dev.droidtop.net.peer.Computers.list(context).filter { it.supportsRemotePlay != false }
             val own = entry.id.takeIf { it.startsWith("computer:") }?.removePrefix("computer:")?.substringBefore(':')
             val found = LinkedHashMap<String, Pair<dev.droidtop.net.peer.Computer, String>>()
             keys.forEach { key ->

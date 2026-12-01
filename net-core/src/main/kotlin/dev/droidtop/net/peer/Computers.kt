@@ -41,6 +41,8 @@ data class Computer(
     val kind: String = Computers.KIND_COMPUTER,
     /** Its certificate's fingerprint as pinned at pairing (droidtop-agent docs/DESIGN.md section 3), null for a pairing from before. */
     val fingerprint: String? = null,
+    /** Latest authenticated hello, or null until a session reports its capabilities. */
+    val supportsRemotePlay: Boolean? = null,
 ) {
     val handheld: Boolean get() = kind == Computers.KIND_HANDHELD
     val nameForComparison: String get() = name.trim().lowercase()
@@ -241,6 +243,7 @@ object Computers {
                 disco = disco ?: c.disco,
                 lastPath = path ?: c.lastPath,
                 lastPathMs = if (path != null) System.currentTimeMillis() else c.lastPathMs,
+                supportsRemotePlay = reply.opt("supports_remote_play") as? Boolean ?: c.supportsRemotePlay,
             )
         }
         movedTo?.let { moved(context, computer.id, it) }
@@ -273,6 +276,7 @@ object Computers {
         .put("showApps", c.showApps)
         .put("kind", c.kind)
         .put("fingerprint", c.fingerprint ?: JSONObject.NULL)
+        .put("supportsRemotePlay", c.supportsRemotePlay ?: JSONObject.NULL)
 
     private fun fromJson(o: JSONObject): Computer? {
         val id = o.optString("id").takeIf { ID.matches(it) } ?: return null
@@ -293,6 +297,7 @@ object Computers {
             showApps = o.optBoolean("showApps"),
             kind = if (o.optString("kind") == KIND_HANDHELD) KIND_HANDHELD else KIND_COMPUTER,
             fingerprint = text("fingerprint"),
+            supportsRemotePlay = o.opt("supportsRemotePlay") as? Boolean,
         )
     }
 
