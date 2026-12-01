@@ -839,9 +839,12 @@ class DroidtopPcGameRuntime(
                 }
                 val cached = if (withContext(Dispatchers.IO) { image.isFile }) unpackRootfs() else null
                 val unpack = if (cached == null || cached.exitCode == LinuxGames.ROOTFS_CHECKSUM_MISMATCH) {
-                    onStatus("Getting FEX's x86 system files")
+                    val downloading = "Downloading FEX's x86 system files"
+                    onStatus(downloading)
                     withContext(Dispatchers.IO) { image.parentFile?.mkdirs() }
-                    RuntimeDownloads.fetchUrl(context, url, image, title = "Linux games: FEX's x86 system files") { }
+                    RuntimeDownloads.fetchUrl(context, url, image, title = "Linux games: FEX's x86 system files") { progress ->
+                        onStatus("$downloading… ${(progress * 100).toInt()}%")
+                    }
                     unpackRootfs()
                 } else cached
                 check(unpack.succeeded) { lastLines(unpack).ifBlank { "FEX's x86 system files didn't unpack" } }
