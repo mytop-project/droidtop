@@ -182,9 +182,11 @@ internal fun ActionSheetBody(
                         progress = item.progress,
                         progressLook = item.look,
                         switchOn = item.switchOn,
-                        onClick = {
-                            focusIndex = index
-                            item.onSelect?.invoke()
+                        onClick = item.onSelect?.let { select ->
+                            {
+                                focusIndex = index
+                                select()
+                            }
                         },
                     )
                 }
