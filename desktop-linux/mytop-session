@@ -160,12 +160,13 @@ case "${1:-}" in
             fi
         fi
         # Only a direct login can publish this compositor to desktop services.
-        if [ "$desktop_mode" = --native ] && "$direct_backend" &&
+        if "$direct_backend" &&
             [ -z "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
-            if activation_environment=$(command -v dbus-update-activation-environment); then
+            if activation_environment=$(command -v dbus-update-activation-environment) &&
+                printf '%s\n' "$compositor_help" | grep -Fq -- '[--activation-environment PATH]'; then
                 set -- "$@" --activation-environment "$activation_environment"
             fi
-            if notifications=$(command -v mako); then
+            if [ "$desktop_mode" = --native ] && notifications=$(command -v mako); then
                 set -- "$@" --notifications "$notifications"
             fi
         fi

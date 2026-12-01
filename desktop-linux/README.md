@@ -48,7 +48,9 @@ container ID in the agent's systemd user service before opening the launcher.
 
 Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file
-chooser when the LXQt backend is absent.
+chooser when the LXQt backend is absent. Install
+`dbus-update-activation-environment` so the compositor can publish the direct
+login's Wayland display and desktop name to D-Bus and systemd user services.
 For a custom prefix outside the portal service's data search path, set
 `PORTALDIR` at install time to a directory it searches, such as
 `/usr/share/xdg-desktop-portal`.
