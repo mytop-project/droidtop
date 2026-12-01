@@ -266,6 +266,7 @@ internal fun recordRows(
     tab: RecordTab,
     picked: String? = null,
     steamCopy: Boolean? = null,
+    updateSystems: List<String> = emptyList(),
     formatDate: (Long) -> String,
 ): List<RecordRow> = when (tab) {
     RecordTab.OVERVIEW -> listOfNotNull(
@@ -273,7 +274,7 @@ internal fun recordRows(
         record.status?.let { RecordRow("Status", it) },
     ) + controlRows(record) + RecordRow("About", subtitle = record.overview ?: "The source gives no description")
     RecordTab.CHANGELOG -> listOf(RecordRow("Changelog", subtitle = record.changelog ?: "The source gives no changelog"))
-    RecordTab.DOWNLOADS -> downloadRows(record, picked, steamCopy)
+    RecordTab.DOWNLOADS -> downloadRows(record, picked, steamCopy, updateSystems)
     RecordTab.INFO -> listOfNotNull(
         record.version?.let { RecordRow("Version", it) },
         record.developer?.let { RecordRow("Developer", it) },
@@ -371,7 +372,8 @@ internal fun SourceRecordPage(
         record?.let { r ->
             val signIn = signInRow(source.label, r, signedOut)
                 .takeIf { tab == RecordTab.DOWNLOADS && !needsCheck }?.let(::accountProgress)
-            check + retry + listOfNotNull(signIn) + recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest)) { ms -> dateFormat.format(Date(ms)) }
+            check + retry + listOfNotNull(signIn) +
+                recordRows(r, tab, picked, DownloadPick.isSteamCopy(newest), DownloadPick.systemsFor(newest)) { ms -> dateFormat.format(Date(ms)) }
         }
             ?: if (answer != null) {
                 val signIn = signInRow(source.label, null, signedOut)

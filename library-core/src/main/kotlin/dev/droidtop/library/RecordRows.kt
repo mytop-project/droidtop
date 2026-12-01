@@ -262,7 +262,7 @@ fun buildRows(downloads: List<UpdateSources.Download>, steamCopy: Boolean?): Lis
  * and "Extras" (a walkthrough, a mod, a save file) apart from the game, "Other" for the rest, each with its own heading
  * under it as its description. [steamCopy] is whether the copy being updated is a Steam copy, null with no copy.
  */
-fun downloadRows(record: UpdateSources.Record, picked: String?, steamCopy: Boolean? = null): List<RecordRow> {
+fun downloadRows(record: UpdateSources.Record, picked: String?, steamCopy: Boolean? = null, updateSystems: List<String> = emptyList()): List<RecordRow> {
     if (record.downloads.isEmpty()) {
         return listOfNotNull(RecordRow("No downloads listed", subtitle = "The source lists no links for this version"), openThreadRow(record))
     }
@@ -270,7 +270,7 @@ fun downloadRows(record: UpdateSources.Record, picked: String?, steamCopy: Boole
     // droidtop's own pick first (mytop-project/tracker#838): one press, no link to choose; the rows below stay for picking by hand.
     val get = listOfNotNull(
         RecordRow("Get the update", subtitle = "droidtop picks the build and the host, and tries the next if one fails", action = RecordAction.GetBest)
-            .takeIf { DownloadPick.offers(record.downloads) },
+            .takeIf { DownloadPick.offers(record.downloads, updateSystems) },
     )
     // Links that do not differ by system: the source's own list, as it gives it.
     val choice = lines.picked ?: return get + buildRows(lines.builds, steamCopy) + apart(lines.apart, subtitle = null) + listOfNotNull(openThreadRow(record))
