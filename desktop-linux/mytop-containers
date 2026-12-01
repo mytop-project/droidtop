@@ -54,6 +54,12 @@ while :; do
         *) exit 1 ;;
     esac
     if reply=$("$agent" "$action" "$id"); then
+        if ! printf '%s\n' "$reply" | jq -e --arg action "$action" --arg id "$id" '
+            .type == "completed" and .operation == $action and .containerId == $id
+        ' >/dev/null 2>&1; then
+            kdialog --title 'Mytop Containers' --error 'The service did not confirm the requested operation. Check container status before retrying.' || :
+            continue
+        fi
         case "$action" in
             start) message='Container start completed.' ;;
             stop) message='Container stop completed.' ;;
