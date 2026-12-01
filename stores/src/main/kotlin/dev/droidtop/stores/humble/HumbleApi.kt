@@ -255,9 +255,7 @@ internal object HumbleApi {
 
     /** Find a field in the JSON rows of the site's flight response. */
     private fun flightField(payload: String, field: String): Any? {
-        for (line in payload.lineSequence()) {
-            val json = line.substringAfter(':', "")
-            if (!json.startsWith('[') && !json.startsWith('{')) continue
+        for (json in flightJsonRows(payload)) {
             val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: continue
             val pending = ArrayDeque<Any>().apply { add(root) }
             while (pending.isNotEmpty()) {
@@ -271,6 +269,38 @@ internal object HumbleApi {
             }
         }
         return null
+    }
+
+    /** Text rows are framed by UTF-8 byte count and can contain or omit newlines. */
+    private fun flightJsonRows(payload: String): Sequence<String> = sequence {
+        val bytes = payload.toByteArray(Charsets.UTF_8)
+        var offset = 0
+        while (offset < bytes.size) {
+            var colon = offset
+            while (colon < bytes.size && bytes[colon] != ':'.code.toByte() && bytes[colon] != '\n'.code.toByte()) colon++
+            if (colon == bytes.size) break
+            if (bytes[colon] == '\n'.code.toByte()) {
+                offset = colon + 1
+                continue
+            }
+            val start = colon + 1
+            if (start == bytes.size) break
+            if (bytes[start] == 'T'.code.toByte()) {
+                var comma = start + 1
+                while (comma < bytes.size && comma - start <= 8 && bytes[comma] != ','.code.toByte()) comma++
+                if (comma == bytes.size || bytes[comma] != ','.code.toByte()) break
+                val length = bytes.decodeToString(start + 1, comma).toIntOrNull(16) ?: break
+                if (length < 0 || length > bytes.size - comma - 1) break
+                offset = comma + 1 + length
+                continue
+            }
+            var end = start
+            while (end < bytes.size && bytes[end] != '\n'.code.toByte()) end++
+            offset = end + 1
+            if (bytes[start] == '['.code.toByte() || bytes[start] == '{'.code.toByte()) {
+                yield(bytes.decodeToString(start, end))
+            }
+        }
     }
 
     fun orderKeys(session: String): List<String> = parseOrderKeys(get(session, "$SITE/api/v1/user/order?ajax=true"))
