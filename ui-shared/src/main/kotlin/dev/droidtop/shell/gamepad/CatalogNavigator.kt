@@ -17,6 +17,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -87,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -2157,6 +2159,7 @@ private fun SettingsSearchOverlay(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(fieldFocus)
+                    .semantics { contentDescription = "Search settings" }
                     // B, or a keyboard's Escape, closes search from the
                     // field itself: BackHandler alone does not see key
                     // events a focused text field consumed, and the field
@@ -2183,14 +2186,18 @@ private fun SettingsSearchOverlay(
                     },
             )
             if (query.isNotEmpty()) {
-                Text(
-                    "Clear",
-                    color = MenuTokens.Accent,
-                    style = MaterialTheme.typography.labelLarge,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .padding(start = 12.dp)
-                        .padRow { onQueryChange("") },
-                )
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .padRow {
+                            onQueryChange("")
+                            fieldFocus.requestFocus()
+                        },
+                ) {
+                    Text("Clear", color = MenuTokens.Accent, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
         when {
@@ -2226,6 +2233,7 @@ private fun SettingsSearchOverlay(
                                 GamepadAction.UP, GamepadAction.DOWN ->
                                     selected = menuStep(selected, results.size, if (press.action == GamepadAction.UP) -1 else 1)
                                 GamepadAction.A -> results.getOrNull(selected)?.let(onPick)
+                                GamepadAction.B -> onClose()
                                 else -> return@onPad false
                             }
                             true
