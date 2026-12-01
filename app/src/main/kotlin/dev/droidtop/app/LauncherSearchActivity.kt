@@ -56,8 +56,8 @@ class LauncherSearchActivity : ComponentActivity() {
         setContent {
             dev.droidtop.app.ui.DroidtopTheme {
                 val entries by games.collectAsStateWithLifecycle()
-                // Settings > Search bar's providers (mytop-project/tracker#704), read off the main thread; on until read.
-                val providers by androidx.compose.runtime.produceState(true to true) {
+                // Wait for Settings > Search bar preferences before showing optional provider results (tracker#704).
+                val providers by androidx.compose.runtime.produceState(false to false) {
                     value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         com.android.launcher3.LauncherPrefs.SEARCH_CALCULATOR.get(applicationContext) to
                             com.android.launcher3.LauncherPrefs.SEARCH_ANDROID_PAGES.get(applicationContext)
