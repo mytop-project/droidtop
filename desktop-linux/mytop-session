@@ -110,8 +110,9 @@ case "${1:-}" in
         fi
         case "${HOME:-}" in
             /*)
-                if opener=$(command -v xdg-open) ||
-                    { [ "$desktop_mode" = --native-lxqt ] && opener=$(command -v pcmanfm-qt); }; then
+                if printf '%s\n' "$compositor_help" | grep -Fq -- '[--open-home PATH]' &&
+                    { opener=$(command -v xdg-open) ||
+                        { [ "$desktop_mode" = --native-lxqt ] && opener=$(command -v pcmanfm-qt); }; }; then
                     set -- "$@" --open-home "$opener"
                 fi
                 ;;
@@ -171,7 +172,8 @@ case "${1:-}" in
                 printf '%s\n' "$compositor_help" | grep -Fq -- '[--activation-environment PATH]'; then
                 set -- "$@" --activation-environment "$activation_environment"
             fi
-            if [ "$desktop_mode" = --native ] && notifications=$(command -v mako); then
+            if [ "$desktop_mode" = --native ] && notifications=$(command -v mako) &&
+                printf '%s\n' "$compositor_help" | grep -Fq -- '[--notifications PATH]'; then
                 set -- "$@" --notifications "$notifications"
             fi
         fi
