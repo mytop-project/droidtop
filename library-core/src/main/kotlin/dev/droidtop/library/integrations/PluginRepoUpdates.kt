@@ -169,7 +169,16 @@ object PluginRepoUpdates {
         context: Context,
         installed: List<PluginRecord> = PluginStore.installed(context),
         trusted: Map<String, UserOriginKey> = UserOriginKeys.load(UserOriginKeys.storeFile(context)),
-    ): List<RepoHeldUpdate> = held(installed, trusted) { repo -> prefs(context).getString(key("held", repo), null)?.let(::decodeHeld).orEmpty() }
+    ): List<RepoHeldUpdate> {
+        val prereleases = includePrereleases(context)
+        return held(installed, trusted) { repo ->
+            if (!prereleases && releaseRead(context, repo)?.prerelease == true) {
+                emptyList()
+            } else {
+                prefs(context).getString(key("held", repo), null)?.let(::decodeHeld).orEmpty()
+            }
+        }
+    }
 
     private fun key(kind: String, repo: String) = "$kind:${repo.lowercase()}"
 
