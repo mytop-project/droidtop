@@ -177,10 +177,6 @@ object PcFolderClassifier {
     private val LEADING_ARTICLES = setOf("the", "a", "an")
     private val WHITESPACE = Regex("\\s+")
 
-    /** [classify] over [root]'s own listing, with the engine the detector reports for it. */
-    fun classify(root: File, defs: List<EngineDef>): FolderFacts =
-        classify(read(root).filter(::isLaunchable), root.name, GameEngineDetector.detectGame(root, defs)?.engine)
-
     /**
      * [root]'s files, below it to [maxDepth] folders, breadth first, never
      * more than [maxEntries] of them, hidden folders skipped. Bounded so a
