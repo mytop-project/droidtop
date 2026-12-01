@@ -9,6 +9,9 @@ PORTALDIR ?= $(DATADIR)/xdg-desktop-portal
 install:
 	@case "$(BINDIR)" in /*) ;; *) echo 'BINDIR must be absolute for desktop launchers.' >&2; exit 1;; esac
 	@case "$(DATADIR)" in /*) ;; *) echo 'DATADIR must be absolute for session assets.' >&2; exit 1;; esac
+	@case "$(SESSIONDIR)" in /*) ;; *) echo 'SESSIONDIR must be absolute for display manager entries.' >&2; exit 1;; esac
+	@case "$(APPDIR)" in /*) ;; *) echo 'APPDIR must be absolute for application menu entries.' >&2; exit 1;; esac
+	@case "$(PORTALDIR)" in /*) ;; *) echo 'PORTALDIR must be absolute for desktop portal settings.' >&2; exit 1;; esac
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(PORTALDIR)"
 	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf "$(DESTDIR)$(PORTALDIR)/"
 	install -d "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart"
