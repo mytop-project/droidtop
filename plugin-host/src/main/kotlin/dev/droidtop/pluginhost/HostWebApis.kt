@@ -170,9 +170,12 @@ internal object HostWebApis {
                     result.downloads + handedOff
                 }
             }
-            if (downloads.isEmpty()) return@HostOp JSONObject().put("captured", false)
-            val described = downloads.take(max).map { download ->
-                NetScope.hostOf(download.url) ?: invalid("the page started a download that is not an http or https address")
+            val usableDownloads = downloads.asSequence()
+                .filter { NetScope.hostOf(it.url) != null }
+                .take(max)
+                .toList()
+            if (usableDownloads.isEmpty()) return@HostOp JSONObject().put("captured", false)
+            val described = usableDownloads.map { download ->
                 val fileName = WebSessions.safeFileName(WebSessions.fileNameFor(download.url, download.contentDisposition))
                 val headers = buildMap {
                     download.cookie?.takeIf { it.isNotBlank() }?.let { put("Cookie", it) }
