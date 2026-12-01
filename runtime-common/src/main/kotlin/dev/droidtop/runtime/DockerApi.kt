@@ -279,7 +279,7 @@ object DockerApi {
             // Preserve Docker create's bare names, but validate the name in either form.
             val assignment = if ('=' in entry) entry else "$entry="
             if (EngineOptionRules.environmentAssignment(assignment) == null) {
-                return refuse(400, "Env entries must use a valid environment variable name")
+                return refuse(400, "Env requires valid variable names and values without NUL bytes")
             }
         }
         val cmd = strings(o["Cmd"])

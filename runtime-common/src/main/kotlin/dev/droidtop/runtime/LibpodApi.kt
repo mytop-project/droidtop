@@ -308,7 +308,7 @@ object LibpodApi {
             val value = (entry as? JsonPrimitive)?.content ?: return refuse(400, "env values must be scalar")
             val assignment = "$name=$value"
             if (EngineOptionRules.environmentAssignment(assignment)?.first != name) {
-                return refuse(400, "env keys must be valid environment variable names")
+                return refuse(400, "env requires valid variable names and values without NUL bytes")
             }
             assignment
         }
