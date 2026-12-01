@@ -864,7 +864,7 @@ object DownloadJobs {
     internal fun retryCheckpoint(args: Map<String, String>, checkpoint: String?): String? =
         checkpoint?.takeIf {
             it == FETCHED && args[ARG_POST]?.let { post -> post in keptPosts } == true && args[ARG_SHA256] != null &&
-                args[ARG_RESOLVE] == null && args[ARG_SWARM] == null && partsOf(args).size <= 1
+                args[ARG_RESOLVE] == null && args[ARG_SWARM] == null && args[ARG_MORE] == null
         }
 
     /** The resolver a resolved download job names ([runResolved]). */
