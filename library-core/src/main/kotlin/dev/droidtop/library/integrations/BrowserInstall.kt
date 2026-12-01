@@ -8,7 +8,9 @@ import dev.droidtop.pluginhost.DownloadJobs
 import dev.droidtop.pluginhost.PluginResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 
 /**
  * droidtop Browser, installed and updated by droidtop itself (owner, 2026-11-22: "we probably also want to add a browser
@@ -56,9 +58,15 @@ object BrowserInstall {
     suspend fun install(context: Context, onStatus: (String) -> Unit): String {
         val signers = AppInterfaceTrust.OFFICIAL[PACKAGE].orEmpty()
         if (signers.isEmpty()) return "No signing key known"
+        val abis = Build.SUPPORTED_ABIS.filter { it in ABIS }
+        if (abis.isEmpty()) return "No browser build supports this device’s processor"
         onStatus("Checking")
-        val release = withContext(Dispatchers.IO) {
-            runCatching { pick(Http.getJson(RELEASES), Build.SUPPORTED_ABIS.toList().filter { it in ABIS }.ifEmpty { ABIS }) }.getOrNull()
+        val release = try {
+            withContext(Dispatchers.IO) { pick(Http.getJson(RELEASES), abis) }
+        } catch (_: IOException) {
+            return "Couldn’t check for a browser release. Try again later."
+        } catch (_: JSONException) {
+            return "Couldn’t read the browser release. Try again later."
         } ?: return "None for this device"
         val installed = installedVersion(context)
         if (isCurrent(installed, release.tag)) return "Up to date"
