@@ -10,10 +10,21 @@ command -v kdialog >/dev/null 2>&1 || {
     printf '%s\n' 'Install KDialog to open Mytop Containers.' >&2
     exit 1
 }
-command -v mytop-container-agent >/dev/null 2>&1 || error 'Install the Mytop container agent and start its user service.'
+agent=
+case "${HOME:-}" in
+    /*)
+        user_agent="$HOME/.local/lib/mytop-container-agent/bin/mytop-container-agent"
+        if [ -f "$user_agent" ] && [ -x "$user_agent" ]; then
+            agent=$user_agent
+        fi
+        ;;
+esac
+if [ -z "$agent" ] && ! agent=$(command -v mytop-container-agent); then
+    error 'Install the Mytop container agent and start its user service.'
+fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
 
-if ! configured=$(mytop-container-agent managed-container); then
+if ! configured=$("$agent" managed-container); then
     error 'Could not reach the container service. Check that the Mytop container agent is running and supports managed container discovery.'
 fi
 if ! id=$(printf '%s\n' "$configured" | jq -er '.id // "" | select(type == "string" and (. == "" or test("^[0-9a-f]{64}$")))'); then
@@ -30,7 +41,7 @@ while action=$(kdialog --title 'Mytop Containers' --menu 'Manage the configured 
         stop) kdialog --title 'Mytop Containers' --yesno 'Stop the configured container?' || continue ;;
         *) exit 1 ;;
     esac
-    if reply=$(mytop-container-agent "$action" "$id"); then
+    if reply=$("$agent" "$action" "$id"); then
         case "$action" in
             inspect)
                 status=$(printf '%s\n' "$reply" | jq -er '.state | strings | select(test("^[a-z][a-z-]{0,31}$"))') || status='Unknown'
