@@ -154,7 +154,7 @@ class EngineCli private constructor(val front: Front) {
             val a = args[i]
             val value = when {
                 a == "-n" || a == "--tail" -> args.getOrNull(++i) ?: return EngineRequest.Answer("${front.command} logs: $a needs a number\n", 1)
-                a.startsWith("--tail=") -> a.substringAfter('=')
+                a.startsWith("--tail=") || a.startsWith("-n=") -> a.substringAfter('=')
                 a == "-f" || a == "--follow" -> { follow = true; null }
                 a == "--since" || a == "--until" || a.startsWith("--since=") || a.startsWith("--until=") -> {
                     val flag = a.substringBefore('=')
@@ -170,7 +170,11 @@ class EngineCli private constructor(val front: Front) {
                 else -> return error("logs", a)
             }
             if (value != null) {
-                tail = if (value == "all") MAX_TAIL else value.toIntOrNull()?.takeIf { it >= 0 } ?: return EngineRequest.Answer("${front.command} logs: not a number of lines: $value\n", 1)
+                tail = when {
+                    value == "all" || (front == Front.PODMAN && value == "-1") -> MAX_TAIL
+                    else -> value.toIntOrNull()?.takeIf { it >= 0 }
+                        ?: return EngineRequest.Answer("${front.command} logs: not a number of lines: $value\n", 1)
+                }
             }
             i++
         }
