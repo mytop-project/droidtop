@@ -127,6 +127,8 @@ entry in that inventory. The agent configuration lives in
 [mytop-containers](https://github.com/mytop-project/mytop-containers#linux-container-agent).
 With a compatible agent, choose **Enroll an existing workload** to add
 a rootless Podman container or libvirt session VM by its full runtime ID.
+An agent with discovery support can list the available workloads for you
+to select. You can also enter the full ID manually.
 The desktop can restart the user service after saving the enrollment.
 Choose **Remove from inventory** to remove only the selected enrollment.
 The container or VM stays in its current state.
