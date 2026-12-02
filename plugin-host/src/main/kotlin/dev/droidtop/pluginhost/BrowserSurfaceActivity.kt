@@ -172,7 +172,8 @@ class BrowserSurfaceActivity : Activity() {
                         pageLoading = false
                         refreshLoadingIndicator()
                         refreshBackButton()
-                        val reason = event.message?.takeIf { it.isNotBlank() }
+                        // The provider's diagnostic can include the full private page URL.
+                        val reason = event.message?.takeIf { asked.browse && it.isNotBlank() }
                         pageError.text = if (reason == null) {
                             getString(R.string.browser_page_load_failed)
                         } else {
