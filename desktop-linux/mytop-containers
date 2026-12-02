@@ -376,8 +376,9 @@ show_capabilities() (
                 "Known startup access: \(.plannedResidualAuthority | names("None reported"))\n"
              else "" end) +
             "Requirements unmet now: \(.unmetGuarantees | names("None"))" +
-            (if .runtimeUnavailableReason != null then
-                "\n\nThe service could not verify the workload state."
+            (if (.runtimeUnavailableReason | type) == "string" then
+                "\n\nThe service could not verify the workload state.\n" +
+                (.runtimeUnavailableReason | gsub("[[:cntrl:]<>]"; " ") | .[0:512])
              else "" end)
         ' 2>/dev/null); then
             kdialog --title "$title" --error 'The service did not confirm the isolation details for this workload. Reload the list before retrying.' || :
