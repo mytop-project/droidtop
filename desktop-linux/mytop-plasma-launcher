@@ -14,11 +14,13 @@ fi
 
 if [ "$#" -gt 0 ] && command -v busctl >/dev/null 2>&1; then
     if [ -n "$output" ] &&
-        busctl "$@" --auto-start=no --timeout=2 call org.kde.plasmashell \
-            /PlasmaShell org.kde.PlasmaShell activateLauncherMenuOnOutput s "$output" >/dev/null 2>&1; then
-        exit 0
-    fi
-    if busctl "$@" --auto-start=no --timeout=2 call org.kde.plasmashell \
+        reply=$(busctl "$@" --auto-start=no --timeout=2 call org.kde.plasmashell \
+            /PlasmaShell org.kde.PlasmaShell activateLauncherMenuOnOutput s "$output" 2>/dev/null); then
+        # An empty reply is success from the earlier Lavender endpoint.
+        case "$reply" in
+            ''|'b true') exit 0 ;;
+        esac
+    elif busctl "$@" --auto-start=no --timeout=2 call org.kde.plasmashell \
         /PlasmaShell org.kde.PlasmaShell activateLauncherMenu >/dev/null 2>&1; then
         exit 0
     fi
