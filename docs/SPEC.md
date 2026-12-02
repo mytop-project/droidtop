@@ -145,6 +145,9 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   compositor supports them. Alt+Space opens KRunner when installed.
   Super+L locks using the compositor's locker, and the hardware volume and
   mute keys control the default WirePlumber audio output while unlocked.
+  With the matching patched Workspace package, the application menu's
+  Lock action sends a lock-only request over the private shell connection.
+  Stock Plasma keeps its normal session-management path.
 
 - **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
   are Wayland-first. `MYTOP_NATIVE_XWAYLAND=1` requests the compositor's

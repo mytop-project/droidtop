@@ -257,13 +257,13 @@ distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
 option off so the compositor can supervise it.
 
-In the native Plasma preview, **Super+L** locks the session on supported
-compositor builds. **Super+Escape** also works. The Plasma
-application menu's **Lock** action expects Plasma's screen-lock service,
-which the native preview does not provide. Use **Super+Escape** and wait
-for the lock screen before suspending or closing the lid. The native
-session currently has no lock-before-sleep integration, so suspend alone
-does not guarantee an authentication prompt on resume.
+In **Mytop Env (Preview)**, the Plasma application menu's **Lock** action
+uses the compositor's locker when the patched Workspace RPM and the
+matching compositor are installed and the private shell adapters are
+enabled. **Super+L** works with a compositor that supports the Plasma
+shortcut. **Super+Escape** also works with older native compositor
+packages. Lock and wait for the lock screen before suspending or closing
+the lid. The Fedora preview requires this manual step before suspend.
 
 Install Waybar with its `ext/workspaces` module to get clickable workspaces,
 an **Apps** button, battery status on supported
