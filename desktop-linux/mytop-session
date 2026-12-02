@@ -29,6 +29,18 @@ supports_windowcast() {
     "$1" --help 2>/dev/null | grep -Fq -- 'droidtop-agent share-granted-window --listen'
 }
 
+require_native_shortcut_executable() {
+    case "$2" in
+        /*)
+            if [ -f "$2" ] && [ -x "$2" ]; then
+                return 0
+            fi
+            ;;
+    esac
+    printf '%s must name an absolute path to an executable file.\n' "$1" >&2
+    exit 1
+}
+
 case "${1:-}" in
     --lxqt)
         if ! command -v startlxqtwayland >/dev/null 2>&1; then
@@ -85,7 +97,10 @@ case "${1:-}" in
                 fi
             fi
         fi
-        if [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
+        if [ -n "${MYTOP_NATIVE_TERMINAL:-}" ]; then
+            terminal=$MYTOP_NATIVE_TERMINAL
+            require_native_shortcut_executable MYTOP_NATIVE_TERMINAL "$terminal"
+        elif [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
         elif ! terminal=$(command -v foot); then
             printf '%s\n' 'Install Foot or, for the LXQt preview, QTerminal.' >&2
@@ -111,7 +126,10 @@ case "${1:-}" in
                 exit 1
             fi
         fi
-        if [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
+        if [ -n "${MYTOP_NATIVE_LAUNCHER:-}" ]; then
+            require_native_shortcut_executable MYTOP_NATIVE_LAUNCHER "$MYTOP_NATIVE_LAUNCHER"
+            set -- "$@" --launcher "$MYTOP_NATIVE_LAUNCHER"
+        elif [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
             set -- "$@" --launcher "$launcher"
         elif [ "$desktop_mode" = --native-plasma ] && [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ] &&
             [ "${MYTOP_PLASMA_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&

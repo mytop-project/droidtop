@@ -185,6 +185,8 @@ upstream-supported path. [LXQt Wayland session documentation](https://lxqt-proje
 
 ## Mytop compositor preview
 
+Set `MYTOP_NATIVE_TERMINAL` for **Super+Enter** and `MYTOP_NATIVE_LAUNCHER` for **Super+D** to use your own terminal and application launcher in a native Mytop session. Each setting takes an absolute path to an executable file. Use an executable wrapper if your program needs arguments. Clear the setting or leave it empty to restore the session default.
+
 Set `MYTOP_NATIVE_IDLE_LOCK_SECONDS` to a positive timeout to lock automatically after inactivity. The default is `0` (automatic locking off). The timeout tracks keyboard and pointer activity, and begins again after unlocking.
 
 Install Mako to receive desktop notifications in a direct native session. A nested preview leaves notifications with the parent desktop.
