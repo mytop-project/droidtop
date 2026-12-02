@@ -778,9 +778,9 @@ show_compartment() {
                         [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then
                         set -- --through-compositor "$@"
                     fi
-                    if ! "$viewer" "$@"; then
-                        kdialog --title 'Live VM viewer' --error \
-                            'Could not open or keep the selected live view. Refresh the workload and verify its console or graphics configuration.' || :
+                    if ! viewer_error=$("$viewer" "$@" 2>&1); then
+                        details=$(printf '%.512s' "$viewer_error" | LC_ALL=C tr '[:cntrl:]<>' ' ')
+                        kdialog --title 'Live VM viewer' --error "${details:-Could not open the live view. Refresh the workload and try again.}" || :
                     fi
                 ) </dev/null &
                 return 0
