@@ -5,6 +5,8 @@ import android.net.Uri
 import dev.droidtop.app.LibraryCore
 import dev.droidtop.library.LibraryEntry
 import dev.droidtop.library.LibraryEntryKind
+import dev.droidtop.library.imports.ImportPathIndex
+import dev.droidtop.library.imports.LaunchBoxImport
 import dev.droidtop.library.imports.PegasusImport
 import dev.droidtop.library.settings.CatalogGroup
 import dev.droidtop.library.settings.CatalogScreen
@@ -17,7 +19,7 @@ import kotlinx.coroutines.withContext
  * Settings > Library > Import from another frontend (mytop-project/tracker#724): what a person kept in another frontend,
  * brought into droidtop's favourites and collections, matched against the games droidtop already has. Only read: no
  * ROM is touched, moved or copied, and the other frontend's files are never written. Each import says how many of
- * its games were found. Slice 1: Pegasus (its collections and its favourites); Daijisho and LaunchBox follow.
+ * its games were found. Pegasus imports collections and favourites; LaunchBox imports favourites and play time.
  */
 object FrontendImportCatalog {
     const val SCREEN_ID = "frontend_import"
@@ -92,11 +94,12 @@ object FrontendImportCatalog {
         val library = LibraryCore.library(context)
         val entries = roms(context)
         val byId = entries.associateBy { it.id }
+        val pathIndex = ImportPathIndex(entries.map { it.id })
         val existing = library.getCollections().associateBy { it.name }
         var found = 0
         var total = 0
         for (collection in collections) {
-            val match = PegasusImport.match(collection.files, entries.map { it.id })
+            val match = PegasusImport.match(collection.files, pathIndex)
             total += collection.files.size
             found += match.ids.size
             if (match.ids.isEmpty()) continue
@@ -114,30 +117,28 @@ object FrontendImportCatalog {
 
     private suspend fun importLaunchBoxPlatform(context: Context, uri: Uri): String {
         val text = readText(context, uri) ?: return "That file could not be read"
-        val games = dev.droidtop.library.imports.LaunchBoxImport.parse(text)
+        val games = LaunchBoxImport.parse(text)
         if (games.isEmpty()) return "No LaunchBox game in that file"
         val library = LibraryCore.library(context)
         val entries = roms(context)
         val byId = entries.associateBy { it.id }
-        val paths = entries.map { it.id }
+        val pathIndex = ImportPathIndex(entries.map { it.id })
         val prefs = dev.droidtop.library.settings.CatalogPrefs.prefs(context)
         val done = withContext(Dispatchers.IO) { prefs.getStringSet(KEY_LAUNCHBOX_DONE, emptySet()).orEmpty().toMutableSet() }
         var found = 0
         var timed = 0
-        for (game in games) {
-            val entry = PegasusImport.match(listOf(game.matchPath), paths).ids.firstOrNull()?.let(byId::get) ?: continue
+        for ((game, path) in LaunchBoxImport.match(games, pathIndex)) {
+            val entry = byId[path] ?: continue
             found++
             if (game.favorite && !entry.favorite) library.toggleFavorite(entry)
-            // Play time as one session in "Your play", ending when LaunchBox last saw it played; once per game.
-            val key = game.id.ifEmpty { game.path }
-            if (game.playSeconds > 0 && key !in done) {
-                val end = dev.droidtop.library.imports.LaunchBoxImport.lastPlayedMs(game) ?: System.currentTimeMillis()
-                withContext(Dispatchers.IO) {
-                    dev.droidtop.library.settings.PlayLogStore.record(context, entry.id, entry.title, entry.systemId, end - game.playSeconds * 1000L, end)
-                }
-                done += key
-                timed++
+            val session = LaunchBoxImport.playSession(game, done, System::currentTimeMillis) ?: continue
+            withContext(Dispatchers.IO) {
+                dev.droidtop.library.settings.PlayLogStore.record(
+                    context, entry.id, entry.title, entry.systemId, session.startMs, session.endMs,
+                )
             }
+            done += session.importKey
+            timed++
         }
         withContext(Dispatchers.IO) { prefs.edit().putStringSet(KEY_LAUNCHBOX_DONE, done).apply() }
         return PegasusImport.reportLine(found, games.size, "LaunchBox") + if (timed > 0) "; play time added for $timed" else ""
