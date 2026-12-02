@@ -215,7 +215,6 @@ case "${1:-}" in
         export XDG_SESSION_TYPE=wayland
         locker=$(command -v swaylock)
         if [ "$desktop_mode" = --native-plasma ] &&
-            [ "${MYTOP_PLASMA_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&
             [ -x "@MYTOP_SESSION_DATADIR@/mytop-plasma-lock" ]; then
             locker="@MYTOP_SESSION_DATADIR@/mytop-plasma-lock"
         fi
