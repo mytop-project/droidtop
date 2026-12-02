@@ -489,6 +489,7 @@ show_compartment() {
         else
             set -- back 'Reload workload list' refresh 'Retry status for this selection'
         fi
+        set -- "$@" identity 'View workload IDs'
         if "$capabilities_available"; then
             set -- "$@" isolation 'View isolation details'
         fi
@@ -551,6 +552,11 @@ show_compartment() {
         case "$action" in
             refresh) continue ;;
             back) return 0 ;;
+            identity)
+                printf 'Compartment ID: %s\nBackend: %s\nRuntime ID: %s\n' "$workload_id" "$backend" "$instance" |
+                    kdialog --title 'Workload IDs' --textbox - 620 180 || :
+                continue
+                ;;
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
             console) show_console "$workload_id" "$label" "$instance" || return 0; continue ;;
             display) show_display "$workload_id" "$label" "$instance" || return 0; continue ;;
