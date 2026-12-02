@@ -585,7 +585,12 @@ show_display() (
         exit 0
     fi
     # This preview process owns the snapshot until its dialog closes.
-    kdialog --title "$title" --imgbox "$image_file" || :
+    kdialog --title "$title" --imgbox "$image_file" || {
+        result=$?
+        if [ "$result" -ne 1 ]; then
+            kdialog --title "$title" --error 'Could not open the VM display preview in the current session.' || :
+        fi
+    }
 )
 
 show_compartment() {
