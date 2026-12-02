@@ -453,7 +453,11 @@ show_capabilities() (
             (if has("plannedGuarantees") then
                 "Planned guarantees at startup: \(.plannedGuarantees | names("None verified"))\n"
              else "" end) +
-            (if .runtimeState == "shutoff" and .runtimeUnavailableReason == null and has("plannedGuarantees") then
+            (if .runtimeUnavailableReason == null and has("plannedGuarantees") and
+                (.runtimeState as $state |
+                    (if $backend == "LIBVIRT_QEMU_SESSION" then ["shutoff", "crashed"]
+                     elif $backend == "ROOTLESS_PODMAN" then ["stopped", "exited", "created", "configured", "initialized"]
+                     else [] end) | index($state) != null) then
                 "Required guarantees missing from the startup plan: \((.requiredGuarantees - .plannedGuarantees) | names("None"))\n"
              else "" end) +
             "Known remaining access: \(.capabilities.residualAuthority | names("None reported"))\n" +
