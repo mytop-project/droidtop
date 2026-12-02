@@ -517,6 +517,10 @@ EOF
                         --portal-capture-backend "$screencast_backend"
                 fi
             fi
+            if [ -x /usr/bin/mytop-view-compartment ] &&
+                printf '%s\n' "$compositor_help" | grep -Fq -- '--compartment-viewer PATH'; then
+                set -- "$@" --compartment-viewer /usr/bin/mytop-view-compartment
+            fi
             export XDG_SESSION_DESKTOP=mytop-native-plasma
             export QT_QPA_PLATFORM=wayland
             export XDG_MENU_PREFIX=plasma-

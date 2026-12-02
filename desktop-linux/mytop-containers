@@ -767,7 +767,12 @@ show_compartment() {
                 ;;
             live_display)
                 (
-                    if ! "$live_viewer" "$workload_id" "$instance" "$vm_execution"; then
+                    set -- "$workload_id" "$instance" "$vm_execution"
+                    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
+                        [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then
+                        set -- --through-compositor "$@"
+                    fi
+                    if ! "$live_viewer" "$@"; then
                         kdialog --title 'VM live display' --error \
                             'Could not open or keep the selected VM display. Refresh the workload and check its VNC configuration.' || :
                     fi
