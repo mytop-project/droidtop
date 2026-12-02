@@ -47,6 +47,8 @@ set `MYTOP_PLASMA_ADAPTERS=1` before running the preview. This gives the
 shell a private Wayland connection for window and workspace controls
 and enables both Plasma adapters. Use the patched `plasmashell` on
 `PATH` and a compositor with `--private-desktop-session` support.
+With the patched desktop shell, **Super+D** opens the Plasma panel menu.
+If the shell cannot be reached, the shortcut uses Fuzzel when installed.
 
 The adapter patches are based on KDE Plasma Workspace and Plasma Mobile
 6.6.7. Configure the patched Workspace with

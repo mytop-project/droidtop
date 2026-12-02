@@ -106,6 +106,10 @@ case "${1:-}" in
         fi
         if [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
             set -- "$@" --launcher "$launcher"
+        elif [ "$desktop_mode" = --native-plasma ] && [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ] &&
+            [ "${MYTOP_PLASMA_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&
+            [ -x "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher" ]; then
+            set -- "$@" --launcher "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher"
         elif launcher=$(command -v fuzzel); then
             set -- "$@" --launcher "$launcher"
         elif [ "$desktop_mode" = --native ]; then
