@@ -1,2 +1,3 @@
 #!/bin/sh
-exec swaylock --scaling solid_color --color 242238 --ring-color AAA4E6
+# Carabiner supervises the foreground locker; ignore other sessions’ swaylock options.
+exec swaylock --config /dev/null --scaling solid_color --color 242238 --ring-color AAA4E6
