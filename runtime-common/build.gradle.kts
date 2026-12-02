@@ -22,6 +22,7 @@ android {
             // The palette model and neutral job states are also shared source, compiled only here. The Compose
             // components which use them are compiled by :ui-shared, so no UI code enters :runtime-common.
             kotlin.srcDir("../vendor/mytop-ui/tokens/src/commonMain/kotlin")
+            kotlin.srcDir("../vendor/mytop-ui/format/src/commonMain/kotlin")
             kotlin.srcDir("../vendor/mytop-ui/components/src/commonMain/kotlin/dev/droidtop/library/settings")
             // The version and trust code droidtop and Enginehost share (vendor/mytop-net, mytop-project/mytop-net,
             // pinned as a submodule; docs/SPEC.md 12a "Shared trust code"): compiled in the same way as the notices.
@@ -56,6 +57,8 @@ dependencies {
     implementation("com.github.alesimula:murine-aircompressor:2.0.9")
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    // ValueFormat.time accepts a time zone from the shared formatter.
+    api(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
     // Real, moved-in dependency: the ES-DE theme engine (EsDeThemeParser/
     // EsDeTheme/SystemThemeColors/ThemeAssets/ThemePrefs/ThemeDownloader,

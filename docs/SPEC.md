@@ -21365,7 +21365,7 @@ percent (held under 100 until the file is whole) and a total. A plugin's own dow
 job's handle, so its bytes reach its row. **A job's status is an icon and a value on its bar** (owner, 2026-11-05, mytop-project/tracker#886, the rule in
 DESIGN-LANGUAGE.md "Status is an icon and a value, not a sentence"): a running row reads `↓ ▬▬▬▭ 1.2/3.4 GB`, the
 icon `PluginJobsScreen.iconOf` (`JobIcon`: download, upload, install for a store's install, update, check, sync, scan,
-work; its word is the description), the value `compactValue` (`ValueFormat.fraction`, `countFraction`, else the
+work; its word is the description), the value `compactValue` (transfer sizes from the shared `ValueFormat`, item counts, or the
 percent) in `CompactValue`, a box as wide as the widest value of its shape in tabular figures. The words under the
 title do not change while it counts (`standingLine`: the reason it stands still, else nothing, then who runs it);
 time left, speed and the percent are on the job's page. A text-only place (a game's button and menu row, Home's
@@ -22623,7 +22623,10 @@ Not in this step, and why: a success tone (it needs its colours in mytop-ui's no
 
 ### Values: one formatter (decided 2026-10-14, mytop-project/tracker#485 F2a)
 
-Every value a person reads that is a size, a time or a state goes through one formatter, `ValueFormat` (`runtime-common`, `dev.droidtop.library.format`). It is in `runtime-common`, not `:ui-shared`, because `:library-core` formats too (store sizes, free space) and cannot depend on a Compose module. The rules:
+Every value a person reads that is a size, a time or a state goes through one formatter,
+`ValueFormat` (`mytop-ui:format`, `dev.droidtop.lib.ui.format`). Droidtop and Pythia share
+this platform-neutral implementation (mytop-project/tracker#867 and #960). Droidtop compiles
+the pinned source in `runtime-common` so `library-core` can format values without Compose.
 
 - **Sizes** are decimal, as storage is sold and as Android's Settings counts it: whole KB and MB (never "0 MB" for something that exists), one decimal for GB and TB ("12 KB", "420 MB", "1.5 GB"). Free space reads "12.3 GB free of 128.0 GB".
 - **Durations** leave out what is zero: "2 h 5 min", "2 h", "45 min", "Under a minute". The caller says what absence means ("Not played yet", or nothing); a duration never reads "0 min". A screen reader hears whole words ("2 hours 5 minutes").
