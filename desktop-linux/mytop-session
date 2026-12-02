@@ -71,6 +71,8 @@ case "${1:-}" in
             fi
             export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell
             desktop_mode=--native-plasma
+        elif [ "$desktop_mode" = --native-plasma ]; then
+            export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.desktop
         fi
         private_plasma_bus=false
         plasma_session_flag=--desktop-session
