@@ -30,7 +30,10 @@ if ! grep -Fxq 'mytop-plasma-adapters-v1' "$plasma_exec.mytop-adapters-v1" 2>/de
         /*) ;;
         *) config_root=${HOME:?Lavender needs a user home}/.config ;;
     esac
-    XDG_CONFIG_HOME=$config_root/mytop/stock-plasma-preview
+    case "${MYTOP_PLASMA_SHELL_PLUGIN:-}" in
+        org.kde.plasma.mobileshell) XDG_CONFIG_HOME=$config_root/mytop/stock-mobile-preview ;;
+        *) XDG_CONFIG_HOME=$config_root/mytop/stock-plasma-preview ;;
+    esac
     (umask 077; mkdir -p -- "$XDG_CONFIG_HOME")
     export XDG_CONFIG_HOME
 fi

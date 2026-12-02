@@ -57,13 +57,21 @@ case "${1:-}" in
         fi
         run_session startlxqtwayland
         ;;
-    --native|--native-lxqt|--native-plasma)
+    --native|--native-lxqt|--native-plasma|--native-lilac)
         # The user manager may publish an empty DISPLAY for a session with
         # no XWayland. Empty values must not turn a greeter login into a nested one.
         [ -n "${WAYLAND_DISPLAY:-}" ] || unset WAYLAND_DISPLAY
         [ -n "${WAYLAND_SOCKET:-}" ] || unset WAYLAND_SOCKET
         [ -n "${DISPLAY:-}" ] || unset DISPLAY
         desktop_mode=$1
+        if [ "$desktop_mode" = --native-lilac ]; then
+            if [ ! -r /usr/share/plasma/shells/org.kde.plasma.mobileshell/metadata.json ]; then
+                printf '%s\n' 'Install Plasma Mobile to launch Lilac (Preview).' >&2
+                exit 1
+            fi
+            export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell
+            desktop_mode=--native-plasma
+        fi
         private_plasma_bus=false
         plasma_session_flag=--desktop-session
         direct_backend=false
@@ -473,7 +481,7 @@ case "${1:-}" in
         ;;
     '') ;;
     *)
-        printf '%s\n' 'Usage: mytop-session [--lxqt | --native | --native-lxqt | --native-plasma]' >&2
+        printf '%s\n' 'Usage: mytop-session [--lxqt | --native | --native-lxqt | --native-plasma | --native-lilac]' >&2
         exit 2
         ;;
 esac
