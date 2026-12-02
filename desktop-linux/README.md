@@ -26,8 +26,13 @@ When the Fedora 45 Unstable package is published, install
 `mytop-plasma-session` from the Mytop desktop RPM repository to add the
 preview login entry. It uses the shared native session package and Plasma
 Workspace. The existing `mytop-desktop-session` package provides the
-LXQt login entry. For the patched Workspace and Mobile packages, see the
-[Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45).
+LXQt login entry.
+
+Plasma's per-display tasks and workspace widgets require the patched
+Plasma Workspace RPMs from the separate Mytop Plasma preview repository.
+Use the matching patched Mobile RPMs for the mobile shell. See the
+[Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45)
+for the pinned source overlays and repository setup.
 
 Select **Mytop (Native Plasma Preview)** in the display manager or run
 `mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
