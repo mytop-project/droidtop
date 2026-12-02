@@ -105,7 +105,10 @@ If the menu is unavailable, use LXQt's **Log Out** action. Older compositor
 versions may end the session immediately when you press the shortcut.
 
 **Mytop Containers** lists the configured workloads by name and compartment
-ID. Select a container or VM to view its state and request start or stop.
+ID. With a compatible agent, the list shows a status snapshot for all
+workloads and offers **Refresh workload list**. A workload whose provider
+does not report its state shows **Status unavailable**. Select one to
+inspect it again and request start or stop.
 A VM stop requests graceful shutdown. Refresh to see when it finishes.
 For a running libvirt VM with an available serial console, select
 **Preview serial output** to view a short, read-only sample. The action

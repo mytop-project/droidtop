@@ -47,7 +47,11 @@ console_available=false
 display_available=false
 capabilities_available=false
 bound_lifecycle=false
+bulk_status_available=false
 agent_help=$("$agent" --help 2>/dev/null || :)
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-statuses [SOCKET]'; then
+    bulk_status_available=true
+fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-console [SOCKET] ID UUID'; then
     console_available=true
 fi
@@ -416,30 +420,47 @@ show_compartment() {
     done
 }
 
-while :; do
-    if ! inventory=$("$agent" compartments); then
-        recover_inventory unavailable || break
-        continue
-    fi
-    if ! workloads=$(printf '%s\n' "$inventory" | jq -ecs '
+format_workload_list() {
+    jq -ecs --argjson live "$1" '
         def matches($pattern): type == "string" and test($pattern);
+        def readable_state:
+            if . == null then "Status unavailable"
+            elif . == "shutoff" or . == "exited" then "Stopped"
+            elif . == "shutting-down" or . == "stopping" then "Stopping"
+            else gsub("-"; " ") | (.[0:1] | ascii_upcase) + .[1:] end;
         select(length == 1) | .[0] | arrays |
         select(all(.[]; type == "object" and
             (.id | matches("^[a-z][a-z0-9-]{0,63}$")) and
             (.name | matches("^[^[:cntrl:]]{1,128}$")) and
             (.runtime | type == "object" and
                 (.backend | matches("^[A-Z][A-Z0-9_]*$")) and
-                (.instanceId | matches("^[A-Za-z0-9_-]{1,128}$"))))) |
+                (.instanceId | matches("^[A-Za-z0-9_-]{1,128}$"))) and
+            (if $live then has("state") and (.state == null or (.state | matches("^[a-z][a-z-]{0,31}$"))) else true end))) |
         select(length == (map(.id) | unique | length)) |
         map(. + {label: (
             (.name | gsub("[<>]"; "")) + " (" +
             (if .runtime.backend == "ROOTLESS_PODMAN" then "Container"
              elif .runtime.backend == "LIBVIRT_QEMU_SESSION" then "VM"
              else .runtime.backend end) + ", " + .id + ")"
-        )})
-    ' 2>/dev/null); then
-        kdialog --title 'Mytop Containers' --yesno 'The service returned an invalid workload list. Try again?' || break
-        continue
+        )}) |
+        map(. + {listLabel: (if $live then .label + " — " + (.state | readable_state) else .label end)})
+    ' 2>/dev/null
+}
+
+while :; do
+    if "$bulk_status_available" &&
+        snapshot=$("$agent" compartment-statuses 2>/dev/null) &&
+        workloads=$(printf '%s\n' "$snapshot" | format_workload_list true); then
+        :
+    else
+        if ! inventory=$("$agent" compartments); then
+            recover_inventory unavailable || break
+            continue
+        fi
+        if ! workloads=$(printf '%s\n' "$inventory" | format_workload_list false); then
+            kdialog --title 'Mytop Containers' --yesno 'The service returned an invalid workload list. Try again?' || break
+            continue
+        fi
     fi
     if [ "$workloads" = '[]' ]; then
         recover_inventory empty || break
@@ -450,16 +471,19 @@ while :; do
     while IFS= read -r id && IFS= read -r label; do
         set -- "$@" "$id" "$label"
     done <<ROWS
-$(printf '%s\n' "$workloads" | jq -r '.[] | .id, .label')
+$(printf '%s\n' "$workloads" | jq -r '.[] | .id, .listLabel')
 ROWS
     if "$enrollment_available"; then
         set -- "$@" __enroll__ 'Enroll an existing workload'
     fi
-    selected=$(kdialog --title 'Mytop Containers' --menu 'Select a workload' "$@") || break
-    if [ "$selected" = __enroll__ ]; then
-        enroll_workload
-        continue
+    if "$bulk_status_available"; then
+        set -- "$@" __refresh__ 'Refresh workload list'
     fi
+    selected=$(kdialog --title 'Mytop Containers' --menu 'Select a workload' "$@") || break
+    case "$selected" in
+        __enroll__) enroll_workload; continue ;;
+        __refresh__) continue ;;
+    esac
     entry=$(printf '%s\n' "$workloads" | jq -ec --arg id "$selected" '.[] | select(.id == $id)') || continue
     label=$(printf '%s\n' "$entry" | jq -r '.label')
     backend=$(printf '%s\n' "$entry" | jq -r '.runtime.backend')

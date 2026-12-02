@@ -152,7 +152,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   ID and checks lifecycle replies against the selected runtime. Podman and
   libvirt guests remain individually selectable when other workloads are
   running. The menu shows a graceful VM shutdown as pending until inspection
-  reports that it has stopped.
+  reports that it has stopped. The list uses a single status snapshot from
+  compatible agents, with states obtained by provider. Opening a workload
+  rechecks its state before offering lifecycle actions. A failed provider
+  lookup leaves its rows selectable with status unavailable.
 
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
