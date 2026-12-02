@@ -44,8 +44,17 @@ else
 fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
 console_available=false
-if "$agent" --help 2>/dev/null | grep -Fq -- 'compartment-console [SOCKET] ID UUID'; then
+capabilities_available=false
+bound_lifecycle=false
+agent_help=$("$agent" --help 2>/dev/null || :)
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-console [SOCKET] ID UUID'; then
     console_available=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] ID INSTANCE'; then
+    capabilities_available=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'ID [--instance INSTANCE]'; then
+    bound_lifecycle=true
 fi
 
 reply_reason() {
@@ -76,6 +85,43 @@ confirmed_reply() {
         select(.type == "completed" and .operation == $operation and .containerId == $instance)
     ' 2>/dev/null
 }
+
+request_lifecycle() {
+    if "$bound_lifecycle"; then
+        "$agent" "compartment-$1" "$2" --instance "$3"
+    else
+        "$agent" "compartment-$1" "$2"
+    fi
+}
+
+show_capabilities() (
+    title="Isolation details — $2"
+    if reply=$("$agent" compartment-capabilities "$1" "$4"); then
+        if ! report=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg backend "$3" --arg instance "$4" '
+            def names:
+                arrays | select(all(.[]; type == "string" and test("^[A-Z][A-Z0-9_]{0,63}$"))) |
+                map(ascii_downcase | gsub("_"; " ")) |
+                if length == 0 then "None" else join(", ") end;
+            select(length == 1) | .[0] | objects |
+            select(.type == "report" and .compartmentId == $id and
+                .capabilities.runtime.backend == $backend and .capabilities.runtime.instanceId == $instance) |
+            "Required guarantees: \(.requiredGuarantees | names)\n" +
+            "Verified guarantees: \(.capabilities.effectiveGuarantees | names)\n" +
+            "Known remaining authority: \(.capabilities.residualAuthority | names)\n" +
+            "Unmet requirements: \(.unmetGuarantees | names)" +
+            (if .runtimeUnavailableReason != null then
+                "\n\nThe service could not verify the workload state."
+             else "" end)
+        ' 2>/dev/null); then
+            kdialog --title "$title" --error 'The service did not confirm the isolation details for this workload. Reload the list before retrying.' || :
+            exit 1
+        fi
+        kdialog --title "$title" --msgbox "$report" || :
+    else
+        message=$(operation_error "$reply" "$?")
+        kdialog --title "$title" --error "$message" || :
+    fi
+)
 
 show_console() (
     title="Serial output — $2"
@@ -111,7 +157,7 @@ show_compartment() {
     instance=$4
     while :; do
         state=
-        if reply=$("$agent" compartment-inspect "$workload_id"); then
+        if reply=$(request_lifecycle inspect "$workload_id" "$instance"); then
             state=$(confirmed_reply "$reply" inspect "$instance" | jq -er '
                 .state | strings | select(test("^[a-z][a-z-]{0,31}$"))
             ' 2>/dev/null) || state=
@@ -121,6 +167,9 @@ show_compartment() {
         fi
 
         set -- refresh 'Refresh status' back 'Back to workloads'
+        if "$capabilities_available"; then
+            set -- "$@" isolation 'View isolation details'
+        fi
         case "$state" in
             running|paused|blocked) set -- "$@" stop 'Stop' ;;
             stopped|exited|created|configured|initialized|shutoff|crashed) set -- "$@" start 'Start' ;;
@@ -134,13 +183,14 @@ show_compartment() {
         case "$action" in
             refresh) continue ;;
             back) return 0 ;;
+            isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
             console) show_console "$workload_id" "$label" "$instance" || return 0; continue ;;
             start) ;;
             stop) kdialog --title 'Mytop Containers' --yesno "Stop $label?" || continue ;;
             *) return 0 ;;
         esac
 
-        if reply=$("$agent" "compartment-$action" "$workload_id"); then
+        if reply=$(request_lifecycle "$action" "$workload_id" "$instance"); then
             if ! confirmed_reply "$reply" "$action" "$instance" >/dev/null; then
                 kdialog --title 'Mytop Containers' --error 'The service did not confirm the selected workload. Return to the list to reload it.' || :
                 return 0

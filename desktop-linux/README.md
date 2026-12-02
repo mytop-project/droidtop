@@ -86,6 +86,9 @@ A VM stop requests graceful shutdown. Refresh to see when it finishes.
 For a running libvirt VM with an available serial console, select
 **Preview serial output** to view a short, read-only sample. The action
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
+With an agent that supports `compartment-capabilities`, **View isolation
+details** shows verified guarantees, known remaining authority, and any
+requirements that block startup.
 
 Install KDialog, jq, and a Mytop container agent that supports
 `compartments` and the `compartment-*` lifecycle commands. Set
