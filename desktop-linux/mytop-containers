@@ -19,8 +19,8 @@ command -v kdialog >/dev/null 2>&1 || {
     fi
     exit 1
 }
-supports_compartments() {
-    "$1" --help 2>/dev/null | grep -Fq -- 'compartment-inspect'
+supports_bound_lifecycle() {
+    printf '%s\n' "$1" | grep -Fq -- 'ID [--instance INSTANCE]'
 }
 
 user_agent=
@@ -33,13 +33,24 @@ case "${HOME:-}" in
         ;;
 esac
 path_agent=$(command -v mytop-container-agent || :)
-if [ -n "$user_agent" ] && supports_compartments "$user_agent"; then
-    agent=$user_agent
-elif [ -n "$path_agent" ] && [ "$path_agent" != "$user_agent" ] && supports_compartments "$path_agent"; then
-    agent=$path_agent
-elif [ -z "$user_agent$path_agent" ]; then
+agent=
+agent_help=
+for candidate in "$user_agent" "$path_agent"; do
+    [ -n "$candidate" ] && [ "$candidate" != "$agent" ] || continue
+    help=$("$candidate" --help 2>/dev/null) || continue
+    printf '%s\n' "$help" | grep -Fq -- 'compartment-inspect' || continue
+    # Preserve the local preference when both clients support instance IDs.
+    if [ -z "$agent" ] || supports_bound_lifecycle "$help"; then
+        agent=$candidate
+        agent_help=$help
+    fi
+    if supports_bound_lifecycle "$agent_help"; then
+        break
+    fi
+done
+if [ -z "$user_agent$path_agent" ]; then
     error 'Install the Mytop container agent and start its user service.'
-else
+elif [ -z "$agent" ]; then
     error 'Could not find a working Mytop container client with compartment support. Check the agent installation and Java runtime.'
 fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
@@ -50,7 +61,6 @@ bound_lifecycle=false
 pause_available=false
 resume_available=false
 bulk_status_available=false
-agent_help=$("$agent" --help 2>/dev/null || :)
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-statuses [SOCKET]'; then
     bulk_status_available=true
 fi
@@ -63,7 +73,7 @@ fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] ID INSTANCE'; then
     capabilities_available=true
 fi
-if printf '%s\n' "$agent_help" | grep -Fq -- 'ID [--instance INSTANCE]'; then
+if supports_bound_lifecycle "$agent_help"; then
     bound_lifecycle=true
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-pause [SOCKET] ID --instance INSTANCE'; then

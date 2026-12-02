@@ -152,7 +152,11 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   relayed from Dot, is that the daemon "must manage multiple containers and
   multiple VMs concurrently". The native Mytop Containers menu uses the agent's
   same-user socket through its CLI. It selects workloads by durable compartment
-  ID and checks lifecycle replies against the selected runtime. Podman and
+  ID and checks lifecycle replies against the selected runtime. Lifecycle
+  mutations also carry the selected runtime instance ID in the request. A
+  client that cannot send it may inspect workloads but cannot start or stop
+  them from the menu. If both a user-local and packaged client are present,
+  the menu prefers a client that can send the instance ID. Podman and
   libvirt guests remain individually selectable when other workloads are
   running. The menu shows a graceful VM shutdown as pending until inspection
   reports that it has stopped. The list uses a single status snapshot from
