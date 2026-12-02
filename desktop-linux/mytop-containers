@@ -107,8 +107,11 @@ show_capabilities() (
                 .capabilities.runtime.backend == $backend and .capabilities.runtime.instanceId == $instance) |
             "Required guarantees: \(.requiredGuarantees | names("None configured"))\n" +
             "Verified guarantees: \(.capabilities.effectiveGuarantees | names("None verified"))\n" +
+            (if has("plannedGuarantees") then
+                "Expected on startup: \(.plannedGuarantees | names("None verified"))\n"
+             else "" end) +
             "Known remaining authority: \(.capabilities.residualAuthority | names("None reported"))\n" +
-            "Unmet requirements: \(.unmetGuarantees | names("None"))" +
+            "Requirements unmet now: \(.unmetGuarantees | names("None"))" +
             (if .runtimeUnavailableReason != null then
                 "\n\nThe service could not verify the workload state."
              else "" end)

@@ -98,7 +98,8 @@ For a running libvirt VM with an available serial console, select
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
 With an agent that supports `compartment-capabilities`, **View isolation
 details** shows verified guarantees, known remaining authority, and any
-requirements that block startup.
+requirements that are still unmet. For a stopped VM, compatible agents
+also report guarantees supported by its startup configuration.
 
 Install KDialog, jq, and a Mytop container agent that supports
 `compartments` and the `compartment-*` lifecycle commands. Set
