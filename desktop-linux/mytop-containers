@@ -215,13 +215,28 @@ edit_vm_policy() (
     label=$2
     instance=$3
     title="Isolation requirement — $label"
-    policy=$(kdialog --title "$title" --menu 'Choose the rule for future VM starts and resumes.' \
-        add 'Require a separate kernel' remove 'Clear the separate-kernel requirement') || exit 0
-    case "$policy" in
-        add) expected=SEPARATE_KERNEL ;;
-        remove) expected='!SEPARATE_KERNEL' ;;
-        *) exit 0 ;;
-    esac
+    if ! report=$("$agent" compartment-capabilities "$id" "$instance") ||
+        ! current=$(printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" '
+            select(length == 1) | .[0] | objects |
+            select(.type == "report" and .compartmentId == $id and
+                .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
+                .capabilities.runtime.instanceId == $instance) |
+            .requiredGuarantees | arrays |
+            if index("SEPARATE_KERNEL") != null then "required" else "optional" end
+        ' 2>/dev/null); then
+        kdialog --title "$title" --error 'Could not confirm the VM’s current isolation rule. Refresh the workload list and retry.' || :
+        exit 0
+    fi
+    if [ "$current" = required ]; then
+        policy=remove
+        expected='!SEPARATE_KERNEL'
+        prompt='This VM currently requires a separate kernel. Clear that requirement for future starts and resumes?'
+    else
+        policy=add
+        expected=SEPARATE_KERNEL
+        prompt='This VM has no separate-kernel requirement. Require one for future starts and resumes?'
+    fi
+    kdialog --title "$title" --yesno "$prompt" || exit 0
     update_inventory "$title" 'Isolation requirement saved.' "$id" "$instance" "$expected" \
         set-requirements "$id" LIBVIRT_QEMU_SESSION "$instance" "--$policy" SEPARATE_KERNEL
 )
@@ -562,7 +577,7 @@ show_compartment() {
         if "$unenrollment_available"; then
             set -- "$@" unenroll 'Remove from inventory'
         fi
-        if "$edit_policy_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ]; then
+        if "$edit_policy_available" && "$capabilities_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ]; then
             set -- "$@" policy 'Change the VM isolation requirement'
         fi
         if "$bound_lifecycle"; then
