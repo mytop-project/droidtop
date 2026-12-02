@@ -95,8 +95,16 @@ case "${1:-}" in
                 exit 1
             fi
             export MYTOP_PLASMA_EXEC="$plasma_shell"
+            plasma_adapters=${MYTOP_PLASMA_ADAPTERS:-auto}
+            case "$plasma_adapters" in
+                auto|0|1) ;;
+                *)
+                    printf '%s\n' 'Set MYTOP_PLASMA_ADAPTERS to auto, 0, or 1.' >&2
+                    exit 1
+                    ;;
+            esac
             if printf '%s\n' "$compositor_help" | grep -Fq -- '--private-desktop-session PATH'; then
-                case "${MYTOP_PLASMA_ADAPTERS:-auto}" in
+                case "$plasma_adapters" in
                     1)
                         plasma_session_flag=--private-desktop-session
                         ;;
@@ -107,11 +115,11 @@ case "${1:-}" in
                         fi
                         ;;
                 esac
-            elif [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ]; then
+            elif [ "$plasma_adapters" = 1 ]; then
                 printf '%s\n' 'Update mytop-compositor for the Plasma task and workspace adapters.' >&2
                 exit 1
             fi
-            if [ "${MYTOP_PLASMA_ADAPTERS:-auto}" = auto ] &&
+            if [ "$plasma_adapters" = auto ] &&
                 [ "$plasma_session_flag" != --private-desktop-session ]; then
                 printf '%s\n' 'The Mytop Plasma task and workspace adapters are unavailable. Taskbars and workspace controls may be incomplete.' >&2
             fi
