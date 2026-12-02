@@ -143,6 +143,12 @@ case "${1:-}" in
                 exit 1
             fi
         fi
+        if [ "$desktop_mode" = --native-plasma ] &&
+            printf '%s\n' "$compositor_help" | grep -Fq -- '--runner PATH' &&
+            runner=$(command -v krunner); then
+            set -- "$@" --runner "$runner"
+        fi
+
         if [ -n "${MYTOP_NATIVE_LAUNCHER:-}" ]; then
             require_native_shortcut_executable MYTOP_NATIVE_LAUNCHER "$MYTOP_NATIVE_LAUNCHER"
             set -- "$@" --launcher "$MYTOP_NATIVE_LAUNCHER"

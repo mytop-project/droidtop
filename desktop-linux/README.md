@@ -62,6 +62,8 @@ older patched build that has no marker. Stock Plasma starts on the regular
 Wayland connection by default.
 With the patched desktop shell, **Super+D** opens the Plasma panel menu.
 If the shell cannot be reached, the shortcut uses Fuzzel when installed.
+**Alt+Space** opens KRunner when it is installed and the compositor
+supports the runner shortcut.
 
 The adapter patches are based on KDE Plasma Workspace and Plasma Mobile
 6.6.7. Configure the patched Workspace with
