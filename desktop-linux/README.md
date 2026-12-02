@@ -128,6 +128,8 @@ entry in that inventory. The agent configuration lives in
 With a compatible agent, choose **Enroll an existing workload** to add
 a rootless Podman container or libvirt session VM by its full runtime ID.
 The desktop can restart the user service after saving the enrollment.
+Choose **Remove from inventory** to remove only the selected enrollment.
+The container or VM stays in its current state.
 
 Refresh the selected workload before retrying an unconfirmed operation.
 For details, run `journalctl --user -u mytop-container-agent.service`.

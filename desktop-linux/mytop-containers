@@ -72,6 +72,10 @@ enrollment_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'enroll ID NAME BACKEND INSTANCE'; then
     enrollment_available=true
 fi
+unenrollment_available=false
+if printf '%s\n' "$agent_help" | grep -Fq -- 'unenroll ID BACKEND INSTANCE'; then
+    unenrollment_available=true
+fi
 
 enroll_workload() (
     title='Enroll a workload'
@@ -86,28 +90,37 @@ enroll_workload() (
     id=$(kdialog --title "$title" --inputbox 'Choose a permanent compartment ID using lowercase letters, digits and hyphens. Start with a letter.') || exit 0
     name=$(kdialog --title "$title" --inputbox 'Choose the name shown in Mytop Containers.' "$id") || exit 0
     kdialog --title "$title" --yesno 'Add this workload to your local inventory? The user service may use a different file if it has a path override.' || exit 0
-    error_file=$(mktemp) || error 'Could not prepare the enrollment.'
+    update_inventory "$title" 'Workload enrolled.' "$id" "$instance" enroll "$id" "$name" "$backend" "$instance"
+)
+
+update_inventory() (
+    title=$1
+    success_message=$2
+    id=$3
+    instance=$4
+    shift 4
+    error_file=$(mktemp) || error 'Could not prepare the inventory change.'
     trap 'rm -f -- "$error_file"' EXIT
-    if reply=$("$agent" enroll "$id" "$name" "$backend" "$instance" 2>"$error_file"); then
+    if reply=$("$agent" "$@" 2>"$error_file"); then
         if printf '%s\n' "$reply" | jq -es --arg id "$id" --arg instance "$instance" '
             select(length == 1) | .[0] | objects |
             select(.compartmentId == $id and .instanceId == $instance and .restartRequired == true)
         ' >/dev/null 2>&1; then
             if command -v systemctl >/dev/null 2>&1; then
-                if kdialog --title "$title" --yesno 'Workload enrolled. Restart the user service now to load the updated inventory?'; then
+                if kdialog --title "$title" --yesno "$success_message Restart the user service now to load the updated inventory?"; then
                     if ! systemctl --user restart mytop-container-agent.service; then
-                        kdialog --title "$title" --error 'The workload was saved, but the service could not restart. Check its user service log.' || :
+                        kdialog --title "$title" --error 'The inventory was updated, but the service could not restart. Check its user service log.' || :
                     fi
                 fi
             else
-                kdialog --title "$title" --msgbox 'Workload enrolled. Restart the user service to load the updated inventory.' || :
+                kdialog --title "$title" --msgbox "$success_message Restart the user service to load the updated inventory." || :
             fi
         else
-            kdialog --title "$title" --error 'The client did not confirm enrollment. Check the local inventory before trying again.' || :
+            kdialog --title "$title" --error 'The client did not confirm the change. Check the local inventory before trying again.' || :
         fi
     else
         {
-            printf '%s\n\n' 'Could not enroll the workload.'
+            printf '%s\n\n' 'Could not update the workload inventory.'
             head -c 8192 "$error_file" | LC_ALL=C tr -cd '\011\012\040-\073\075\077-\176'
         } | kdialog --title "$title" --textbox - 460 250 || :
     fi
@@ -306,6 +319,9 @@ show_compartment() {
         if "$capabilities_available"; then
             set -- "$@" isolation 'View isolation details'
         fi
+        if "$unenrollment_available"; then
+            set -- "$@" unenroll 'Remove from inventory'
+        fi
         case "$state" in
             running|paused|blocked) set -- "$@" stop 'Stop' ;;
             stopped|exited|created|configured|initialized|shutoff|crashed) set -- "$@" start 'Start' ;;
@@ -327,6 +343,12 @@ show_compartment() {
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
             console) show_console "$workload_id" "$label" "$instance" || return 0; continue ;;
             display) show_display "$workload_id" "$label" "$instance" || return 0; continue ;;
+            unenroll)
+                kdialog --title 'Remove from inventory' --yesno "Remove $label from the local inventory? The container or VM stays in its current state." || continue
+                update_inventory 'Remove from inventory' 'Workload removed from the inventory.' "$workload_id" "$instance" \
+                    unenroll "$workload_id" "$backend" "$instance"
+                return 0
+                ;;
             start) ;;
             stop) kdialog --title 'Mytop Containers' --yesno "Stop $label?" || continue ;;
             *) return 0 ;;
