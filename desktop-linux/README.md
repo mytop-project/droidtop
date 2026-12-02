@@ -70,7 +70,8 @@ ships its matching `plasmashell.mytop-adapters-v1` marker. Set
 older patched build that has no marker. Stock Plasma starts on the regular
 Wayland connection by default.
 With the patched desktop shell, **Super+D** opens the Plasma panel menu.
-If the shell cannot be reached, the shortcut uses Fuzzel when installed.
+If the shell cannot open a launcher, the shortcut uses Fuzzel when installed.
+KRunner is the fallback when Fuzzel is unavailable and the session bus is known.
 **Super+Enter** opens Konsole when installed and falls back to Foot.
 **Alt+Space** opens KRunner when it is installed and the compositor
 supports the runner shortcut.

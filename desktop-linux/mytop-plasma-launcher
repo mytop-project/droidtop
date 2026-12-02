@@ -30,5 +30,11 @@ if command -v fuzzel >/dev/null 2>&1; then
     exec fuzzel
 fi
 
+# KRunner can reuse a process on the session bus. Only use it when the
+# helper was able to select the correct bus for this login.
+if [ "$#" -gt 0 ] && command -v krunner >/dev/null 2>&1; then
+    exec krunner
+fi
+
 printf '%s\n' 'Could not open the Plasma menu. Use the panel launcher or install Fuzzel.' >&2
 exit 1
