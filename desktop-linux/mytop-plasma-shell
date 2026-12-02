@@ -5,7 +5,7 @@ set -eu
 if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] &&
     command -v dbus-update-activation-environment >/dev/null 2>&1; then
     set -- WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
-        XDG_SESSION_DESKTOP QT_QPA_PLATFORM XDG_MENU_PREFIX
+        XDG_SESSION_DESKTOP XDG_MENU_PREFIX
     # The private bus starts before Mytop strips the outer display from its children.
     # Publish an empty value too when this session has no XWayland display.
     set -- "$@" "DISPLAY=${DISPLAY:-}"
@@ -43,7 +43,9 @@ if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] ||
 fi
 
 # Mytop supervises this process and ends the session when the shell exits.
-set -- "$plasma_exec" --no-respawn
+# Wayland is required for the shell's private connection. Pass it as a
+# shell argument so apps it launches can still choose their own Qt backend.
+set -- "$plasma_exec" -platform wayland --no-respawn
 if [ -n "${MYTOP_PLASMA_SHELL_PLUGIN:-}" ]; then
     set -- "$@" --shell-plugin "$MYTOP_PLASMA_SHELL_PLUGIN"
 fi
