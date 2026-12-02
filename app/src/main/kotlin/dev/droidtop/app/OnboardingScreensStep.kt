@@ -202,7 +202,7 @@ internal fun ScreensStep(
         }
         if (screens.size > 1) {
             TextButton(onClick = { identifying.show(context, screens.map { (facts, name) -> facts.displayId to name }) }) {
-                Text("Identify screens")
+                Text(stringResource(R.string.onboarding_identify_screens))
             }
         }
         StepNote("Settings > Displays changes it later, and the Quick Menu can swap them.")
