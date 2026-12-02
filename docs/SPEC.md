@@ -4863,7 +4863,9 @@ the `ContainerRuntime` interface that already exists (§3):
   draws and samples nothing. The window (`PerformanceOverlayHost`, `:app`) is a never-focused, never-touchable
   text view in the top-left corner of the display the game was launched on (`LaunchLedger.last`); it exists
   while the level is not Off and droidtop believes a game it launched is still running, and it is removed
-  with the level or when the ledger forgets the game. It rides droidtop's accessibility overlay when that
+  when the level turns Off or the ledger forgets the game, even when the readings have stayed the same.
+  Sampling stops with the window and starts fresh for the next tracked game. Setting corner or size
+  applies to the window as soon as the setting changes. It rides droidtop's accessibility overlay when that
   service is on (no grant, as the keyboard overlay does, "Typing on the add-on display") and otherwise an application overlay, which
   needs "Display over other apps": with neither, the Overlay row's value reads "Needs display over apps"
   and A opens that grant's screen (the permission table under "Permissions", mytop-project/tracker#830, lists it).
