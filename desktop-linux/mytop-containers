@@ -644,11 +644,19 @@ format_workload_list() {
 }
 
 while :; do
+    prompt='Select a workload'
     if "$bulk_status_available" &&
         snapshot=$("$agent" compartment-statuses 2>/dev/null) &&
         workloads=$(printf '%s\n' "$snapshot" | format_workload_list true); then
-        :
+        if printf '%s\n' "$workloads" | jq -e 'any(.[]; .state == null)' >/dev/null; then
+            prompt='Some statuses are unavailable. Select a workload to check it directly.'
+        fi
     else
+        if "$bulk_status_available"; then
+            prompt='Could not refresh workload statuses. Select a workload to check it directly.'
+        else
+            prompt='Select a workload to check its status.'
+        fi
         if ! inventory=$("$agent" compartments); then
             recover_inventory unavailable || break
             continue
@@ -678,7 +686,7 @@ ROWS
     if "$inventory_reload_available"; then
         set -- "$@" __reload__ 'Reload service inventory'
     fi
-    selected=$(kdialog --title 'Mytop Containers' --menu 'Select a workload' "$@") || break
+    selected=$(kdialog --title 'Mytop Containers' --menu "$prompt" "$@") || break
     case "$selected" in
         __enroll__) enroll_workload; continue ;;
         __refresh__) continue ;;
