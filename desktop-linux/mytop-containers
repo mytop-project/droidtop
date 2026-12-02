@@ -65,20 +65,29 @@ if printf '%s\n' "$agent_help" | grep -Fq -- 'check-inventory'; then
     inventory_check_available=true
 fi
 
-recover_service() {
+recover_inventory() {
+    problem=$1
     set -- retry 'Try again' cancel 'Close'
-    if command -v systemctl >/dev/null 2>&1; then
-        set -- "$@" start 'Start the user service'
+    if [ "$problem" = empty ]; then
+        message="No compartments are configured. $inventory_help Restart the user service after changing the inventory."
+        if command -v systemctl >/dev/null 2>&1; then
+            set -- "$@" restart 'Restart the user service'
+        fi
+    else
+        message='Could not load workloads. Check the Mytop container user service.'
+        if command -v systemctl >/dev/null 2>&1; then
+            set -- "$@" start 'Start the user service'
+        fi
     fi
     if "$inventory_check_available"; then
         set -- "$@" check 'Check local inventory'
     fi
-    choice=$(kdialog --title 'Mytop Containers' --menu 'Could not load workloads. Check the Mytop container user service.' "$@") || return 1
+    choice=$(kdialog --title 'Mytop Containers' --menu "$message" "$@") || return 1
     case "$choice" in
         retry) return 0 ;;
-        start)
-            if ! systemctl --user start mytop-container-agent.service; then
-                kdialog --title 'Mytop Containers' --error 'Could not start mytop-container-agent.service. Check that the agent package is installed and review its user service log.' || :
+        start|restart)
+            if ! systemctl --user "$choice" mytop-container-agent.service; then
+                kdialog --title 'Mytop Containers' --error "Could not $choice mytop-container-agent.service. Check that the agent package is installed and review its user service log." || :
             fi
             return 0
             ;;
@@ -247,7 +256,7 @@ show_compartment() {
 
 while :; do
     if ! inventory=$("$agent" compartments); then
-        recover_service || break
+        recover_inventory unavailable || break
         continue
     fi
     if ! workloads=$(printf '%s\n' "$inventory" | jq -ecs '
@@ -271,7 +280,7 @@ while :; do
         continue
     fi
     if [ "$workloads" = '[]' ]; then
-        kdialog --title 'Mytop Containers' --yesno "No compartments are configured. $inventory_help Restart the user service after changing the inventory. Check again?" || break
+        recover_inventory empty || break
         continue
     fi
 
