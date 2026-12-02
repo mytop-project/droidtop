@@ -198,4 +198,10 @@
         <item quantity="one">%d plugin catalog needs attention. See Plugins in Updates.</item>
         <item quantity="other">%d plugin catalogs need attention. See Plugins in Updates.</item>
     </plurals>
+    <plurals name="update_check_repo_failures">
+        <item quantity="one">%d trusted plugin repository could not be checked fully. See Plugin repositories for details.</item>
+        <item quantity="other">%d trusted plugin repositories could not be checked fully. See Plugin repositories for details.</item>
+    </plurals>
+    <string name="update_check_repo_failed">Could not finish checking trusted plugin repositories. Try again.</string>
+    <string name="update_check_repo_running">Trusted plugin repositories are already being checked.</string>
 </resources>

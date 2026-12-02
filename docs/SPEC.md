@@ -22129,6 +22129,7 @@ menu still list every `listed` place.
     before, and only what it could not install is left listed. A release only read is read once; it is installed by
     the first pass that installs. The release list's ETag is kept only once its newest release is dealt with, so a
     release deferred on a metered network is fetched by the next unmetered pass instead of hiding behind GitHub's 304.
+    Check now reports trusted repository checks that did not finish, with details on the Plugin repositories page.
     **What is out but held back is said, never silently dropped (mytop-project/tracker#882).** On BlueStacks (dev.2898)
     F95zone sat at 0.4.0-22 with 0.7.3-54 released. Check now listed no plugin row and gave no reason, though the
     gamegrab catalog itself was fine: its index (2026-10-30) lists up to 0.7.2-52 and its signature verifies under
