@@ -236,6 +236,10 @@ case "${1:-}" in
             export XDG_SESSION_DESKTOP=mytop-native-plasma
             export QT_QPA_PLATFORM=wayland
             export XDG_MENU_PREFIX=plasma-
+            if [ "${MYTOP_PLASMA_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
+                export PLASMA_PLATFORM="${PLASMA_PLATFORM:-phone:handset}"
+                export QT_QUICK_CONTROLS_MOBILE="${QT_QUICK_CONTROLS_MOBILE:-true}"
+            fi
             if "$private_plasma_bus"; then
                 export MYTOP_PLASMA_PRIVATE_BUS=1
             else
