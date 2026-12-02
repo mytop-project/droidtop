@@ -42,15 +42,16 @@ Qt Wayland and the native compositor dependencies installed. The Mytop composito
 D-Bus session. The patched Plasma Workspace gives the Mytop desktop its own
 panel and widget configuration while applications keep their usual settings.
 
-The preview login entry declares the Mytop project icon. The display manager
-decides whether to render session icons. The launcher icon, splash, lock
-screen, About page, and wallpaper still use their existing defaults. Any
-follow-up branding belongs in Mytop's session configuration, shell adapter,
-or an opt-in look-and-feel package. Stock Plasma keeps its own theme and
-upstream attribution.
+The Lavender login entry and new taskbar launchers use the Lavender preview
+icon. New layouts use the packaged wallpaper. The session starts without the
+upstream Plasma splash and uses a Lavender-colored lock screen. The patched
+shell's About page names Lavender, Onii Rainbow, and Onii Mediaworks and
+credits KDE Plasma. Existing layouts keep their chosen wallpaper and launcher
+settings. The greeter decides whether to render session icons.
 
-Install the matching Plasma Mobile RPMs and run
-`mytop-session --native-lilac` from a Linux TTY to start the Lilac preview.
+With the matching patched Plasma Mobile RPMs installed, select **Lilac
+(Preview)** in the display manager or run `mytop-session --native-lilac` from
+a Linux TTY. Its login entry and About window use the packaged neutral icon.
 Lilac is the Linux mobile UI in Onii Rainbow. Its stock-shell fallback
 keeps a separate configuration from Lavender. The compositor supervises
 Plasma Shell, so the launcher disables Plasma's own crash respawn. Press
