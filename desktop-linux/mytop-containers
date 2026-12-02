@@ -98,17 +98,17 @@ show_capabilities() (
     title="Isolation details — $2"
     if reply=$("$agent" compartment-capabilities "$1" "$4"); then
         if ! report=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg backend "$3" --arg instance "$4" '
-            def names:
+            def names($empty):
                 arrays | select(all(.[]; type == "string" and test("^[A-Z][A-Z0-9_]{0,63}$"))) |
                 map(ascii_downcase | gsub("_"; " ")) |
-                if length == 0 then "None" else join(", ") end;
+                if length == 0 then $empty else join(", ") end;
             select(length == 1) | .[0] | objects |
             select(.type == "report" and .compartmentId == $id and
                 .capabilities.runtime.backend == $backend and .capabilities.runtime.instanceId == $instance) |
-            "Required guarantees: \(.requiredGuarantees | names)\n" +
-            "Verified guarantees: \(.capabilities.effectiveGuarantees | names)\n" +
-            "Known remaining authority: \(.capabilities.residualAuthority | names)\n" +
-            "Unmet requirements: \(.unmetGuarantees | names)" +
+            "Required guarantees: \(.requiredGuarantees | names("None configured"))\n" +
+            "Verified guarantees: \(.capabilities.effectiveGuarantees | names("None verified"))\n" +
+            "Known remaining authority: \(.capabilities.residualAuthority | names("None reported"))\n" +
+            "Unmet requirements: \(.unmetGuarantees | names("None"))" +
             (if .runtimeUnavailableReason != null then
                 "\n\nThe service could not verify the workload state."
              else "" end)
