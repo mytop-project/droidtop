@@ -305,9 +305,19 @@ object WebViewProviders {
     private fun complete(token: String, asked: Pending, result: WebSessionResult) {
         release(asked)
         val keptBodies = result.downloads.mapNotNull { it.headers[BrowserBodyOffers.TOKEN] }.toSet()
-        asked.bodies.values.filter { it.headers[BrowserBodyOffers.TOKEN] !in keptBodies }.forEach { BrowserBodyOffers.revoke(it.headers) }
+        asked.bodies.values.filter { it.headers[BrowserBodyOffers.TOKEN] !in keptBodies }.forEach { download ->
+            try {
+                BrowserBodyOffers.revoke(download.headers)
+            } catch (_: Exception) {
+                Log.w(TAG, "Could not revoke a discarded browser download offer")
+            }
+        }
         deliver {
-            if (Build.VERSION.SDK_INT >= 30) BrowserSurfaceActivity.completed(token)
+            try {
+                if (Build.VERSION.SDK_INT >= 30) BrowserSurfaceActivity.completed(token)
+            } catch (_: Exception) {
+                Log.w(TAG, "Could not close the embedded browser surface")
+            }
             asked.onClosed(result)
         }
     }
@@ -373,7 +383,12 @@ object WebViewProviders {
             }
             asked.cleanup.also { asked.cleanup = null }
         }
-        cleanup?.invoke()
+        try {
+            cleanup?.invoke()
+        } catch (_: Exception) {
+            // The token is terminal. Closing its provider must not hide that result from the caller.
+            Log.w(TAG, "Could not release the web view's browser provider")
+        }
     }
 
     private fun finishDownloads(asked: Pending, list: JSONArray?): List<WebSessionDownload> {
