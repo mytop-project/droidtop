@@ -23,6 +23,10 @@ supports_bound_lifecycle() {
     printf '%s\n' "$1" | grep -Fq -- 'ID [--instance INSTANCE]'
 }
 
+supports_bound_vm_control() {
+    printf '%s\n' "$1" | grep -Fq -- 'Append --execution EXECUTION to VM pause, resume, or stop'
+}
+
 user_agent=
 case "${HOME:-}" in
     /*)
@@ -35,18 +39,23 @@ esac
 path_agent=$(command -v mytop-container-agent || :)
 agent=
 agent_help=
+agent_rank=-1
 for candidate in "$user_agent" "$path_agent"; do
     [ -n "$candidate" ] && [ "$candidate" != "$agent" ] || continue
     help=$("$candidate" --help 2>/dev/null) || continue
     printf '%s\n' "$help" | grep -Fq -- 'compartment-inspect' || continue
-    # Preserve the local preference when both clients support instance IDs.
-    if [ -z "$agent" ] || supports_bound_lifecycle "$help"; then
+    rank=0
+    if supports_bound_lifecycle "$help"; then
+        rank=1
+        if supports_bound_vm_control "$help"; then rank=2; fi
+    fi
+    # Prefer execution checks, using the per-user client when equally capable.
+    if [ "$rank" -gt "$agent_rank" ]; then
         agent=$candidate
         agent_help=$help
+        agent_rank=$rank
     fi
-    if supports_bound_lifecycle "$agent_help"; then
-        break
-    fi
+    if [ "$agent_rank" -eq 2 ]; then break; fi
 done
 if [ -z "$user_agent$path_agent" ]; then
     error 'Install the Mytop container agent and start its user service.'
@@ -77,7 +86,7 @@ fi
 if supports_bound_lifecycle "$agent_help"; then
     bound_lifecycle=true
 fi
-if printf '%s\n' "$agent_help" | grep -Fq -- 'Append --execution EXECUTION to VM pause, resume, or stop'; then
+if supports_bound_vm_control "$agent_help"; then
     bound_vm_control=true
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-pause [SOCKET] ID --instance INSTANCE'; then
