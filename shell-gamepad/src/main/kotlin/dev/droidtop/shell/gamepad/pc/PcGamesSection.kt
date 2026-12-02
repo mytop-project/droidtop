@@ -1236,7 +1236,13 @@ internal fun PcGamesSection(
             )
             when {
                 games == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ShellLoading()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.Sm),
+                    ) {
+                        ShellLoading()
+                        Text(stringResource(R.string.pc_library_loading), color = MenuTokens.OnSurfaceMuted, style = TypeRole.body)
+                    }
                 }
                 onTiles -> PcCollectionsView(
                     groups = collectionGroupList,
