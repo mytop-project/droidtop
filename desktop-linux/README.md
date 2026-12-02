@@ -34,7 +34,7 @@ Use the matching patched Mobile RPMs for the mobile shell. See the
 [Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45)
 for the pinned source overlays and repository setup.
 
-Select **Mytop (Native Plasma Preview)** in the display manager or run
+Select **Mytop Env (Preview)** in the display manager or run
 `mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
 Qt Wayland and the native compositor dependencies installed. The Mytop compositor starts
 `plasmashell` on its own Wayland display. For a nested preview, use

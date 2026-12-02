@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Mytop (Native Plasma Preview)
+Name=Mytop Env (Preview)
 Comment=Launch Plasma Shell on the Mytop Wayland compositor
 Exec="@MYTOP_SESSION_EXEC@" --native-plasma
 TryExec=plasmashell
