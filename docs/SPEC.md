@@ -9860,7 +9860,8 @@ there is no second store. The rules are pure and JVM tested (`ClipboardRules.kt`
   ("now", "2 min", "3 h" earlier today, "yesterday", "4 days", "2 wk"; days on the local calendar, `ClipAge`) and a pin
   mark when pinned. A tap pastes, as before. The menu and the clear question open as a card over the list, which dims
   to 12% under it (FlorisBoard's), rising in as panels do; a tap outside the card closes it. While incognito only the
-  pinned clips show, as before.
+  pinned clips show. If a clip is cleared or hidden, an open detail for
+  it closes immediately and stale row actions cannot paste it.
 - **Search** (`ClipSearchBar`, like the emoji search): Search in the panel's header closes the panel and opens a line
   above the keys whose query is typed on the keyboard itself (`KeyboardCapture`), with the matching clips in a row
   (every word of the query, in any order, ignoring case and accents: `ClipSearch`). A tap pastes; Enter or Done
