@@ -146,7 +146,9 @@ show_capabilities() (
         if ! report=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg backend "$3" --arg instance "$4" '
             def names($empty):
                 arrays | select(all(.[]; type == "string" and test("^[A-Z][A-Z0-9_]{0,63}$"))) |
-                map(ascii_downcase | gsub("_"; " ")) |
+                map(if . == "HOST_FILESYSTEM_PASSTHROUGH" then
+                        "direct host filesystem access"
+                    else ascii_downcase | gsub("_"; " ") end) |
                 if length == 0 then $empty else join(", ") end;
             select(length == 1) | .[0] | objects |
             select(.type == "report" and .compartmentId == $id and
@@ -157,6 +159,9 @@ show_capabilities() (
                 "Expected on startup: \(.plannedGuarantees | names("None verified"))\n"
              else "" end) +
             "Known remaining authority: \(.capabilities.residualAuthority | names("None reported"))\n" +
+            (if has("plannedResidualAuthority") and (.plannedResidualAuthority | length) > 0 then
+                "Known startup access: \(.plannedResidualAuthority | names("None reported"))\n"
+             else "" end) +
             "Requirements unmet now: \(.unmetGuarantees | names("None"))" +
             (if .runtimeUnavailableReason != null then
                 "\n\nThe service could not verify the workload state."

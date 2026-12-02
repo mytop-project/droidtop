@@ -104,7 +104,8 @@ requires an agent that supports `compartment-console [SOCKET] ID UUID`.
 With an agent that supports `compartment-capabilities`, **View isolation
 details** shows verified guarantees, known remaining authority, and any
 requirements that are still unmet. For a stopped VM, compatible agents
-also report guarantees supported by its startup configuration.
+also report guarantees supported by its startup configuration and known
+access such as a filesystem shared directly with the host.
 
 Install KDialog, jq, and a Mytop container agent that supports
 `compartments` and the `compartment-*` lifecycle commands. Agents with
