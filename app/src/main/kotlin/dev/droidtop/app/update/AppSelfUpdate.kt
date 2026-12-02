@@ -266,17 +266,18 @@ object AppSelfUpdate {
      * failure, including a channel that has never been published (its
      * release-info.json is simply not there).
      */
-    fun fetch(context: Context): Info {
-        val channel = channel(context)
-        val wantDebug = debugBuilds(context)
-        return if (channel == Channel.UNSTABLE) {
-            fetchNewestBuild(wantDebug)
-        } else {
-            parseReleaseInfo(
-                channel,
-                wantDebug,
-                openJson("$DOWNLOADS/${channel.tag}/release-info.json"),
-            ) { name -> "$DOWNLOADS/${channel.tag}/$name" }
+    fun fetch(context: Context): Info = fetch(channel(context), debugBuilds(context), ::fetchText)
+
+    internal fun fetch(
+        channel: Channel,
+        wantDebug: Boolean,
+        read: (String, Map<String, String>) -> String,
+    ): Info = if (channel == Channel.UNSTABLE) {
+        fetchNewestBuild(wantDebug, read)
+    } else {
+        val releaseUrl = "$DOWNLOADS/${channel.tag}"
+        parseReleaseInfo(channel, wantDebug, JSONObject(read("$releaseUrl/release-info.json", emptyMap()))) { name ->
+            "$releaseUrl/$name"
         }
     }
 
@@ -290,8 +291,9 @@ object AppSelfUpdate {
      * build; testing/stable never match it. release-info.json and the APK
      * both come from that one release's own assets, never a fixed URL.
      */
-    private fun fetchNewestBuild(wantDebug: Boolean): Info {
-        val releases = JSONArrayCompat(openJsonArray("$API_RELEASES?per_page=100"))
+    private fun fetchNewestBuild(wantDebug: Boolean, read: (String, Map<String, String>) -> String): Info {
+        val feed = read("$API_RELEASES?per_page=100", mapOf("Accept" to "application/vnd.github+json"))
+        val releases = JSONArrayCompat(org.json.JSONArray(feed))
         val release = ReleaseSelection.discoverNumberedBuild(
             releases,
             BUILD_TAG_PREFIX,
@@ -300,7 +302,7 @@ object AppSelfUpdate {
         ) ?: throw IllegalStateException("No per-build release found on the Unstable channel")
         val infoUrl = release.assetUrls["release-info.json"]
             ?: throw IllegalStateException("Release ${release.tag} carries no release-info.json")
-        return parseReleaseInfo(Channel.UNSTABLE, wantDebug, openJson(infoUrl)) { name ->
+        return parseReleaseInfo(Channel.UNSTABLE, wantDebug, JSONObject(read(infoUrl, emptyMap()))) { name ->
             release.assetUrls[name] ?: throw IllegalStateException("Release ${release.tag} carries no asset named $name")
         }
     }
@@ -335,11 +337,6 @@ object AppSelfUpdate {
             urlFor(name),
         )
     }
-
-    private fun openJson(url: String): JSONObject = JSONObject(fetchText(url, emptyMap()))
-
-    private fun openJsonArray(url: String): org.json.JSONArray =
-        org.json.JSONArray(fetchText(url, mapOf("Accept" to "application/vnd.github+json")))
 
     private fun fetchText(url: String, headers: Map<String, String>): String {
         val answer = Http.request(url, headers = headers)
