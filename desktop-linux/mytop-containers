@@ -188,18 +188,22 @@ enroll_workload() (
         kdialog --title "$title" --error 'Use up to 64 lowercase letters, digits and hyphens. Start with a letter.' || :
     done
     name=$(kdialog --title "$title" --inputbox 'Choose the name shown in Mytop Containers.' "${suggested_name:-$id}") || exit 0
+    requirement=
     set -- enroll "$id" "$name" "$backend" "$instance"
     if "$enrollment_policy_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ]; then
         policy=$(kdialog --title "$title" --menu 'Choose what the VM must provide before it can start.' \
             separate 'Require a separate kernel' default 'No additional requirement') || exit 0
         case "$policy" in
-            separate) set -- "$@" --require SEPARATE_KERNEL ;;
+            separate)
+                requirement=SEPARATE_KERNEL
+                set -- "$@" --require "$requirement"
+                ;;
             default) ;;
             *) exit 0 ;;
         esac
     fi
     kdialog --title "$title" --yesno 'Add this workload to your local inventory? The user service may use a different file if it has a path override.' || exit 0
-    update_inventory "$title" 'Workload enrolled.' "$id" "$instance" "$@"
+    update_inventory "$title" 'Workload enrolled.' "$id" "$instance" "$requirement" "$@"
 )
 
 update_inventory() (
@@ -207,7 +211,8 @@ update_inventory() (
     success_message=$2
     id=$3
     instance=$4
-    shift 4
+    requirement=$5
+    shift 5
     edit=$1
     error_file=$(mktemp) || error 'Could not prepare the inventory change.'
     trap 'rm -f -- "$error_file"' EXIT
@@ -218,7 +223,7 @@ update_inventory() (
         ' >/dev/null 2>&1; then
             if "$inventory_reload_available"; then
                 if kdialog --title "$title" --yesno "$success_message Reload the user service inventory now?"; then
-                    reload_service_inventory "$title" "$edit" "$id" "$instance" || :
+                    reload_service_inventory "$title" "$edit" "$id" "$instance" "$requirement" || :
                 fi
             elif command -v systemctl >/dev/null 2>&1; then
                 if kdialog --title "$title" --yesno "$success_message Restart the user service now to load the updated inventory?"; then
@@ -245,6 +250,7 @@ reload_service_inventory() (
     edit=${2:-}
     id=${3:-}
     instance=${4:-}
+    requirement=${5:-}
     if ! response=$("$agent" reload-inventory 2>/dev/null); then
         message='Could not reload the user service inventory. Its previous inventory remains available if the service rejected the reload.'
         if reason=$(reply_reason "$response"); then
@@ -253,10 +259,11 @@ reload_service_inventory() (
         kdialog --title "$title" --error "$message" || :
         exit 1
     fi
-    if ! printf '%s\n' "$response" | jq -es --arg edit "$edit" --arg id "$id" --arg instance "$instance" '
+    if ! printf '%s\n' "$response" | jq -es --arg edit "$edit" --arg id "$id" --arg instance "$instance" --arg requirement "$requirement" '
         select(length == 1) | .[0] | objects | select(.type == "reloaded") |
         .compartments | arrays |
-        if $edit == "enroll" then any(.[]; .id == $id and .runtime.instanceId == $instance)
+        if $edit == "enroll" then any(.[]; .id == $id and .runtime.instanceId == $instance and
+            ($requirement == "" or ((.requiredGuarantees // []) | index($requirement) != null)))
         elif $edit == "unenroll" then all(.[]; .id != $id or .runtime.instanceId != $instance)
         else true end
     ' >/dev/null 2>&1; then
@@ -612,7 +619,7 @@ show_compartment() {
                 ;;
             unenroll)
                 kdialog --title 'Remove from inventory' --yesno "Remove $label from the local inventory? The container or VM stays in its current state." || continue
-                update_inventory 'Remove from inventory' 'Workload removed from the inventory.' "$workload_id" "$instance" \
+                update_inventory 'Remove from inventory' 'Workload removed from the inventory.' "$workload_id" "$instance" '' \
                     unenroll "$workload_id" "$backend" "$instance"
                 return 0
                 ;;
