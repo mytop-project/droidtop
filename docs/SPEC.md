@@ -7620,8 +7620,9 @@ broker sheets open on the companion's screen and return to the row; where Androi
 - **Idle** ("Dim the companion screen"): with no input it dims after Never, 1, 2 (default), 5 or 10 minutes and goes off 3
   minutes later, stretched to what accessibility asks, with a spoken warning ten seconds before. It wakes on a touch,
   input in droidtop's own windows on the main screen, a game ending, a launch alert, a new message (to dimmed; not in Kid
-  or Kiosk) and the Quick Menu's Companion screen row. It stays on while Social shows, a keep-on panel shows, a job runs,
-  the keyboard is open, or a stream runs. A tap on a dimmed screen brightens it and does what was tapped. **Wake**: a
+  or Kiosk) and the Quick Menu's Companion screen row. It stays on while Social shows, a keep-on panel shows, a running
+  job is visible on Home or Downloads, the keyboard is open, or a stream runs. These exemptions also keep Android from
+  timing out the companion window while it is on (mytop-project/tracker#526). A tap on a dimmed screen brightens it and does what was tapped. **Wake**: a
   double tap (default), a single tap, or only the Quick Menu's row.
 
 ### Kid, Kiosk and Guest
