@@ -18,8 +18,27 @@ object LaunchBoxImport {
     ) {
         /** [path] in the form the matcher takes: forward slashes, no leading `..` steps, no drive letter. */
         val matchPath: String
-            get() = path.replace('\\', '/').split('/').dropWhile { it == ".." || it == "." || it.matches(Regex("[A-Za-z]:")) }
+            get() = path.withImportSlashes().split('/').dropWhile { it == ".." || it == "." || it.matches(Regex("[A-Za-z]:")) }
                 .joinToString("/")
+    }
+
+    data class MatchedGame(val game: Game, val libraryPath: String)
+
+    data class PlaySession(val importKey: String, val startMs: Long, val endMs: Long)
+
+    /** Resolve rows in source order. Several LaunchBox rows can refer to the same library game. */
+    fun match(games: List<Game>, index: ImportPathIndex): Sequence<MatchedGame> =
+        games.asSequence().mapNotNull { game -> index.find(game.matchPath)?.let { MatchedGame(game, it) } }
+
+    /**
+     * Turn a row into one session if its source key has not been imported. Record the key only after
+     * the caller has written the session, so subsequent rows in the same import see the same rule.
+     */
+    fun playSession(game: Game, importedKeys: Set<String>, nowMs: () -> Long): PlaySession? {
+        val key = game.id.ifEmpty { game.path }
+        if (game.playSeconds <= 0 || key in importedKeys) return null
+        val end = lastPlayedMs(game) ?: nowMs()
+        return PlaySession(key, end - game.playSeconds * 1000L, end)
     }
 
     private val GAME = Regex("<Game>(.*?)</Game>", RegexOption.DOT_MATCHES_ALL)

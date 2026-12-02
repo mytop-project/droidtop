@@ -45,4 +45,56 @@ class LaunchBoxImportTest {
         val match = PegasusImport.match(listOf(game.matchPath), listOf("/sd/roms/snes/Chrono Trigger.sfc"))
         assertEquals(listOf("/sd/roms/snes/Chrono Trigger.sfc"), match.ids)
     }
+
+    @Test
+    fun `blank paths are skipped and invalid optional metadata does not block later games`() {
+        val games = LaunchBoxImport.parse(
+            """
+            <LaunchBox>
+              <Game><Title>Blank path</Title><ApplicationPath>  </ApplicationPath></Game>
+              <Game>
+                <ID>  first  </ID>
+                <Title>  &quot;Tom&quot; &amp; Jerry&apos;s &lt;game&gt;  </Title>
+                <ApplicationPath>.\..\Games\Tom &amp; Jerry.sfc</ApplicationPath>
+                <Favorite> TrUe </Favorite>
+                <PlayTime>-1</PlayTime>
+                <LastPlayedDate>not a date</LastPlayedDate>
+              </Game>
+              <Game>
+                <ApplicationPath>D:\Roms\Second.chd</ApplicationPath>
+                <Favorite>yes</Favorite>
+                <PlayTime>9999999999999999999999</PlayTime>
+              </Game>
+            </LaunchBox>
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                LaunchBoxImport.Game("first", "\"Tom\" & Jerry's <game>", ".\\..\\Games\\Tom & Jerry.sfc", true, 0L, "not a date"),
+                LaunchBoxImport.Game("", "", "D:\\Roms\\Second.chd", false, 0L, null),
+            ),
+            games,
+        )
+        assertEquals(listOf("Games/Tom & Jerry.sfc", "Roms/Second.chd"), games.map { it.matchPath })
+        assertNull(LaunchBoxImport.lastPlayedMs(games.first()))
+    }
+    @Test
+    fun `matched rows retain order and history uses the source key`() {
+        val first = LaunchBoxImport.Game("", "First", "roms/Game.chd", true, 2, null)
+        val other = first.copy(id = "different", path = "Game.chd", playSeconds = 0)
+        val missing = first.copy(path = "Missing.chd")
+        val matches = LaunchBoxImport.match(
+            listOf(first, missing, other, first),
+            ImportPathIndex(listOf("/library/roms/Game.chd")),
+        ).toList()
+        assertEquals(listOf(first, other, first), matches.map { it.game })
+        assertEquals(listOf("/library/roms/Game.chd"), matches.map { it.libraryPath }.distinct())
+        assertEquals(
+            LaunchBoxImport.PlaySession("roms/Game.chd", 3000L, 5000L),
+            LaunchBoxImport.playSession(first, emptySet()) { 5000L },
+        )
+        assertNull(LaunchBoxImport.playSession(first, setOf(first.path)) { error("Already imported") })
+        assertNull(LaunchBoxImport.playSession(other, emptySet()) { error("No play time") })
+    }
 }
