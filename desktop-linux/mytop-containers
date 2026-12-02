@@ -769,7 +769,7 @@ show_compartment() {
             fi
         else
             message=$(operation_error "$reply" "$?")
-            kdialog --title 'Mytop Containers' --error "$(printf '%s\n\nRefresh the workload status before retrying.' "$message")" || :
+            kdialog --title 'Mytop Containers' --error "$(printf '%s\n\nThe workload status will reload when you close this message.' "$message")" || :
         fi
     done
 }
