@@ -794,6 +794,7 @@ format_workload_list() {
                 (.instanceId | matches("^[A-Za-z0-9_-]{1,128}$"))) and
             (if $live then has("state") and (.state == null or (.state | matches("^[a-z][a-z-]{0,31}$"))) else true end))) |
         select(length == (map(.id) | unique | length)) |
+        select(length == (map([.runtime.backend, .runtime.instanceId]) | unique | length)) |
         map(. + {label: (
             (.name | gsub("[<>]"; "")) + " (" +
             (if .runtime.backend == "ROOTLESS_PODMAN" then "Container"
