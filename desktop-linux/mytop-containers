@@ -615,7 +615,11 @@ show_compartment() {
                 return 0
             fi
             if [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$action" = stop ]; then
-                kdialog --title 'Mytop Containers' --msgbox 'Shutdown requested. Refresh status to check whether the VM has stopped.' || :
+                message='Shutdown requested. The VM may take a moment to stop.'
+                if ! command -v notify-send >/dev/null 2>&1 ||
+                    ! notify-send 'Mytop Containers' "$message"; then
+                    kdialog --title 'Mytop Containers' --msgbox "$message" || :
+                fi
             fi
         else
             message=$(operation_error "$reply" "$?")
