@@ -21,8 +21,22 @@ if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] &&
         printf '%s\n' 'Could not update the Plasma preview activation environment.' >&2
 fi
 
+# Stock Workspace uses the normal Plasma layout filename. Give only its
+# preview shell a separate writable config directory.
+plasma_exec=${MYTOP_PLASMA_EXEC:?Start Plasma through mytop-session}
+if ! grep -Fxq 'mytop-plasma-adapters-v1' "$plasma_exec.mytop-adapters-v1" 2>/dev/null; then
+    config_root=${XDG_CONFIG_HOME:-}
+    case "$config_root" in
+        /*) ;;
+        *) config_root=${HOME:?Lavender needs a user home}/.config ;;
+    esac
+    XDG_CONFIG_HOME=$config_root/mytop/stock-plasma-preview
+    (umask 077; mkdir -p -- "$XDG_CONFIG_HOME")
+    export XDG_CONFIG_HOME
+fi
+
 # Mytop supervises this process and ends the session when the shell exits.
-set -- "${MYTOP_PLASMA_EXEC:?Start Plasma through mytop-session}" --no-respawn
+set -- "$plasma_exec" --no-respawn
 if [ -n "${MYTOP_PLASMA_SHELL_PLUGIN:-}" ]; then
     set -- "$@" --shell-plugin "$MYTOP_PLASMA_SHELL_PLUGIN"
 fi
