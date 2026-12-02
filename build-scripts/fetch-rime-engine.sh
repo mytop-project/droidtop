@@ -13,30 +13,25 @@
 # first time Chinese is used (RimeData in :input-chinese).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/build-scripts/pinned-native-artifact.sh"
 PIN="$ROOT/input-chinese/rime-engine.pin"
 DEST="$ROOT/input-chinese/rime"
 tag=$(sed -n 's/^tag=//p' "$PIN")
 sha=$(sed -n 's/^sha256=//p' "$PIN")
 : "${tag:?no tag in $PIN}" "${sha:?no sha256 in $PIN}"
-if [ -f "$DEST/.pin" ] && [ "$(cat "$DEST/.pin")" = "$tag $sha" ]; then
+if pinned_artifact_is_current "$DEST" "$tag" "$sha"; then
     echo "RIME engine $tag already in place"
     exit 0
 fi
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/r.tar.zst" \
-    "https://github.com/mytop-project/droidtop/releases/download/$tag/rime-engine.tar.zst"
-echo "$sha  $work/r.tar.zst" | sha256sum -c -
+download_native_archive "https://github.com/mytop-project/droidtop/releases/download/$tag/rime-engine.tar.zst" \
+    "$work/r.tar.zst" "$sha"
 # Only plain relative paths: the archive unpacks into DEST and nowhere else.
 if zstd -dc "$work/r.tar.zst" | tar -tf - | grep -E '(^/|(^|/)\.\.(/|$))'; then
     echo "rime-engine.tar.zst has a path outside its directory"; exit 1
 fi
-rm -rf -- "${DEST:?}"
-mkdir -p "$DEST"
-zstd -dc "$work/r.tar.zst" | tar -C "$DEST" --no-same-owner -xf -
-for abi in arm64-v8a x86_64; do
-    [ -f "$DEST/jniLibs/$abi/librime.so" ] || { echo "no jniLibs/$abi/librime.so in $tag"; exit 1; }
-done
+extract_native_archive "$work/r.tar.zst" "$DEST" --no-same-owner
+require_keyboard_engine_libs "$DEST" "librime.so" "$tag"
 [ -f "$DEST/include/rime_api.h" ] || { echo "no include/rime_api.h in $tag"; exit 1; }
-echo "$tag $sha" > "$DEST/.pin"
-find "$DEST" -maxdepth 3 -type f
+record_pinned_artifact "$DEST" "$tag" "$sha" 3

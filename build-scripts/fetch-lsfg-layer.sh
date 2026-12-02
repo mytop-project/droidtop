@@ -5,22 +5,19 @@
 # build rather than packaging something else.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/build-scripts/pinned-native-artifact.sh"
 PIN="$ROOT/runtime-windows/lsfg-layer.pin"
 DEST="$ROOT/runtime-windows/lsfg"
 tag=$(sed -n 's/^tag=//p' "$PIN")
 sha=$(sed -n 's/^sha256=//p' "$PIN")
 : "${tag:?no tag in $PIN}" "${sha:?no sha256 in $PIN}"
-if [ -f "$DEST/.pin" ] && [ "$(cat "$DEST/.pin")" = "$tag $sha" ]; then
+if pinned_artifact_is_current "$DEST" "$tag" "$sha"; then
     echo "lsfg layer $tag already in place"
     exit 0
 fi
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/l.tar.zst" \
-    "https://github.com/mytop-project/droidtop/releases/download/$tag/lsfg-vk-layer.tar.zst"
-echo "$sha  $work/l.tar.zst" | sha256sum -c -
-rm -rf -- "${DEST:?}"
-mkdir -p "$DEST"
-zstd -dc "$work/l.tar.zst" | tar -C "$DEST" -xf -
-echo "$tag $sha" > "$DEST/.pin"
-find "$DEST" -maxdepth 3 -type f
+download_native_archive "https://github.com/mytop-project/droidtop/releases/download/$tag/lsfg-vk-layer.tar.zst" \
+    "$work/l.tar.zst" "$sha"
+extract_native_archive "$work/l.tar.zst" "$DEST"
+record_pinned_artifact "$DEST" "$tag" "$sha" 3

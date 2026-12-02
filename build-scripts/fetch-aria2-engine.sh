@@ -9,40 +9,24 @@
 # mismatch in either fails the build rather than packaging something else.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/build-scripts/pinned-native-artifact.sh"
 PIN="$ROOT/net-core/aria2-engine.pin"
 DEST="$ROOT/net-core/aria2-engine"
 tag=$(sed -n 's/^tag=//p' "$PIN")
 sha=$(sed -n 's/^sha256=//p' "$PIN")
 : "${tag:?no tag in $PIN}" "${sha:?no sha256 in $PIN}"
 version=${tag#v}
-if [ -f "$DEST/.pin" ] && [ "$(cat "$DEST/.pin")" = "$tag $sha" ]; then
+if pinned_artifact_is_current "$DEST" "$tag" "$sha"; then
     echo "aria2 engine $tag already in place"
     exit 0
 fi
 base="https://github.com/bi0shacker001/aria2-engine/releases/download/$tag"
 work=$(mktemp -d)
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/aria2-engine-$version.aar" "$base/aria2-engine-$version.aar"
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/SHA256SUMS" "$base/SHA256SUMS"
-echo "$sha  $work/aria2-engine-$version.aar" | sha256sum -c -
-listed=$(awk -v f="aria2-engine-$version.aar" '$2 == f { print $1 }' "$work/SHA256SUMS")
-if [ "$listed" != "$sha" ]; then
-    echo "the release's SHA256SUMS lists '$listed' for the AAR, the pin says $sha" >&2
-    exit 1
-fi
-# A changed pin writes its version beside any older one; Gradle resolves only the pinned version.
-dir="$DEST/repo/io/github/bi0shacker001/aria2-engine/$version"
-mkdir -p "$dir"
-cp "$work/aria2-engine-$version.aar" "$dir/"
+aar="$work/aria2-engine-$version.aar"
+manifest="$work/SHA256SUMS"
+download_native_artifact "$base/${aar##*/}" "$aar"
+download_native_artifact "$base/SHA256SUMS" "$manifest"
+verify_aar_release_checksums "$aar" "$manifest" "$sha"
 # The AAR's only dependency is kotlinx-coroutines, which droidtop already has.
-cat > "$dir/aria2-engine-$version.pom" <<POM
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>io.github.bi0shacker001</groupId>
-  <artifactId>aria2-engine</artifactId>
-  <version>$version</version>
-  <packaging>aar</packaging>
-</project>
-POM
-echo "$tag $sha" > "$DEST/.pin"
-find "$DEST" -maxdepth 8 -type f
+stage_maven_aar "$DEST" "$aar" "io.github.bi0shacker001" "aria2-engine" "$version"
+record_pinned_artifact "$DEST" "$tag" "$sha" 8

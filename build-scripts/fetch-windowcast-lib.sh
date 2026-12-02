@@ -8,6 +8,7 @@
 # build rather than packaging something else.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/build-scripts/pinned-native-artifact.sh"
 PIN="$ROOT/app/windowcast.pin"
 DEST="$ROOT/app/windowcast-lib"
 tag=$(sed -n 's/^tag=//p' "$PIN")
@@ -17,7 +18,7 @@ version=${tag#v}
 aar="windowcast-android-$version.aar"
 pom="windowcast-android-$version.pom"
 dir="$DEST/repo/dev/windowcast/windowcast-android/$version"
-if [ -f "$DEST/.pin" ] && [ "$(cat "$DEST/.pin")" = "$tag $sha" ] \
+if pinned_artifact_is_current "$DEST" "$tag" "$sha" \
     && [ -s "$dir/$pom" ] && [ -f "$dir/$aar" ] \
     && printf '%s  %s\n' "$sha" "$dir/$aar" | sha256sum -c --status; then
     echo "windowcast library $tag already in place"
@@ -26,27 +27,10 @@ fi
 base="https://github.com/mytop-project/windowcast/releases/download/$tag"
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/$aar" "$base/$aar"
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/SHA256SUMS-android-library" "$base/SHA256SUMS-android-library"
-echo "$sha  $work/$aar" | sha256sum -c -
-listed=$(awk -v f="$aar" '$2 == f { print $1 }' "$work/SHA256SUMS-android-library")
-if [ "$listed" != "$sha" ]; then
-    echo "the release's SHA256SUMS-android-library lists '$listed' for the AAR, the pin says $sha" >&2
-    exit 1
-fi
-# A changed pin writes its version beside any older one; Gradle resolves only the pinned version.
-mkdir -p "$dir"
-cp "$work/$aar" "$dir/"
+manifest="$work/SHA256SUMS-android-library"
+download_native_artifact "$base/$aar" "$work/$aar"
+download_native_artifact "$base/SHA256SUMS-android-library" "$manifest"
+verify_aar_release_checksums "$work/$aar" "$manifest" "$sha"
 # The AAR has no dependencies of its own beyond the Kotlin standard library, which droidtop already has.
-cat > "$dir/$pom" <<POM
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>dev.windowcast</groupId>
-  <artifactId>windowcast-android</artifactId>
-  <version>$version</version>
-  <packaging>aar</packaging>
-</project>
-POM
-echo "$tag $sha" > "$DEST/.pin"
-find "$DEST" -maxdepth 8 -type f
+stage_maven_aar "$DEST" "$work/$aar" "dev.windowcast" "windowcast-android" "$version"
+record_pinned_artifact "$DEST" "$tag" "$sha" 8

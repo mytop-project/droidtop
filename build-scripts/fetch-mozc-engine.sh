@@ -11,25 +11,20 @@
 # time Japanese is used (MozcData in :input-japanese).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/build-scripts/pinned-native-artifact.sh"
 PIN="$ROOT/input-japanese/mozc-engine.pin"
 DEST="$ROOT/input-japanese/mozc"
 tag=$(sed -n 's/^tag=//p' "$PIN")
 sha=$(sed -n 's/^sha256=//p' "$PIN")
 : "${tag:?no tag in $PIN}" "${sha:?no sha256 in $PIN}"
-if [ -f "$DEST/.pin" ] && [ "$(cat "$DEST/.pin")" = "$tag $sha" ]; then
+if pinned_artifact_is_current "$DEST" "$tag" "$sha"; then
     echo "Mozc engine $tag already in place"
     exit 0
 fi
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
-curl -fsSL --retry 5 --retry-delay 10 -o "$work/m.tar.zst" \
-    "https://github.com/mytop-project/droidtop/releases/download/$tag/mozc-engine.tar.zst"
-echo "$sha  $work/m.tar.zst" | sha256sum -c -
-rm -rf -- "${DEST:?}"
-mkdir -p "$DEST"
-zstd -dc "$work/m.tar.zst" | tar -C "$DEST" -xf -
-for abi in arm64-v8a x86_64; do
-    [ -f "$DEST/jniLibs/$abi/libmozc.so" ] || { echo "no jniLibs/$abi/libmozc.so in $tag"; exit 1; }
-done
-echo "$tag $sha" > "$DEST/.pin"
-find "$DEST" -maxdepth 3 -type f
+download_native_archive "https://github.com/mytop-project/droidtop/releases/download/$tag/mozc-engine.tar.zst" \
+    "$work/m.tar.zst" "$sha"
+extract_native_archive "$work/m.tar.zst" "$DEST"
+require_keyboard_engine_libs "$DEST" "libmozc.so" "$tag"
+record_pinned_artifact "$DEST" "$tag" "$sha" 3
