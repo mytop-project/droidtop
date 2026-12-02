@@ -432,7 +432,7 @@ show_console() (
     # Display a text sample without terminal control bytes or markup.
     output=$(LC_ALL=C tr -cd '\011\012\040-\073\075\077-\176' < "$serial_file")
     if [ -n "$output" ]; then
-        printf '%s\n' "$output" | kdialog --title "$title" --textbox - 460 300 || :
+        printf '%s\n' "$output" | kdialog --title "$title" --textbox - 460 300 &
     else
         kdialog --title "$title" --msgbox 'The VM produced no displayable serial output during the sample.' || :
     fi
@@ -465,7 +465,13 @@ show_display() (
         kdialog --title "$title" --error 'The display snapshot exceeds the preview size limit.' || :
         exit 0
     fi
-    kdialog --title "$title" --imgbox "$image_file" || :
+    # The dialog owns the snapshot until it closes. Keep the workload menu
+    # available so another workload can be inspected alongside this one.
+    (
+        trap 'rm -f -- "$image_file"' EXIT
+        kdialog --title "$title" --imgbox "$image_file" || :
+    ) &
+    trap - EXIT
 )
 
 show_compartment() {
