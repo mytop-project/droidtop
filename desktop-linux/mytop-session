@@ -126,6 +126,8 @@ case "${1:-}" in
         if [ -n "${MYTOP_NATIVE_TERMINAL:-}" ]; then
             terminal=$MYTOP_NATIVE_TERMINAL
             require_native_shortcut_executable MYTOP_NATIVE_TERMINAL "$terminal"
+        elif [ "$desktop_mode" = --native-plasma ] && terminal=$(command -v konsole); then
+            :
         elif [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
         elif ! terminal=$(command -v foot); then

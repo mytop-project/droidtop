@@ -62,6 +62,7 @@ older patched build that has no marker. Stock Plasma starts on the regular
 Wayland connection by default.
 With the patched desktop shell, **Super+D** opens the Plasma panel menu.
 If the shell cannot be reached, the shortcut uses Fuzzel when installed.
+**Super+Enter** opens Konsole when installed and falls back to Foot.
 **Alt+Space** opens KRunner when it is installed and the compositor
 supports the runner shortcut.
 Volume and mute keys control the default PipeWire output when WirePlumber
