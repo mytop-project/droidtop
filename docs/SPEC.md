@@ -24372,8 +24372,9 @@ docs/DESIGN.md section 17, "Games the host starts").
   person open PIN entry if Windowcast shows a PIN on that computer. If an
   established session answers with a different computer's identity, the
   screen closes that session and reports the address problem without a PIN
-  prompt. A computer with no address to name cannot be opened, and the line
-  says so. Pythia answers
+  prompt. When the requested window never appears, the viewer asks before
+  showing another window even if only one is available. A computer with no
+  address to name cannot be opened, and the line says so. Pythia answers
   `windowcast` only while a windowcast host runs on the computer. Without a
   stream, the line says the game shows on the computer's own screen and
   nothing here streams it.

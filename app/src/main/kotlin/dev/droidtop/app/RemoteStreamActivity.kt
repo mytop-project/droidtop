@@ -293,9 +293,10 @@ class RemoteStreamActivity : Activity() {
     /** No window was asked for, or none appeared: the person picks one of the computer's. */
     private fun choose(list: List<WindowInfo>) {
         val capturable = list.filter { it.width > 0 && it.height > 0 }
+        val requestedTitle = request?.window
         dialog?.dismiss()
-        when (capturable.size) {
-            0 -> {
+        when {
+            capturable.isEmpty() -> {
                 say("This computer has no window to show.")
                 dialog = AlertDialog.Builder(this)
                     .setMessage("Open a window on the computer, then refresh the list.")
@@ -308,9 +309,9 @@ class RemoteStreamActivity : Activity() {
                     .setOnCancelListener { finish() }
                     .show()
             }
-            1 -> watch(capturable.single())
+            capturable.size == 1 && requestedTitle == null -> watch(capturable.single())
             else -> dialog = AlertDialog.Builder(this)
-                .setTitle("Show which window?")
+                .setTitle(if (requestedTitle == null) "Show which window?" else "Choose another window")
                 .setItems(capturable.map { it.title.ifEmpty { it.appId } }.toTypedArray()) { _, which -> watch(capturable[which]) }
                 .setNegativeButton("Cancel") { _, _ -> finish() }
                 .setCancelable(false)
