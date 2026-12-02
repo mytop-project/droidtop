@@ -125,6 +125,9 @@ file. Migrate
 any existing `MYTOP_PODMAN_CONTAINER_ID` setting to a `ROOTLESS_PODMAN`
 entry in that inventory. The agent configuration lives in
 [mytop-containers](https://github.com/mytop-project/mytop-containers#linux-container-agent).
+With a compatible agent, choose **Enroll an existing workload** to add
+a rootless Podman container or libvirt session VM by its full runtime ID.
+The desktop can restart the user service after saving the enrollment.
 
 Refresh the selected workload before retrying an unconfirmed operation.
 For details, run `journalctl --user -u mytop-container-agent.service`.
