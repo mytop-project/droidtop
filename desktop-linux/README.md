@@ -205,10 +205,11 @@ the entry when it can find `mytop-compositor` on its executable search path.
 For a nested preview in a
 Wayland session, run `WLR_BACKENDS=wayland mytop-session --native`.
 
-Native sessions use Wayland by default. To run X11 apps on the same desktop,
-install XWayland and a compositor build whose help lists `--xwayland on`.
-Start a native session with `MYTOP_NATIVE_XWAYLAND=1`. For example, from a
-Wayland desktop, run
+Direct Mytop Env logins enable XWayland automatically when it is installed
+and the compositor supports `--xwayland auto`. The session can still start
+if XWayland initialization fails. Set `MYTOP_NATIVE_XWAYLAND=0` to disable
+that default. To require XWayland in a native or nested session, set
+`MYTOP_NATIVE_XWAYLAND=1`. For example, from a Wayland desktop, run
 `WLR_BACKENDS=wayland MYTOP_NATIVE_XWAYLAND=1 mytop-session --native-plasma`.
 Mytop gives apps its own X11 display. Nested Plasma publishes that display
 to its private D-Bus session, alongside the native Wayland display.

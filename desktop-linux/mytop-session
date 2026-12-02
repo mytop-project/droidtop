@@ -133,6 +133,10 @@ case "${1:-}" in
                 exit 1
             fi
             set -- "$@" --xwayland on
+        elif [ -z "${MYTOP_NATIVE_XWAYLAND:-}" ] && [ "$desktop_mode" = --native-plasma ] &&
+            ! "$private_plasma_bus" && command -v Xwayland >/dev/null 2>&1 &&
+            printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland auto'; then
+            set -- "$@" --xwayland auto
         fi
         idle_lock=${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}
         if [ "$idle_lock" != 0 ]; then

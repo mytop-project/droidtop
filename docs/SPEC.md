@@ -150,8 +150,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   Stock Plasma keeps its normal session-management path.
 
 - **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
-  are Wayland-first. `MYTOP_NATIVE_XWAYLAND=1` requests the compositor's
-  `--xwayland on` option when supported. The compositor supplies its own
+  are Wayland-first. Direct Mytop Env logins request best-effort XWayland
+  when the binary and compositor option are available. The environment
+  overrides are `MYTOP_NATIVE_XWAYLAND=0` to disable it and
+  `MYTOP_NATIVE_XWAYLAND=1` to require it. The compositor supplies its own
   `DISPLAY` to the apps it launches. Nested Plasma includes that display
   in its private D-Bus activation environment when present.
 
