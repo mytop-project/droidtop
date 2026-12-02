@@ -48,6 +48,16 @@ shell a private Wayland connection for window and workspace controls
 and enables both Plasma adapters. Use the patched `plasmashell` on
 `PATH` and a compositor with `--private-desktop-session` support.
 
+The adapter patches are based on KDE Plasma Workspace and Plasma Mobile
+6.6.7. Configure the patched Workspace with
+`-DMYTOP_EXT_WORKSPACE=ON` and
+`-DMYTOP_WLR_PROTOCOLS_DIR=/path/to/wlr-protocols/unstable`. The first
+option needs wayland-protocols 1.42 or newer. The second path must contain
+`wlr-foreign-toplevel-management-unstable-v1.xml`. Use the patched
+Workspace task-manager library with the patched Mobile shell. The
+Mobile task button opens a window list on the current workspace when
+the adapters are enabled.
+
 ## LXQt foundation
 
 For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a
