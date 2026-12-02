@@ -172,7 +172,7 @@ case "${1:-}" in
             0) ;;
             1)
                 if [ "$desktop_mode" != --native-plasma ] || ! "$direct_backend" ||
-                    [ -n "${WAYLAND_DISPLAY+x}${WAYLAND_SOCKET+x}${DISPLAY+x}" ]; then
+                    [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
                     printf '%s\n' 'Lock before sleep requires a direct Lavender (Preview) login from the display manager or a Linux TTY.' >&2
                     exit 1
                 fi
