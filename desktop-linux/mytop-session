@@ -62,7 +62,7 @@ case "${1:-}" in
         done
         compositor_help=$(mytop-compositor --help 2>&1 || :)
         if [ "$desktop_mode" != --native ] &&
-            ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--desktop-session PATH]'; then
+            ! printf '%s\n' "$compositor_help" | grep -Fq -- '--desktop-session PATH'; then
             printf '%s\n' 'Update mytop-compositor to start a desktop shell.' >&2
             exit 1
         fi
