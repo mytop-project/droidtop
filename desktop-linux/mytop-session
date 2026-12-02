@@ -233,17 +233,27 @@ case "${1:-}" in
                 exit 1
                 ;;
         esac
-        if [ "${MYTOP_NATIVE_XWAYLAND:-}" = 1 ]; then
-            if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland on'; then
-                printf '%s\n' 'Install a mytop-compositor build with XWayland support to enable native X11 apps.' >&2
+        case "${MYTOP_NATIVE_XWAYLAND:-auto}" in
+            1)
+                if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland on'; then
+                    printf '%s\n' 'Install a mytop-compositor build with XWayland support to enable native X11 apps.' >&2
+                    exit 1
+                fi
+                set -- "$@" --xwayland on
+                ;;
+            auto)
+                if [ "$desktop_mode" = --native-plasma ] && ! "$private_plasma_bus" &&
+                    command -v Xwayland >/dev/null 2>&1 &&
+                    printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland auto'; then
+                    set -- "$@" --xwayland auto
+                fi
+                ;;
+            0) ;;
+            *)
+                printf '%s\n' 'Set MYTOP_NATIVE_XWAYLAND to auto, 0, or 1.' >&2
                 exit 1
-            fi
-            set -- "$@" --xwayland on
-        elif [ -z "${MYTOP_NATIVE_XWAYLAND:-}" ] && [ "$desktop_mode" = --native-plasma ] &&
-            ! "$private_plasma_bus" && command -v Xwayland >/dev/null 2>&1 &&
-            printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland auto'; then
-            set -- "$@" --xwayland auto
-        fi
+                ;;
+        esac
         idle_lock=${MYTOP_NATIVE_IDLE_LOCK_SECONDS:-0}
         if [ "$idle_lock" != 0 ]; then
             if printf '%s\n' "$compositor_help" | grep -Fq -- '[--idle-lock SECONDS]'; then
