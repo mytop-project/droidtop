@@ -213,9 +213,12 @@ case "${1:-}" in
         fi
 
         if [ "$desktop_mode" = --native-plasma ] &&
-            printf '%s\n' "$compositor_help" | grep -Fq -- '--runner PATH' &&
-            runner=$(command -v krunner); then
-            set -- "$@" --runner "$runner"
+            printf '%s\n' "$compositor_help" | grep -Fq -- '--runner PATH'; then
+            if runner=$(command -v krunner) || runner=$(command -v fuzzel); then
+                set -- "$@" --runner "$runner"
+            else
+                printf '%s\n' 'Install KRunner or Fuzzel to use Alt+Space and Alt+F2 in Lavender.' >&2
+            fi
         fi
 
         if [ "$desktop_mode" = --native-plasma ] &&
