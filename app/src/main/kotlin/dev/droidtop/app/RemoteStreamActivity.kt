@@ -98,6 +98,10 @@ class RemoteStreamActivity : Activity() {
     private var wanted: WantedWindow? = null
     private var watching: WindowInfo? = null
     private var renderer: WindowRenderer? = null
+    private var activeStream: Event.StreamStarted? = null
+    private var rendererToken: Any? = null
+    private var rendererStopping = false
+    private var surfaceReady = false
     private var audio: AudioPlayer? = null
     private var dialog: AlertDialog? = null
 
@@ -131,6 +135,19 @@ class RemoteStreamActivity : Activity() {
         surface = SurfaceView(this).apply {
             visibility = View.GONE
             setOnTouchListener { v, event -> touch(v, event) }
+            holder.addCallback(object : SurfaceHolder.Callback {
+                override fun surfaceCreated(holder: SurfaceHolder) {
+                    surfaceReady = true
+                    startRenderer()
+                }
+
+                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
+
+                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    surfaceReady = false
+                    detachRenderer()
+                }
+            })
         }
         status = TextView(this).apply {
             setTextColor(android.graphics.Color.WHITE)
@@ -371,32 +388,45 @@ class RemoteStreamActivity : Activity() {
         }
     }
 
-    /** The stream is on its way: draw it on the surface as soon as there is one. */
     private fun render(event: Event.StreamStarted) {
-        val s = sessions.session ?: return
+        if (sessions.session == null || streamEnded || isFinishing || isDestroyed || activeStream != null) return
+        activeStream = event
         surface.visibility = View.VISIBLE
         fitSurface()
-        fun begin() {
-            if (streamEnded || isFinishing || isDestroyed || sessions.session !== s || renderer != null) return
-            val window = watching?.takeIf { it.id == event.window } ?: return
-            renderer = WindowRenderers.create(s, window, event.backend, event.codec, surface.holder) { p ->
-                if (p.ended) main.post { end("The stream ended" + (p.error?.let { ": $it" } ?: "")) }
-            }.also { it.start() }
-            audio = AudioPlayer(s, event.window).also { it.start() }
-            main.removeCallbacks(startTimeout)
-            status.visibility = View.GONE
-        }
-        if (surface.holder.surface?.isValid == true) {
-            begin()
-        } else {
-            surface.holder.addCallback(object : SurfaceHolder.Callback {
-                override fun surfaceCreated(holder: SurfaceHolder) {
-                    holder.removeCallback(this)
-                    begin()
-                }
-                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
-                override fun surfaceDestroyed(holder: SurfaceHolder) {}
-            })
+        startRenderer()
+    }
+
+    private fun startRenderer() {
+        val event = activeStream ?: return
+        val session = sessions.session ?: return
+        val window = watching?.takeIf { it.id == event.window } ?: return
+        if (streamEnded || isFinishing || isDestroyed || renderer != null || rendererStopping ||
+            !surfaceReady || surface.holder.surface?.isValid != true
+        ) return
+        val token = Any()
+        rendererToken = token
+        renderer = WindowRenderers.create(session, window, event.backend, event.codec, surface.holder) { progress ->
+            if (progress.ended) main.post {
+                if (rendererToken === token) end("The stream ended" + (progress.error?.let { ": $it" } ?: ""))
+            }
+        }.also { it.start() }
+        if (audio == null) audio = AudioPlayer(session, event.window).also { it.start() }
+        main.removeCallbacks(startTimeout)
+        status.visibility = View.GONE
+    }
+
+    private fun detachRenderer() {
+        val detached = renderer ?: return
+        rendererToken = null
+        renderer = null
+        rendererStopping = true
+        releaseRemoteInputs()
+        worker.execute {
+            runCatching { detached.stop() }.onFailure { Log.w(TAG, "Could not stop the detached stream renderer", it) }
+            main.post {
+                rendererStopping = false
+                startRenderer()
+            }
         }
     }
 
@@ -525,6 +555,8 @@ class RemoteStreamActivity : Activity() {
         val window = watching
         val c = client
         watching = null
+        activeStream = null
+        rendererToken = null
         renderer = null
         audio = null
         client = null
