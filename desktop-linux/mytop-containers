@@ -85,6 +85,7 @@ select_runtime() (
     title=$1
     backend=$2
     manual_prompt=$3
+    choices=
     if "$discovery_available" &&
         reply=$("$agent" discover "$backend" 2>/dev/null) &&
         choices=$(printf '%s\n' "$reply" | jq -ecs --arg backend "$backend" '
@@ -94,6 +95,10 @@ select_runtime() (
                 {id: .instanceId, name: (.name | gsub("[[:cntrl:]<>]"; " ") | .[0:128])}) |
             unique_by(.id) | sort_by(.name | ascii_downcase)
         ' 2>/dev/null) && [ "$choices" != '[]' ]; then
+        prompt='Select an existing workload to enroll'
+        if printf '%s\n' "$reply" | jq -e '.truncated == true' >/dev/null 2>&1; then
+            prompt='Only part of the workload list is shown. Enter the full ID manually if your workload is missing.'
+        fi
         set --
         while IFS= read -r id && IFS= read -r label; do
             set -- "$@" "$id" "$label"
@@ -101,10 +106,16 @@ select_runtime() (
 $(printf '%s\n' "$choices" | jq -r '.[] | .id, "\(.name) (\(.id | .[0:12]))"')
 ROWS
         set -- "$@" manual 'Enter the full ID manually'
-        selected=$(kdialog --title "$title" --menu 'Select an existing workload to enroll' "$@") || exit 1
+        selected=$(kdialog --title "$title" --menu "$prompt" "$@") || exit 1
         if [ "$selected" != manual ]; then
             printf '%s\n' "$choices" | jq -ec --arg id "$selected" '.[] | select(.id == $id)'
             exit $?
+        fi
+    elif "$discovery_available"; then
+        if [ "$choices" = '[]' ]; then
+            manual_prompt="No unenrolled workloads were found in the available results. $manual_prompt"
+        else
+            manual_prompt="Could not list the available workloads. $manual_prompt"
         fi
     fi
     entered=$(kdialog --title "$title" --inputbox "$manual_prompt") || exit 1
