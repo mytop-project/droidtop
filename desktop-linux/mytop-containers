@@ -98,6 +98,10 @@ enrollment_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'enroll ID NAME BACKEND INSTANCE'; then
     enrollment_available=true
 fi
+enrollment_policy_available=false
+if printf '%s\n' "$agent_help" | grep -Fq -- 'enroll ID NAME BACKEND INSTANCE [--require GUARANTEE]'; then
+    enrollment_policy_available=true
+fi
 unenrollment_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'unenroll ID BACKEND INSTANCE'; then
     unenrollment_available=true
@@ -184,8 +188,18 @@ enroll_workload() (
         kdialog --title "$title" --error 'Use up to 64 lowercase letters, digits and hyphens. Start with a letter.' || :
     done
     name=$(kdialog --title "$title" --inputbox 'Choose the name shown in Mytop Containers.' "${suggested_name:-$id}") || exit 0
+    set -- enroll "$id" "$name" "$backend" "$instance"
+    if "$enrollment_policy_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ]; then
+        policy=$(kdialog --title "$title" --menu 'Choose what the VM must provide before it can start.' \
+            separate 'Require a separate kernel' default 'No additional requirement') || exit 0
+        case "$policy" in
+            separate) set -- "$@" --require SEPARATE_KERNEL ;;
+            default) ;;
+            *) exit 0 ;;
+        esac
+    fi
     kdialog --title "$title" --yesno 'Add this workload to your local inventory? The user service may use a different file if it has a path override.' || exit 0
-    update_inventory "$title" 'Workload enrolled.' "$id" "$instance" enroll "$id" "$name" "$backend" "$instance"
+    update_inventory "$title" 'Workload enrolled.' "$id" "$instance" "$@"
 )
 
 update_inventory() (
