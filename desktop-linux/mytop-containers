@@ -292,7 +292,15 @@ recover_inventory() {
         start|restart)
             if ! systemctl --user "$choice" mytop-container-agent.service; then
                 kdialog --title 'Mytop Containers' --error "Could not $choice mytop-container-agent.service. Check that the agent package is installed and review its user service log." || :
+                return 0
             fi
+            # Type=exec confirms the launcher started, before Java binds the socket.
+            for delay in 0 1 1; do
+                [ "$delay" = 0 ] || sleep "$delay"
+                if "$agent" compartments >/dev/null 2>&1; then
+                    return 0
+                fi
+            done
             return 0
             ;;
         check)
