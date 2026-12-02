@@ -2,6 +2,7 @@ package dev.droidtop.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.DialogInterface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -55,7 +56,7 @@ import java.util.concurrent.Executors
  * It is asked for by [ComputerLaunch.openWindowcast] (a game the computer started
  * with `stream: windowcast`) and by opening a computer's application in the library. The request is the computer's
  * device id, its windowcast address and, optionally, part of a window's title. A computer this device has not
- * paired with windowcast asks for the PIN its windowcast shows.
+ * paired with Windowcast can enter the PIN the computer shows.
  *
  * Opened for a library entry, it is that entry's running game (mytop-project/tracker#428), registered as droidtop's own game
  * screen ([OwnGameScreens]) the way a Windows game's screen is: the companion's Game and Input tabs show while it runs,
@@ -193,33 +194,51 @@ class RemoteStreamActivity : Activity() {
                     if (e is DifferentHost) {
                         end(e.message.orEmpty())
                     } else {
-                        connectFailed(pin != null, e.message)
+                        connectFailed(e.message)
                     }
                 }
             }
         }
     }
 
-    /** The first try has no PIN and works for a computer already paired; a failure then asks for the PIN. */
-    private fun connectFailed(hadPin: Boolean, reason: String?) {
+    private fun connectFailed(reason: String?) {
         if (streamEnded || isFinishing || isDestroyed) return
         main.removeCallbacks(windowListTimeout)
-        if (hadPin) {
-            end("Could not connect: $reason")
-            return
-        }
+        val detail = reason?.takeIf { it.isNotBlank() }?.let { "\n\n$it" }.orEmpty()
+        say("Could not connect")
+        dialog = AlertDialog.Builder(this)
+            .setTitle("Could not connect")
+            .setMessage("Check that Windowcast is running on the paired computer and try again. If it shows a pairing PIN, you can enter it here.$detail")
+            .setPositiveButton("Retry") { _, _ -> connect(null) }
+            .setNeutralButton("Enter PIN") { _, _ -> requestPairingPin(reason) }
+            .setNegativeButton("Cancel") { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    private fun requestPairingPin(reason: String?) {
         val field = EditText(this).apply {
             hint = "PIN"
             inputType = InputType.TYPE_CLASS_NUMBER
         }
-        dialog = AlertDialog.Builder(this)
+        val pairing = AlertDialog.Builder(this)
             .setTitle("Pair with this computer")
-            .setMessage("Could not connect ($reason). If this device has not been paired with that computer's windowcast, enter the PIN it shows.")
+            .setMessage("Enter the PIN shown by Windowcast on the paired computer.")
             .setView(field)
-            .setPositiveButton("Pair") { _, _ -> connect(field.text.toString().trim().ifEmpty { null }) }
-            .setNegativeButton("Cancel") { _, _ -> finish() }
-            .setCancelable(false)
+            .setPositiveButton("Pair", null)
+            .setNegativeButton("Back") { _, _ -> connectFailed(reason) }
+            .setOnCancelListener { connectFailed(reason) }
             .show()
+        dialog = pairing
+        pairing.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val pin = field.text.toString().trim()
+            if (pin.isEmpty()) {
+                field.error = "Enter the PIN shown on the computer"
+            } else {
+                pairing.dismiss()
+                connect(pin)
+            }
+        }
     }
 
     /** What this screen does with each event of the session, on the main thread. */

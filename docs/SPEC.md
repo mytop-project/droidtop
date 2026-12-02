@@ -24365,8 +24365,8 @@ docs/DESIGN.md section 17, "Games the host starts").
   answer gave (`address`, `HOST:PORT`, which a host that knows where its
   windowcast listens should send), else the computer's most recent address
   with windowcast's default port 47100, since the port in the computer's
-  addresses is the agent's. The screen asks for the PIN windowcast shows when
-  this device has not paired with that computer's windowcast. If an
+  addresses is the agent's. A failed connection offers Retry and lets the
+  person open PIN entry if Windowcast shows a PIN on that computer. If an
   established session answers with a different computer's identity, the
   screen closes that session and reports the address problem without a PIN
   prompt. A computer with no address to name cannot be opened, and the line
