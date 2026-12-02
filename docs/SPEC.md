@@ -131,6 +131,14 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   manages panel startup using its own autostart settings. The LXQt application
   menu is available without Fuzzel. Installing Fuzzel enables Super+D.
 
+- **Plasma preview.** The owner asked for Plasma as the shell base and
+  directed the compositor work to "start with our current compositor" and
+  use KWin as a "compositor reference for classical implementation".
+  `mytop-session --native-plasma` starts the installed Plasma shell through
+  Mytop's compositor. Nested previews use a private D-Bus session. Plasma
+  workspace and task controls that need KWin's Wayland extensions await
+  support from the compositor.
+
 - **Workload lifecycle (mytop-project/tracker#985).** The owner's requirement,
   relayed from Dot, is that the daemon "must manage multiple containers and
   multiple VMs concurrently". The native Mytop Containers menu uses the agent's

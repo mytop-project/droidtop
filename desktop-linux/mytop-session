@@ -37,8 +37,9 @@ case "${1:-}" in
         fi
         run_session startlxqtwayland
         ;;
-    --native|--native-lxqt)
+    --native|--native-lxqt|--native-plasma)
         desktop_mode=$1
+        private_plasma_bus=false
         direct_backend=false
         case "${WLR_BACKENDS:-}" in
             ''|drm|libinput,drm|drm,libinput) direct_backend=true ;;
@@ -60,10 +61,29 @@ case "${1:-}" in
             fi
         done
         compositor_help=$(mytop-compositor --help 2>&1 || :)
-        if [ "$desktop_mode" = --native-lxqt ] &&
+        if [ "$desktop_mode" != --native ] &&
             ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--desktop-session PATH]'; then
-            printf '%s\n' 'Update mytop-compositor to use the native LXQt session.' >&2
+            printf '%s\n' 'Update mytop-compositor to start a desktop shell.' >&2
             exit 1
+        fi
+        if [ "$desktop_mode" = --native-plasma ]; then
+            if ! plasma_shell=$(command -v plasmashell); then
+                printf '%s\n' 'Install Plasma Workspace to use the Mytop Plasma preview.' >&2
+                exit 1
+            fi
+            desktop_session="@MYTOP_SESSION_DATADIR@/mytop-plasma-shell"
+            if [ ! -x "$desktop_session" ]; then
+                printf '%s\n' 'Reinstall the Mytop session package to launch Plasma.' >&2
+                exit 1
+            fi
+            export MYTOP_PLASMA_EXEC="$plasma_shell"
+            if ! "$direct_backend" || [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
+                private_plasma_bus=true
+                if ! command -v dbus-run-session >/dev/null 2>&1; then
+                    printf '%s\n' 'Install dbus-run-session to run the nested Plasma preview.' >&2
+                    exit 1
+                fi
+            fi
         fi
         if [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
@@ -91,6 +111,8 @@ case "${1:-}" in
         elif [ "$desktop_mode" = --native ]; then
             printf '%s\n' 'The native Mytop session needs fuzzel.' >&2
             exit 1
+        elif [ "$desktop_mode" = --native-plasma ]; then
+            printf '%s\n' 'Install Fuzzel to use Super+D in the Plasma preview.' >&2
         else
             printf '%s\n' 'Install LXQt Runner or Fuzzel to use Super+D. Applications can still open from the LXQt panel.' >&2
         fi
@@ -209,6 +231,17 @@ case "${1:-}" in
             elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ]; then
                 printf '%s\n' 'Managed panel startup is unavailable. LXQt will use its normal autostart settings.' >&2
             fi
+        elif [ "$desktop_mode" = --native-plasma ]; then
+            export XDG_CURRENT_DESKTOP=Mytop:KDE
+            export XDG_SESSION_DESKTOP=mytop-native-plasma
+            export QT_QPA_PLATFORM=wayland
+            export XDG_MENU_PREFIX=plasma-
+            if "$private_plasma_bus"; then
+                export MYTOP_PLASMA_PRIVATE_BUS=1
+            else
+                unset MYTOP_PLASMA_PRIVATE_BUS
+            fi
+            set -- "$@" --desktop-session "$desktop_session"
         elif [ "${MYTOP_NATIVE_PANEL:-1}" != 0 ] && panel=$(command -v waybar); then
             panel_assets=${MYTOP_SESSION_CONFIG:-@MYTOP_SESSION_DATADIR@}
             case "$panel_assets" in
@@ -237,11 +270,14 @@ case "${1:-}" in
                 set -- "$@" --notifications "$notifications"
             fi
         fi
+        if "$private_plasma_bus"; then
+            exec dbus-run-session -- "$@"
+        fi
         run_session "$@"
         ;;
     '') ;;
     *)
-        printf '%s\n' 'Usage: mytop-session [--lxqt | --native | --native-lxqt]' >&2
+        printf '%s\n' 'Usage: mytop-session [--lxqt | --native | --native-lxqt | --native-plasma]' >&2
         exit 2
         ;;
 esac

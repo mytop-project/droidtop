@@ -20,6 +20,26 @@ or add the custom data directory to the corresponding services' search paths.
 The display manager must also be able to find `mytop-compositor` on its own `PATH`
 to list the native sessions.
 
+## Plasma shell preview
+
+Run `mytop-session --native-plasma` with Plasma Workspace, Qt Wayland and the
+native compositor dependencies installed. The Mytop compositor starts
+`plasmashell` on its own Wayland display. For a nested preview, use
+`WLR_BACKENDS=wayland` from a Wayland session. The nested shell has a private
+D-Bus session. Use a separate `XDG_CONFIG_HOME` to keep preview settings apart
+from your regular Plasma configuration.
+
+Set `MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell` to try the
+installed Plasma Mobile shell plugin. The compositor supervises Plasma
+Shell, so the launcher disables Plasma's own crash respawn. For a preview
+started in a terminal, press Ctrl+C in that terminal to end the session.
+
+Plasma's desktop and panels use layer shell. Its task manager and virtual
+desktop widgets use KDE Wayland protocols that Mytop does not yet provide.
+Plasma Mobile's KWin task switcher also needs a compositor-independent
+replacement. The preview is a starting point for the shell port. The
+compositor still provides its own session lock and keyboard shortcuts.
+
 ## LXQt foundation
 
 For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a
