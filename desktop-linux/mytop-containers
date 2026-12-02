@@ -215,30 +215,40 @@ edit_vm_policy() (
     label=$2
     instance=$3
     title="Isolation requirement — $label"
+    rule=$(kdialog --title "$title" --menu 'Choose a requirement to view or change.' \
+        SEPARATE_KERNEL 'Separate kernel' MEDIATED_FILES 'Mediated file sharing') || exit 0
+    case "$rule" in
+        SEPARATE_KERNEL) rule_label='a separate kernel' ;;
+        MEDIATED_FILES) rule_label='verified file mediation' ;;
+        *) exit 0 ;;
+    esac
     if ! report=$("$agent" compartment-capabilities "$id" "$instance") ||
-        ! current=$(printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" '
+        ! current=$(printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" --arg rule "$rule" '
             select(length == 1) | .[0] | objects |
             select(.type == "report" and .compartmentId == $id and
                 .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
                 .capabilities.runtime.instanceId == $instance) |
             .requiredGuarantees | arrays |
-            if index("SEPARATE_KERNEL") != null then "required" else "optional" end
+            if index($rule) != null then "required" else "optional" end
         ' 2>/dev/null); then
         kdialog --title "$title" --error 'Could not confirm the VM’s current isolation rule. Refresh the workload list and retry.' || :
         exit 0
     fi
     if [ "$current" = required ]; then
         policy=remove
-        expected='!SEPARATE_KERNEL'
-        prompt='This VM currently requires a separate kernel. Clear that requirement for future starts and resumes?'
+        expected="!$rule"
+        prompt="This VM currently requires $rule_label. Clear that requirement for future starts and resumes?"
     else
         policy=add
-        expected=SEPARATE_KERNEL
-        prompt='This VM has no separate-kernel requirement. Require one for future starts and resumes?'
+        expected=$rule
+        prompt="Require $rule_label for future starts and resumes?"
+        if [ "$rule" = MEDIATED_FILES ]; then
+            prompt="$prompt The daemon will refuse to start or resume the VM until it can verify file mediation."
+        fi
     fi
     kdialog --title "$title" --yesno "$prompt" || exit 0
     update_inventory "$title" 'Isolation requirement saved.' "$id" "$instance" "$expected" \
-        set-requirements "$id" LIBVIRT_QEMU_SESSION "$instance" "--$policy" SEPARATE_KERNEL
+        set-requirements "$id" LIBVIRT_QEMU_SESSION "$instance" "--$policy" "$rule"
 )
 
 update_inventory() (
