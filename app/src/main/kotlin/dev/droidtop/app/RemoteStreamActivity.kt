@@ -154,6 +154,10 @@ class RemoteStreamActivity : Activity() {
         connect(null)
     }
 
+    private class DifferentHost : IOException(
+        "Another computer answered at the saved address. Check the paired computer’s address and try again.",
+    )
+
     /** Connects to the computer, with the PIN it showed when this device is not paired with it yet. */
     private fun connect(pin: String?) {
         val c = client ?: return
@@ -179,13 +183,19 @@ class RemoteStreamActivity : Activity() {
                     }
                     if (s.hostId != asked.hostId) {
                         s.close()
-                        throw IOException("it answered as another computer, not the one asked for")
+                        throw DifferentHost()
                     }
                     s
                 }
             } catch (e: IOException) {
                 Log.w(TAG, "connect failed", e)
-                main.post { connectFailed(pin != null, e.message) }
+                main.post {
+                    if (e is DifferentHost) {
+                        end(e.message.orEmpty())
+                    } else {
+                        connectFailed(pin != null, e.message)
+                    }
+                }
             }
         }
     }

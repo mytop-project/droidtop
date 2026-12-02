@@ -24363,8 +24363,11 @@ docs/DESIGN.md section 17, "Games the host starts").
   windowcast listens should send), else the computer's most recent address
   with windowcast's default port 47100, since the port in the computer's
   addresses is the agent's. The screen asks for the PIN windowcast shows when
-  this device has not paired with that computer's windowcast. A computer with
-  no address to name cannot be opened, and the line says so. Pythia answers
+  this device has not paired with that computer's windowcast. If an
+  established session answers with a different computer's identity, the
+  screen closes that session and reports the address problem without a PIN
+  prompt. A computer with no address to name cannot be opened, and the line
+  says so. Pythia answers
   `windowcast` only while a windowcast host runs on the computer. Without a
   stream, the line says the game shows on the computer's own screen and
   nothing here streams it.
