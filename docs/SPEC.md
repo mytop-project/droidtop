@@ -27951,20 +27951,19 @@ the secondary path for sources that publish no key.
   there and never can.
 
 **Shared trust code (owner, 2026-10-23, mytop-project/tracker#188; built under
-mytop-project/tracker#191 and #192).** The verifier, the bundle reader, the version
-ordering and the parsing of a source's published key are not droidtop's own code:
-droidtop and Enginehost each vendor the same small library,
-`mytop-project/mytop-net` (droidtop-shared until 2026-11-05, when it moved there with its history as one of the
-shared libraries of mytop-project/tracker#867), and neither depends on the other. droidtop pins it as
-the submodule `vendor/mytop-net` and compiles its `version` and `trust`
-sources into `:runtime-common` the way it compiles `vendor/mytop-ui/notices`
-(`runtime-common/build.gradle.kts`), so no composite build or Kotlin plugin
-version is shared. The package is `dev.droidtop.shared.*`: `ChainSignature` and
-`Sha256` (the format and the hash), `BundleTar` (the tar.xz reader that
-PluginBundleInstaller streams entries through), `PublishedKeys` and `KeyRotation`
-(finding and reading the key a source publishes), and `Versions`. The library
-pins no key: droidtop's signing root, the revocation lists, the catalog signature
-and the stores of keys people confirmed stay in `:runtime-common` and
+mytop-project/tracker#191 and #192).** Droidtop and Enginehost share the
+verifier, bundle reader and published-key parser in `mytop-project/mytop-net`
+(droidtop-shared until 2026-11-05). Droidtop compiles the `trust` sources
+from its `vendor/mytop-net` submodule into `:runtime-common`. As part of
+the owner's library split in mytop-project/tracker#960, Droidtop now
+compiles `Version` and `Versions` from `vendor/mytop-naming` into the same
+module. Both use pinned sources, as with `vendor/mytop-ui/notices`, so no
+composite build or Kotlin plugin version is shared. The public packages
+remain `dev.droidtop.shared.*`. `ChainSignature` and `Sha256` handle the
+signature format and hash, `BundleTar` reads bundle entries, and
+`PublishedKeys` and `KeyRotation` handle source keys. The trust library
+pins no key. Droidtop's signing root, revocation lists, catalog signature and
+the stores of keys people confirmed stay in `:runtime-common` and
 `:plugin-host`, and hand the verifier an anchor. Its tests run in that repository
 (`./gradlew test` there); droidtop keeps only the tests of what it wraps
 (`SignatureWrappersTest`, `BundleSignatureTest`, `PluginSourceKeysTest`,

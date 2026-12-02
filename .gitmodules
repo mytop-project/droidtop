@@ -118,3 +118,6 @@
 	url = https://github.com/Droid-Deck/DroidDeck
 	shallow = true
 	update = none
+[submodule "vendor/mytop-naming"]
+	path = vendor/mytop-naming
+	url = https://github.com/mytop-project/mytop-naming.git
