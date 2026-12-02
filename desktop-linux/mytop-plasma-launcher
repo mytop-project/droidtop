@@ -27,6 +27,9 @@ if [ "$#" -gt 0 ] && command -v busctl >/dev/null 2>&1; then
 fi
 
 if command -v fuzzel >/dev/null 2>&1; then
+    if [ -n "$output" ]; then
+        exec fuzzel "--output=$output"
+    fi
     exec fuzzel
 fi
 
