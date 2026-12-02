@@ -21082,6 +21082,12 @@ outside it, draws through `HintRow`; `TouchHintBar` is only the drawing
 primitive under it. A hint's tap dispatches the real key press, so the
 sheets' and tiles' hints are their touch routes.
 
+**Home and PC Games keep the hint bar above Android navigation**
+(mytop-project/tracker#954, item 1). Reserve Android's bottom navigation
+inset even while the system bars are hidden, since a swipe can make the
+gesture handle overlay the immersive window. The shell's background extends
+into that inset.
+
 **A layer owns the bar while it is open (mytop-project/tracker#279).** A sheet,
 menu or chooser is a `Dialog`, its own window, so the focus of the screen
 under it does not move and focus alone would keep that screen's hints on the
