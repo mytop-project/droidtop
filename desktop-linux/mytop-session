@@ -43,8 +43,8 @@ use_plasma_keyboard_layout() {
         return 0
     fi
     command -v kreadconfig6 >/dev/null 2>&1 || return 0
-    enabled=$(kreadconfig6 --file kxkbrc --group Layout --key Use --type bool --default false) || return 0
-    [ "$enabled" = true ] || return 0
+    # Older Plasma records an explicit Use switch. Newer layouts omit it.
+    kreadconfig6 --file kxkbrc --group Layout --key Use --type bool --default true || return 0
     layout=$(kreadconfig6 --file kxkbrc --group Layout --key LayoutList) || return 0
     variant=$(kreadconfig6 --file kxkbrc --group Layout --key VariantList) || return 0
     case "$layout" in
@@ -55,6 +55,13 @@ use_plasma_keyboard_layout() {
         *[!a-zA-Z0-9_,+-]*) return 0 ;;
     esac
     export XKB_DEFAULT_LAYOUT="$layout" XKB_DEFAULT_VARIANT="$variant"
+    if [ "${XKB_DEFAULT_OPTIONS+x}" != x ]; then
+        options=$(kreadconfig6 --file kxkbrc --group Layout --key Options) || return 0
+        case "$options" in
+            ''|*[!a-zA-Z0-9_:,+-]*) ;;
+            *) export XKB_DEFAULT_OPTIONS="$options" ;;
+        esac
+    fi
 }
 
 require_native_shortcut_executable() {
