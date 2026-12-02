@@ -417,8 +417,7 @@ class RemoteStreamActivity : Activity() {
     /** Says why the screen is over, and leaves when the person has read it. */
     private fun end(message: String) {
         if (streamEnded || isFinishing || isDestroyed) return
-        streamEnded = true
-        releaseRemoteInputs()
+        stopStreaming()
         main.removeCallbacks(startTimeout)
         main.removeCallbacks(windowListTimeout)
         main.removeCallbacks(windowSearchRetry)
@@ -509,19 +508,26 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun onDestroy() {
-        streamEnded = true
+        stopStreaming()
         OwnGameScreens.unregister(ownScreen)
         // Leaving the stream ends its running game; a rotation does not (configChanges keeps this screen).
         if (isFinishing && entryId != null && LaunchDisplay.runningGame?.gameId == entryId) LaunchDisplay.clearRunning()
         dialog?.dismiss()
         main.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun stopStreaming() {
+        if (streamEnded) return
+        streamEnded = true
         val shown = renderer
         val sound = audio
         val window = watching
-        val session = sessions.session
         val c = client
+        watching = null
         renderer = null
         audio = null
+        client = null
         // The host is told every pad is gone, then the input queue drains before the session closes.
         releaseRemoteInputs()
         inputWorker.shutdown()
@@ -530,7 +536,7 @@ class RemoteStreamActivity : Activity() {
             runCatching { shown?.stop() }.onFailure { Log.w(TAG, "Could not stop the stream renderer", it) }
             runCatching { sound?.stop() }.onFailure { Log.w(TAG, "Could not stop stream audio", it) }
             runCatching { inputWorker.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
-            runCatching { window?.let { session?.stopWindow(it.id) } }
+            runCatching { window?.let { sessions.session?.stopWindow(it.id) } }
             try {
                 sessions.end()
             } finally {
@@ -538,7 +544,6 @@ class RemoteStreamActivity : Activity() {
             }
         }
         worker.shutdown()
-        super.onDestroy()
     }
 
     private companion object {

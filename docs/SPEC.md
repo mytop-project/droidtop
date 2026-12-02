@@ -11369,7 +11369,8 @@ named), `WatchSet`, `WindowRenderers` (RDP pictures or decoded video),
 the screen refits the surface so the picture and touch coordinates follow
 its current shape. The screen forwards input only while resumed and
 focused. Pause, focus loss, and stream end release held keys, active
-touches, and controllers. It is asked for by `ComputerLaunch` (action
+touches, and controllers. A terminal failure starts stream cleanup while
+its explanation is still visible. It is asked for by `ComputerLaunch` (action
 `dev.droidtop.app.action.REMOTE_STREAM`, extras: the computer's device id, its
 windowcast address and optionally part of a window's title). droidtop has its
 own windowcast identity (`filesDir/windowcast`): a computer it has not paired
