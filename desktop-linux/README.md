@@ -264,7 +264,14 @@ matching compositor are installed and the private shell adapters are
 enabled. **Super+L** works with a compositor that supports the Plasma
 shortcut. **Super+Escape** also works with older native compositor
 packages. Lock and wait for the lock screen before suspending or closing
-the lid. The Fedora preview requires this manual step before suspend.
+the lid. This is the default in the Fedora preview.
+
+On a supported compositor, `MYTOP_NATIVE_LOCK_BEFORE_SLEEP=1` requests
+experimental lock-before-sleep in a direct **Mytop Env (Preview)** login.
+It requires an active local logind session and the DRM backend. Logind
+can proceed when its delay expires, even if Mytop has not confirmed
+a locked frame. Check the session log for degraded operation and keep
+using the manual locker if the delay is unavailable.
 
 Install Waybar with its `ext/workspaces` module to get clickable workspaces,
 an **Apps** button, battery status on supported

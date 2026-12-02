@@ -148,6 +148,9 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   With the matching patched Workspace package, the application menu's
   Lock action sends a lock-only request over the private shell connection.
   Stock Plasma keeps its normal session-management path.
+  Native automatic lock before suspend is opt-in with
+  `MYTOP_NATIVE_LOCK_BEFORE_SLEEP=1` and requires the compositor's direct
+  logind coordinator. The preview defaults to manual lock before sleep.
 
 - **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
   are Wayland-first. Direct Mytop Env logins request best-effort XWayland

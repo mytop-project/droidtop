@@ -127,6 +127,25 @@ case "${1:-}" in
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" --terminal "$terminal"
+        case "${MYTOP_NATIVE_LOCK_BEFORE_SLEEP:-0}" in
+            0) ;;
+            1)
+                if [ "$desktop_mode" != --native-plasma ] || ! "$direct_backend" ||
+                    [ -n "${WAYLAND_DISPLAY+x}${WAYLAND_SOCKET+x}${DISPLAY+x}" ]; then
+                    printf '%s\n' 'Lock before sleep requires a direct Mytop Env (Preview) login from the display manager or a Linux TTY.' >&2
+                    exit 1
+                fi
+                if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--direct-logind on'; then
+                    printf '%s\n' 'Update mytop-compositor to use the native lock-before-sleep option.' >&2
+                    exit 1
+                fi
+                set -- "$@" --direct-logind on
+                ;;
+            *)
+                printf '%s\n' 'Set MYTOP_NATIVE_LOCK_BEFORE_SLEEP to 0 or 1.' >&2
+                exit 1
+                ;;
+        esac
         if [ "${MYTOP_NATIVE_XWAYLAND:-}" = 1 ]; then
             if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland on'; then
                 printf '%s\n' 'Install a mytop-compositor build with XWayland support to enable native X11 apps.' >&2
