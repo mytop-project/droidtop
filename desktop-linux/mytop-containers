@@ -595,12 +595,13 @@ show_display() (
         execution=$4
     fi
     if reply=$(request_vm_preview display "$1" "$3" "$execution"); then
-        if ! encoded=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg instance "$3" --arg execution "$execution" '
+        if ! image=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg instance "$3" --arg execution "$execution" '
             select(length == 1) | .[0] | objects |
             select(.type == "captured" and .compartmentId == $id and .instanceId == $instance and
                 ($execution == "" or .executionId == $execution)) |
             select(.mimeType == "image/png" or .mimeType == "image/x-portable-pixmap") |
-            .imageBase64 | strings | select(length > 0 and length <= 11184812)
+            . as $image |
+            .imageBase64 | strings | select(length > 0 and length <= 11184812) | "\($image.mimeType) \(.)"
         ' 2>/dev/null); then
             kdialog --title "$title" --error 'The service did not confirm the display for this VM. Reload the workload list before retrying.' || :
             exit 1
@@ -610,7 +611,12 @@ show_display() (
         kdialog --title "$title" --error "$message" || :
         exit 0
     fi
-    image_file=$(mktemp) || error 'Could not create the VM display preview.'
+    case "${image%% *}" in
+        image/png) extension=png ;;
+        image/x-portable-pixmap) extension=ppm ;;
+    esac
+    encoded=${image#* }
+    image_file=$(mktemp --suffix=".$extension") || error 'Could not create the VM display preview.'
     trap 'rm -f -- "$image_file"' EXIT
     if ! printf '%s' "$encoded" | base64 --decode > "$image_file" || [ ! -s "$image_file" ]; then
         kdialog --title "$title" --error 'The display snapshot was incomplete. Try again.' || :

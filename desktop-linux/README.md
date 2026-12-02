@@ -135,9 +135,9 @@ is running. **Resume** is available for paused containers and paused or
 suspended VMs. The agent checks the selected runtime and
 its required isolation before resuming it.
 For a running libvirt VM with an available serial console, select
-**Preview serial output** to view a short, read-only sample. The action
+**Sample serial output…** to view a short, read-only sample. The action
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
-**Preview VM display** shows a snapshot of the running VM's primary display
+**Capture display snapshot…** shows the primary display of a running or paused VM
 with an agent that supports `compartment-display [SOCKET] ID UUID`.
 When the installed client advertises execution checks, the menu confirms
 the running VM with the service before either preview. If the VM changed
