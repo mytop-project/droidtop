@@ -50,6 +50,11 @@ case "${1:-}" in
         run_session startlxqtwayland
         ;;
     --native|--native-lxqt|--native-plasma)
+        # The user manager may publish an empty DISPLAY for a session with
+        # no XWayland. Empty values must not turn a greeter login into a nested one.
+        [ -n "${WAYLAND_DISPLAY:-}" ] || unset WAYLAND_DISPLAY
+        [ -n "${WAYLAND_SOCKET:-}" ] || unset WAYLAND_SOCKET
+        [ -n "${DISPLAY:-}" ] || unset DISPLAY
         desktop_mode=$1
         private_plasma_bus=false
         plasma_session_flag=--desktop-session
@@ -106,6 +111,10 @@ case "${1:-}" in
                 printf '%s\n' 'Update mytop-compositor for the Plasma task and workspace adapters.' >&2
                 exit 1
             fi
+            if [ "${MYTOP_PLASMA_ADAPTERS:-auto}" = auto ] &&
+                [ "$plasma_session_flag" != --private-desktop-session ]; then
+                printf '%s\n' 'The Mytop Plasma task and workspace adapters are unavailable. Taskbars and workspace controls may be incomplete.' >&2
+            fi
             if ! "$direct_backend" || [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
                 private_plasma_bus=true
                 if ! command -v dbus-run-session >/dev/null 2>&1; then
@@ -127,7 +136,18 @@ case "${1:-}" in
         export XDG_SESSION_DESKTOP=mytop-native
         export XDG_SESSION_TYPE=wayland
         set -- mytop-compositor --locker "$(command -v swaylock)" --terminal "$terminal"
-        case "${MYTOP_NATIVE_LOCK_BEFORE_SLEEP:-0}" in
+        config_root=${XDG_CONFIG_HOME:-}
+        case "$config_root" in
+            /*) ;;
+            *) config_root=${HOME:+$HOME/.config} ;;
+        esac
+        lock_before_sleep=${MYTOP_NATIVE_LOCK_BEFORE_SLEEP:-0}
+        if [ -z "${MYTOP_NATIVE_LOCK_BEFORE_SLEEP+x}" ] &&
+            [ "$desktop_mode" = --native-plasma ] && ! "$private_plasma_bus" &&
+            [ -n "$config_root" ] && [ -f "$config_root/mytop/lock-before-sleep" ]; then
+            lock_before_sleep=1
+        fi
+        case "$lock_before_sleep" in
             0) ;;
             1)
                 if [ "$desktop_mode" != --native-plasma ] || ! "$direct_backend" ||
@@ -319,9 +339,43 @@ case "${1:-}" in
             fi
         elif [ "$desktop_mode" = --native-plasma ]; then
             export XDG_CURRENT_DESKTOP=Mytop-Plasma:Mytop:KDE
+            screencast_backend=${MYTOP_NATIVE_SCREENCAST_BACKEND:-}
+            if [ -z "${MYTOP_NATIVE_SCREENCAST_BACKEND+x}" ]; then
+                if [ -n "$config_root" ] && [ -f "$config_root/mytop/enable-screencast" ]; then
+                    screencast_backend=/usr/libexec/mytop-screencast-backend
+                fi
+            fi
+            if [ -n "$screencast_backend" ]; then
+                screencast_assets="@MYTOP_SESSION_DATADIR@/../mytop-obs-capture-draft"
+                portal_assets="@MYTOP_SESSION_DATADIR@/../xdg-desktop-portal"
+                case "$screencast_backend" in
+                    /*) ;;
+                    *) screencast_backend= ;;
+                esac
+                if "$private_plasma_bus" ||
+                    [ ! -f "$screencast_backend" ] || [ ! -x "$screencast_backend" ] ||
+                    [ ! -x /usr/bin/slurp ] || [ ! -x /usr/bin/timeout ] ||
+                    ! printf '%s\n' "$compositor_help" | grep -Fq -- '--portal-capture-launcher PATH' ||
+                    ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--activation-environment PATH]' ||
+                    ! command -v dbus-update-activation-environment >/dev/null 2>&1 ||
+                    [ ! -x "$screencast_assets/start-wlr-portal" ] ||
+                    [ ! -r "$portal_assets/mytop-plasma-screencast-portals.conf" ] ||
+                    [ ! -r "$portal_assets/portals/mytop.portal" ]; then
+                    printf '%s\n' 'Mytop ScreenCast needs a direct login, current compositor and installed preview assets. Starting without ScreenCast.' >&2
+                else
+                    export XDG_CURRENT_DESKTOP="Mytop-Plasma-ScreenCast:$XDG_CURRENT_DESKTOP"
+                    set -- "$@" --portal-capture-launcher "$screencast_assets/start-wlr-portal" \
+                        --portal-capture-backend "$screencast_backend"
+                fi
+            fi
             export XDG_SESSION_DESKTOP=mytop-native-plasma
             export QT_QPA_PLATFORM=wayland
             export XDG_MENU_PREFIX=plasma-
+            polkit_agent=/usr/libexec/kf6/polkit-kde-authentication-agent-1
+            if ! "$private_plasma_bus" && [ -x "$polkit_agent" ] &&
+                printf '%s\n' "$compositor_help" | grep -Fq -- '[--polkit-agent PATH]'; then
+                set -- "$@" --polkit-agent "$polkit_agent"
+            fi
             if [ "${MYTOP_PLASMA_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
                 export PLASMA_PLATFORM="${PLASMA_PLATFORM:-phone:handset}"
                 export QT_QUICK_CONTROLS_MOBILE="${QT_QUICK_CONTROLS_MOBILE:-true}"
