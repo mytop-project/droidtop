@@ -276,7 +276,44 @@ case "${1:-}" in
                 printf '%s\n' 'Update mytop-compositor to use MYTOP_NATIVE_TOUCH_OUTPUT.' >&2
             fi
         fi
-        if [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}${MYTOP_WINDOWCAST_LISTEN:-}${MYTOP_WINDOWCAST_STATE:-}" ]; then
+        capture_list=${config_root:+$config_root/mytop/windowcast-launchers}
+        if [ -z "${MYTOP_NATIVE_CAPTURE_CLIENT:-}" ] && [ -n "$capture_list" ] && [ -f "$capture_list" ]; then
+            if ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--capture-client PATH]...'; then
+                printf '%s\n' 'Update Carabiner to use the windowcast-launchers file. Starting without window sharing.' >&2
+            elif [ -r "$capture_list" ] && [ -O "$capture_list" ]; then
+                capture_paths=
+                capture_count=0
+                newline='
+'
+                while IFS= read -r path || [ -n "$path" ]; do
+                    case "$path" in
+                        ''|\#*) continue ;;
+                        /*) ;;
+                        *) capture_count=0; break ;;
+                    esac
+                    case "$newline$capture_paths" in
+                        *"$newline$path$newline"*) capture_count=0; break ;;
+                    esac
+                    if [ "$capture_count" -ge 4 ] || [ ! -f "$path" ] || [ ! -x "$path" ]; then
+                        capture_count=0
+                        break
+                    fi
+                    capture_count=$((capture_count + 1))
+                    capture_paths=$capture_paths$path$newline
+                done < "$capture_list"
+                if [ "$capture_count" -gt 0 ]; then
+                    while IFS= read -r path; do
+                        if [ -n "$path" ]; then set -- "$@" --capture-client "$path"; fi
+                    done <<EOF
+$capture_paths
+EOF
+                else
+                    printf '%s\n' 'List one to four distinct absolute executable paths in windowcast-launchers. Starting without window sharing.' >&2
+                fi
+            else
+                printf '%s\n' 'Use a readable windowcast-launchers file owned by your user. Starting without window sharing.' >&2
+            fi
+        elif [ -n "${MYTOP_NATIVE_CAPTURE_CLIENT:-}${MYTOP_WINDOWCAST_LISTEN:-}${MYTOP_WINDOWCAST_STATE:-}" ]; then
             capture_client="@MYTOP_SESSION_DATADIR@/mytop-windowcast"
             if ! printf '%s\n' "$compositor_help" | grep -Fq -- '[--capture-client PATH]'; then
                 printf '%s\n' 'This Mytop compositor does not support window sharing. Starting the desktop without it.' >&2

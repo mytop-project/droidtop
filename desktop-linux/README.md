@@ -261,7 +261,11 @@ sharing video from the focused window with a trusted device. The share uses a
 private Wayland connection and ends when the compositor revokes the grant.
 
 To supply your own capture client, set `MYTOP_NATIVE_CAPTURE_CLIENT` to its
-absolute executable path. This takes precedence over the bundled launcher.
+absolute executable path. This takes precedence over the bundled launcher
+and the launcher list. For simultaneous shares, list one to four distinct
+absolute executable paths in `${XDG_CONFIG_HOME:-$HOME/.config}/mytop/windowcast-launchers`.
+Each trusted launcher must use a separate listener address and state directory.
+Blank lines and lines beginning with `#` are ignored.
 
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
