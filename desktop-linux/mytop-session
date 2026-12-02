@@ -1,10 +1,18 @@
 #!/bin/sh
 set -eu
 
-if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; then
-    printf '%s\n' 'Mytop needs a Linux user login with XDG_RUNTIME_DIR set.' >&2
-    exit 1
-fi
+case "${XDG_RUNTIME_DIR:-}" in
+    /*)
+        if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -O "$XDG_RUNTIME_DIR" ]; then
+            printf '%s\n' 'Lavender needs a local login with a runtime directory owned by your user.' >&2
+            exit 1
+        fi
+        ;;
+    *)
+        printf '%s\n' 'Lavender needs an absolute XDG_RUNTIME_DIR from the Linux login session.' >&2
+        exit 1
+        ;;
+esac
 
 run_session() {
     if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
