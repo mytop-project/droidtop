@@ -522,7 +522,7 @@ request_vm_preview() (
 )
 
 show_console() (
-    title="Serial output — $2"
+    title="Serial output sample — $2"
     execution=
     if supports_bound_preview console; then
         execution=$4
@@ -567,7 +567,7 @@ show_console() (
 )
 
 show_display() (
-    title="VM display — $2"
+    title="VM display snapshot — $2"
     execution=
     if supports_bound_preview display; then
         execution=$4
@@ -707,10 +707,10 @@ show_compartment() {
         }; then
             if [ "$state" != paused ] && "$console_available" &&
                 { [ -n "$vm_execution" ] || ! supports_bound_preview console; }; then
-                set -- "$@" console 'Preview serial output'
+                set -- "$@" console 'Sample serial output…'
             fi
             if "$display_available" && { [ -n "$vm_execution" ] || ! supports_bound_preview display; }; then
-                set -- "$@" display 'Preview VM display'
+                set -- "$@" display 'Capture display snapshot…'
             fi
         fi
         action=$(kdialog --title 'Mytop Containers' --menu "$label: $status" "$@") || return 0
