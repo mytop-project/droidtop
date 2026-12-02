@@ -141,6 +141,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   checks for the selected shell's versioned adapter marker and compositor
   support before enabling the private Wayland connection. Use
   `MYTOP_PLASMA_ADAPTERS=0` to disable it or `1` for an older patched shell.
+  The preview retains familiar Plasma shortcuts where the installed
+  compositor supports them. Alt+Space opens KRunner when installed.
+  Super+L locks using the compositor's locker, and the hardware volume and
+  mute keys control the default WirePlumber audio output while unlocked.
 
 - **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
   are Wayland-first. `MYTOP_NATIVE_XWAYLAND=1` requests the compositor's
