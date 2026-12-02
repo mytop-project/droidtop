@@ -382,24 +382,34 @@ show_capabilities() (
     fi
 )
 
+supports_bound_preview() {
+    printf '%s\n' "$agent_help" | grep -Fq -- "compartment-$1 [SOCKET] ID UUID [--execution EXECUTION]"
+}
+
+selected_vm_execution() (
+    id=$1
+    instance=$2
+    report=$("$agent" compartment-capabilities "$id" "$instance" 2>/dev/null) || exit 1
+    printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" '
+        select(length == 1) | .[0] | objects |
+        select(.type == "report" and .compartmentId == $id and
+            .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
+            .capabilities.runtime.instanceId == $instance and
+            .runtimeState == "running" and .runtimeUnavailableReason == null) |
+        .executionId | strings | select(test("^[0-9a-f]{64}$"))
+    ' 2>/dev/null
+)
+
 request_vm_preview() (
     mode=$1
     id=$2
     instance=$3
+    execution=$4
     verb="compartment-$mode"
-    if ! printf '%s\n' "$agent_help" | grep -Fq -- "$verb [SOCKET] ID UUID [--execution EXECUTION]"; then
+    if ! supports_bound_preview "$mode"; then
         exec "$agent" "$verb" "$id" "$instance"
     fi
-
-    if report=$("$agent" compartment-capabilities "$id" "$instance" 2>/dev/null) &&
-        execution=$(printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" '
-            select(length == 1) | .[0] | objects |
-            select(.type == "report" and .compartmentId == $id and
-                .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
-                .capabilities.runtime.instanceId == $instance and
-                .runtimeState == "running" and .runtimeUnavailableReason == null) |
-            .executionId | strings | select(test("^[0-9a-f]{64}$"))
-        ' 2>/dev/null); then
+    if [ -n "$execution" ]; then
         exec "$agent" "$verb" "$id" "$instance" --execution "$execution"
     fi
     printf '%s\n' '{"type":"unavailable","reason":"Could not confirm the running VM. Refresh its status and retry. If you just updated the agent, restart its user service once."}'
@@ -408,7 +418,7 @@ request_vm_preview() (
 
 show_console() (
     title="Serial output — $2"
-    if reply=$(request_vm_preview console "$1" "$3"); then
+    if reply=$(request_vm_preview console "$1" "$3" "$4"); then
         if ! encoded=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg instance "$3" '
             select(length == 1) | .[0] | objects |
             select(.type == "captured" and .compartmentId == $id and .instanceId == $instance) |
@@ -441,7 +451,7 @@ show_console() (
 
 show_display() (
     title="VM display — $2"
-    if reply=$(request_vm_preview display "$1" "$3"); then
+    if reply=$(request_vm_preview display "$1" "$3" "$4"); then
         if ! encoded=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg instance "$3" '
             select(length == 1) | .[0] | objects |
             select(.type == "captured" and .compartmentId == $id and .instanceId == $instance) |
@@ -547,7 +557,13 @@ show_compartment() {
                     ;;
             esac
         fi
+        preview_execution=
         if [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$state" = running ]; then
+            # Bind the action to the activation shown in this menu, even if
+            # the VM restarts while the menu is open.
+            if supports_bound_preview console || supports_bound_preview display; then
+                preview_execution=$(selected_vm_execution "$workload_id" "$instance") || preview_execution=
+            fi
             if "$console_available"; then
                 set -- "$@" console 'Preview serial output'
             fi
@@ -565,8 +581,8 @@ show_compartment() {
                 continue
                 ;;
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
-            console) show_console "$workload_id" "$label" "$instance" || return 0; continue ;;
-            display) show_display "$workload_id" "$label" "$instance" || return 0; continue ;;
+            console) show_console "$workload_id" "$label" "$instance" "$preview_execution" || return 0; continue ;;
+            display) show_display "$workload_id" "$label" "$instance" "$preview_execution" || return 0; continue ;;
             unenroll)
                 kdialog --title 'Remove from inventory' --yesno "Remove $label from the local inventory? The container or VM stays in its current state." || continue
                 update_inventory 'Remove from inventory' 'Workload removed from the inventory.' "$workload_id" "$instance" \
