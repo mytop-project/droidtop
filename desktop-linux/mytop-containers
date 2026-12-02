@@ -47,6 +47,7 @@ console_available=false
 display_available=false
 capabilities_available=false
 bound_lifecycle=false
+pause_available=false
 resume_available=false
 bulk_status_available=false
 agent_help=$("$agent" --help 2>/dev/null || :)
@@ -64,6 +65,9 @@ if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] 
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'ID [--instance INSTANCE]'; then
     bound_lifecycle=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-pause [SOCKET] ID --instance INSTANCE'; then
+    pause_available=true
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-resume [SOCKET] ID --instance INSTANCE'; then
     resume_available=true
@@ -290,7 +294,7 @@ confirmed_reply() {
 }
 
 request_lifecycle() {
-    if [ "$1" = resume ] || "$bound_lifecycle"; then
+    if [ "$1" = pause ] || [ "$1" = resume ] || "$bound_lifecycle"; then
         "$agent" "compartment-$1" "$2" --instance "$3"
     else
         "$agent" "compartment-$1" "$2"
@@ -420,6 +424,11 @@ show_compartment() {
             stopping|shutting-down) status='Stopping. Refresh to check again.' ;;
             removing) status='Being removed. Refresh to check again.' ;;
         esac
+        if "$pause_available"; then
+            case "$backend:$state" in
+                ROOTLESS_PODMAN:running|LIBVIRT_QEMU_SESSION:running) set -- "$@" pause 'Pause' ;;
+            esac
+        fi
         if "$resume_available"; then
             case "$backend:$state" in
                 ROOTLESS_PODMAN:paused|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
@@ -448,7 +457,7 @@ show_compartment() {
                     unenroll "$workload_id" "$backend" "$instance"
                 return 0
                 ;;
-            start|resume) ;;
+            start|pause|resume) ;;
             stop) kdialog --title 'Mytop Containers' --yesno "Stop $label?" || continue ;;
             *) return 0 ;;
         esac

@@ -156,8 +156,9 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   compatible agents, with states obtained by provider. Opening a workload
   rechecks its state before offering lifecycle actions. A failed provider
   lookup leaves its rows selectable with status unavailable. The menu
-  offers Resume for paused containers and paused or suspended VMs with a
-  compatible agent. Resume requires the selected runtime ID and its
+  offers Pause for running workloads and Resume for paused containers
+  and paused or suspended VMs with a compatible agent. Both actions
+  require the selected runtime ID, and Resume checks the workload's
   isolation requirements before the provider acts. The menu can apply saved
   inventory changes through the agent's live reload when supported. A failed
   reload preserves the previous inventory, and accepted runtime operations

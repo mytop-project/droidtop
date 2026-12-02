@@ -110,8 +110,9 @@ workloads and offers **Refresh workload list**. A workload whose provider
 does not report its state shows **Status unavailable**. Select one to
 inspect it again and request start or stop.
 A VM stop requests graceful shutdown. Refresh to see when it finishes.
-With a compatible agent, **Resume** is available for paused containers
-and paused or suspended VMs. The agent checks the selected runtime and
+With a compatible agent, **Pause** is available while a container or VM
+is running. **Resume** is available for paused containers and paused or
+suspended VMs. The agent checks the selected runtime and
 its required isolation before resuming it.
 For a running libvirt VM with an available serial console, select
 **Preview serial output** to view a short, read-only sample. The action
