@@ -259,6 +259,15 @@ class RemoteStreamActivity : Activity() {
             main.post { if (event.window == watching?.id) end("The stream ended") }
         }
 
+        override fun onWindowResized(event: Event.WindowResized) {
+            main.post {
+                val window = watching ?: return@post
+                if (streamEnded || event.window != window.id || event.width <= 0 || event.height <= 0) return@post
+                watching = window.copy(width = event.width, height = event.height)
+                fitSurface()
+            }
+        }
+
         override fun onClosed() {
             main.post { end("Disconnected") }
         }
@@ -363,12 +372,12 @@ class RemoteStreamActivity : Activity() {
 
     /** The stream is on its way: draw it on the surface as soon as there is one. */
     private fun render(event: Event.StreamStarted) {
-        val window = watching ?: return
         val s = sessions.session ?: return
         surface.visibility = View.VISIBLE
         fitSurface()
         fun begin() {
             if (streamEnded || isFinishing || isDestroyed || sessions.session !== s || renderer != null) return
+            val window = watching?.takeIf { it.id == event.window } ?: return
             renderer = WindowRenderers.create(s, window, event.backend, event.codec, surface.holder) { p ->
                 if (p.ended) main.post { end("The stream ended" + (p.error?.let { ": $it" } ?: "")) }
             }.also { it.start() }

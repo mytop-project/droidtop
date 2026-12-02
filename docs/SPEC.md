@@ -11343,7 +11343,9 @@ calls as the viewer, through the library's types: `SessionHolder` (start,
 replace and end the session), `WantedWindow` (wait for the window a launch
 named), `WatchSet`, `WindowRenderers` (RDP pictures or decoded video),
 `InputAdapter` and `Gamepads` (touch, keys and pads as the host's input) and
-`Letterbox`. It is asked for by `ComputerLaunch` (action
+`Letterbox`. When the host reports new dimensions for the watched window,
+the screen refits the surface so the picture and touch coordinates follow
+its current shape. It is asked for by `ComputerLaunch` (action
 `dev.droidtop.app.action.REMOTE_STREAM`, extras: the computer's device id, its
 windowcast address and optionally part of a window's title). droidtop has its
 own windowcast identity (`filesDir/windowcast`): a computer it has not paired
