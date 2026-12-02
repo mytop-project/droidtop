@@ -102,9 +102,12 @@ requirements that are still unmet. For a stopped VM, compatible agents
 also report guarantees supported by its startup configuration.
 
 Install KDialog, jq, and a Mytop container agent that supports
-`compartments` and the `compartment-*` lifecycle commands. Set
-`MYTOP_COMPARTMENTS_FILE` to the absolute path of the daemon inventory
-in the user service and restart `mytop-container-agent.service`. Migrate
+`compartments` and the `compartment-*` lifecycle commands. Agents with
+default inventory support read `mytop/compartments.json` from the user
+configuration directory. Set `MYTOP_COMPARTMENTS_FILE` in the user
+service to use a different absolute path or to configure an older agent.
+Restart `mytop-container-agent.service` after changing the inventory.
+If the service is inactive, the workload launcher offers to start it. Migrate
 any existing `MYTOP_PODMAN_CONTAINER_ID` setting to a `ROOTLESS_PODMAN`
 entry in that inventory. The agent configuration lives in
 [mytop-containers](https://github.com/mytop-project/mytop-containers#linux-container-agent).

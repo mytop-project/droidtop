@@ -56,6 +56,28 @@ fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'ID [--instance INSTANCE]'; then
     bound_lifecycle=true
 fi
+inventory_help='Set MYTOP_COMPARTMENTS_FILE in the container agent user service.'
+if printf '%s\n' "$agent_help" | grep -Fq -- 'Default inventory: $XDG_CONFIG_HOME/mytop/compartments.json'; then
+    inventory_help='Create mytop/compartments.json in your user configuration directory (usually ~/.config).'
+fi
+
+recover_service() {
+    set -- retry 'Try again' cancel 'Close'
+    if command -v systemctl >/dev/null 2>&1; then
+        set -- "$@" start 'Start the user service'
+    fi
+    choice=$(kdialog --title 'Mytop Containers' --menu 'Could not load workloads. Check the Mytop container user service.' "$@") || return 1
+    case "$choice" in
+        retry) return 0 ;;
+        start)
+            if ! systemctl --user start mytop-container-agent.service; then
+                kdialog --title 'Mytop Containers' --error 'Could not start mytop-container-agent.service. Check that the agent package is installed and review its user service log.' || :
+            fi
+            return 0
+            ;;
+        *) return 1 ;;
+    esac
+}
 
 reply_reason() {
     printf '%s\n' "$1" | jq -ers '
@@ -210,7 +232,7 @@ show_compartment() {
 
 while :; do
     if ! inventory=$("$agent" compartments); then
-        kdialog --title 'Mytop Containers' --yesno 'Could not load workloads. Check that mytop-container-agent.service is running, then try again?' || break
+        recover_service || break
         continue
     fi
     if ! workloads=$(printf '%s\n' "$inventory" | jq -ecs '
@@ -234,7 +256,7 @@ while :; do
         continue
     fi
     if [ "$workloads" = '[]' ]; then
-        kdialog --title 'Mytop Containers' --yesno 'No compartments are configured. Set MYTOP_COMPARTMENTS_FILE in the container agent user service and restart the service. Check again?' || break
+        kdialog --title 'Mytop Containers' --yesno "No compartments are configured. $inventory_help Restart the user service after changing the inventory. Check again?" || break
         continue
     fi
 
