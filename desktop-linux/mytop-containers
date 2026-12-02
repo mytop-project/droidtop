@@ -565,12 +565,15 @@ show_compartment() {
             # Bind the action to the activation shown in this menu, even if
             # the VM restarts while the menu is open.
             if supports_bound_preview console || supports_bound_preview display; then
-                preview_execution=$(selected_vm_execution "$workload_id" "$instance") || preview_execution=
+                if ! preview_execution=$(selected_vm_execution "$workload_id" "$instance"); then
+                    preview_execution=
+                    status='Running. Could not confirm this VM for previews. Refresh status to retry.'
+                fi
             fi
-            if "$console_available"; then
+            if "$console_available" && { [ -n "$preview_execution" ] || ! supports_bound_preview console; }; then
                 set -- "$@" console 'Preview serial output'
             fi
-            if "$display_available"; then
+            if "$display_available" && { [ -n "$preview_execution" ] || ! supports_bound_preview display; }; then
                 set -- "$@" display 'Preview VM display'
             fi
         fi
