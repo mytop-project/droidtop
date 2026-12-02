@@ -774,10 +774,15 @@ show_compartment() {
                 (
                     set -- "$workload_id" "$instance" "$vm_execution"
                     if [ "$action" = live_serial ]; then set -- --serial "$@"; fi
-                    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
-                        [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then
-                        set -- --through-compositor "$@"
-                    fi
+                    case ":${XDG_CURRENT_DESKTOP:-}:" in
+                        *:Mytop-Plasma:*) set -- --through-compositor "$@" ;;
+                        *)
+                            if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
+                                [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then
+                                set -- --through-compositor "$@"
+                            fi
+                            ;;
+                    esac
                     if ! viewer_error=$("$viewer" "$@" 2>&1); then
                         details=$(printf '%.512s' "$viewer_error" | LC_ALL=C tr '[:cntrl:]<>' ' ')
                         kdialog --title 'Live VM viewer' --error "${details:-Could not open the live view. Refresh the workload and try again.}" || :
