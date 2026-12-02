@@ -453,6 +453,9 @@ show_capabilities() (
             (if has("plannedGuarantees") then
                 "Planned guarantees at startup: \(.plannedGuarantees | names("None verified"))\n"
              else "" end) +
+            (if .runtimeState == "shutoff" and .runtimeUnavailableReason == null and has("plannedGuarantees") then
+                "Required guarantees missing from the startup plan: \((.requiredGuarantees - .plannedGuarantees) | names("None"))\n"
+             else "" end) +
             "Known remaining access: \(.capabilities.residualAuthority | names("None reported"))\n" +
             (if has("plannedResidualAuthority") and (.plannedResidualAuthority | length) > 0 then
                 "Known startup access: \(.plannedResidualAuthority | names("None reported"))\n"
