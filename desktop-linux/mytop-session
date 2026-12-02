@@ -412,6 +412,9 @@ case "${1:-}" in
             if [ "${MYTOP_PLASMA_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
                 export PLASMA_PLATFORM="${PLASMA_PLATFORM:-phone:handset}"
                 export QT_QUICK_CONTROLS_MOBILE="${QT_QUICK_CONTROLS_MOBILE:-true}"
+            else
+                # A desktop preview can be launched from inside a mobile session.
+                unset PLASMA_PLATFORM QT_QUICK_CONTROLS_MOBILE
             fi
             if "$private_plasma_bus"; then
                 export MYTOP_PLASMA_PRIVATE_BUS=1
