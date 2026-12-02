@@ -13,7 +13,7 @@ install:
 	@case "$(APPDIR)" in /*) ;; *) echo 'APPDIR must be absolute for application menu entries.' >&2; exit 1;; esac
 	@case "$(PORTALDIR)" in /*) ;; *) echo 'PORTALDIR must be absolute for desktop portal settings.' >&2; exit 1;; esac
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(PORTALDIR)"
-	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf "$(DESTDIR)$(PORTALDIR)/"
+	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf mytop-plasma-portals.conf "$(DESTDIR)$(PORTALDIR)/"
 	install -d "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart"
 	install -m 644 lxqt-managed-panel/autostart/*.desktop "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart/"
 	asset_path=$$(printf '%s' "$(DATADIR)/mytop-session" | sed 's/[&|]/\\&/g'); \

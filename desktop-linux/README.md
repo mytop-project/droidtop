@@ -58,6 +58,11 @@ Workspace task-manager library with the patched Mobile shell. The
 Mobile task button opens a window list on the current workspace when
 the adapters are enabled.
 
+The preview uses `xdg-desktop-portal-gtk` for file pickers and other
+supported desktop dialogs. Screen capture and remote desktop portals are
+unavailable in this preview. Windowcast's compositor-granted window sharing
+uses its own integration.
+
 ## LXQt foundation
 
 For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a

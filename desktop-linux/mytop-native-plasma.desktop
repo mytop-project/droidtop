@@ -4,4 +4,4 @@ Comment=Launch Plasma Shell on the Mytop Wayland compositor
 Exec="@MYTOP_SESSION_EXEC@" --native-plasma
 TryExec=plasmashell
 Type=Application
-DesktopNames=Mytop;KDE;
+DesktopNames=Mytop-Plasma;Mytop;KDE;

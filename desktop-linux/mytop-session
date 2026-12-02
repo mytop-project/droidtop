@@ -232,7 +232,7 @@ case "${1:-}" in
                 printf '%s\n' 'Managed panel startup is unavailable. LXQt will use its normal autostart settings.' >&2
             fi
         elif [ "$desktop_mode" = --native-plasma ]; then
-            export XDG_CURRENT_DESKTOP=Mytop:KDE
+            export XDG_CURRENT_DESKTOP=Mytop-Plasma:Mytop:KDE
             export XDG_SESSION_DESKTOP=mytop-native-plasma
             export QT_QPA_PLATFORM=wayland
             export XDG_MENU_PREFIX=plasma-
