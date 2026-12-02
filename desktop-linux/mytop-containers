@@ -493,7 +493,7 @@ selected_vm_execution() (
         select(.type == "report" and .compartmentId == $id and
             .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
             .capabilities.runtime.instanceId == $instance and
-            .runtimeState == "running" and .runtimeUnavailableReason == null) |
+            (.runtimeState == "running" or .runtimeState == "blocked") and .runtimeUnavailableReason == null) |
         .executionId | strings | select(test("^[0-9a-f]{64}$"))
     ' 2>/dev/null
 )
@@ -657,13 +657,13 @@ show_compartment() {
             esac
         fi
         preview_execution=
-        if [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$state" = running ]; then
+        if [ "$backend" = LIBVIRT_QEMU_SESSION ] && { [ "$state" = running ] || [ "$state" = blocked ]; }; then
             # Bind the action to the activation shown in this menu, even if
             # the VM restarts while the menu is open.
             if supports_bound_preview console || supports_bound_preview display; then
                 if ! preview_execution=$(selected_vm_execution "$workload_id" "$instance"); then
                     preview_execution=
-                    status='Running. Could not confirm this VM for previews. Refresh status to retry.'
+                    status=$(printf '%s\n\nCould not confirm this VM for previews. Refresh status to retry.' "$status")
                 fi
             fi
             if "$console_available" && { [ -n "$preview_execution" ] || ! supports_bound_preview console; }; then
