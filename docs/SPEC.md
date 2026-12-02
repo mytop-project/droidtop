@@ -158,7 +158,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   lookup leaves its rows selectable with status unavailable. The menu
   offers Resume for paused containers and paused or suspended VMs with a
   compatible agent. Resume requires the selected runtime ID and its
-  isolation requirements before the provider acts.
+  isolation requirements before the provider acts. The menu can apply saved
+  inventory changes through the agent's live reload when supported. A failed
+  reload preserves the previous inventory, and accepted runtime operations
+  retain their provider ownership while the inventory changes.
 
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 

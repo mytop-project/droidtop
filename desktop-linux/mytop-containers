@@ -72,6 +72,10 @@ inventory_help='Set MYTOP_COMPARTMENTS_FILE in the container agent user service.
 if printf '%s\n' "$agent_help" | grep -Fq -- 'Default inventory: $XDG_CONFIG_HOME/mytop/compartments.json'; then
     inventory_help='Create mytop/compartments.json in your user configuration directory (usually ~/.config).'
 fi
+inventory_reload_available=false
+if printf '%s\n' "$agent_help" | grep -Fq -- 'reload-inventory [SOCKET]'; then
+    inventory_reload_available=true
+fi
 inventory_check_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'check-inventory'; then
     inventory_check_available=true
@@ -154,6 +158,7 @@ update_inventory() (
     id=$3
     instance=$4
     shift 4
+    edit=$1
     error_file=$(mktemp) || error 'Could not prepare the inventory change.'
     trap 'rm -f -- "$error_file"' EXIT
     if reply=$("$agent" "$@" 2>"$error_file"); then
@@ -161,7 +166,11 @@ update_inventory() (
             select(length == 1) | .[0] | objects |
             select(.compartmentId == $id and .instanceId == $instance and .restartRequired == true)
         ' >/dev/null 2>&1; then
-            if command -v systemctl >/dev/null 2>&1; then
+            if "$inventory_reload_available"; then
+                if kdialog --title "$title" --yesno "$success_message Reload the user service inventory now?"; then
+                    reload_service_inventory "$title" "$edit" "$id" "$instance" || :
+                fi
+            elif command -v systemctl >/dev/null 2>&1; then
                 if kdialog --title "$title" --yesno "$success_message Restart the user service now to load the updated inventory?"; then
                     if ! systemctl --user restart mytop-container-agent.service; then
                         kdialog --title "$title" --error 'The inventory was updated, but the service could not restart. Check its user service log.' || :
@@ -181,15 +190,42 @@ update_inventory() (
     fi
 )
 
+reload_service_inventory() (
+    title=$1
+    edit=${2:-}
+    id=${3:-}
+    instance=${4:-}
+    if ! response=$("$agent" reload-inventory 2>/dev/null); then
+        message='Could not reload the user service inventory. Its previous inventory remains available if the service rejected the reload.'
+        if reason=$(reply_reason "$response"); then
+            message=$(printf '%s\n\n%s' "$message" "$reason")
+        fi
+        kdialog --title "$title" --error "$message" || :
+        exit 1
+    fi
+    if ! printf '%s\n' "$response" | jq -es --arg edit "$edit" --arg id "$id" --arg instance "$instance" '
+        select(length == 1) | .[0] | objects | select(.type == "reloaded") |
+        .compartments | arrays |
+        if $edit == "enroll" then any(.[]; .id == $id and .runtime.instanceId == $instance)
+        elif $edit == "unenroll" then all(.[]; .id != $id or .runtime.instanceId != $instance)
+        else true end
+    ' >/dev/null 2>&1; then
+        kdialog --title "$title" --error 'The service inventory did not confirm the change. Check whether the desktop and service use the same inventory path.' || :
+        exit 1
+    fi
+)
+
 recover_inventory() {
     problem=$1
     set -- retry 'Try again' cancel 'Close'
     if [ "$problem" = empty ]; then
-        message="No compartments are configured. $inventory_help Restart the user service after changing the inventory."
+        message="No compartments are configured. $inventory_help Apply the inventory after changing it."
         if "$enrollment_available"; then
             set -- "$@" enroll 'Enroll an existing workload'
         fi
-        if command -v systemctl >/dev/null 2>&1; then
+        if "$inventory_reload_available"; then
+            set -- "$@" reload 'Reload service inventory'
+        elif command -v systemctl >/dev/null 2>&1; then
             set -- "$@" restart 'Restart the user service'
         fi
     else
@@ -205,6 +241,7 @@ recover_inventory() {
     case "$choice" in
         retry) return 0 ;;
         enroll) enroll_workload; return 0 ;;
+        reload) reload_service_inventory 'Mytop Containers' || :; return 0 ;;
         start|restart)
             if ! systemctl --user "$choice" mytop-container-agent.service; then
                 kdialog --title 'Mytop Containers' --error "Could not $choice mytop-container-agent.service. Check that the agent package is installed and review its user service log." || :
@@ -226,7 +263,7 @@ recover_inventory() {
 reply_reason() {
     printf '%s\n' "$1" | jq -ers '
         select(length == 1) | .[0] | objects |
-        select(.type == "failed" or .type == "invalid" or .type == "unavailable")
+        select(.type == "failed" or .type == "invalid" or .type == "unavailable" or .type == "rejected")
         | .reason | strings | select(length > 0 and length <= 240 and (test("[[:cntrl:]<>]") | not))
     ' 2>/dev/null
 }
@@ -490,10 +527,14 @@ ROWS
     if "$bulk_status_available"; then
         set -- "$@" __refresh__ 'Refresh workload list'
     fi
+    if "$inventory_reload_available"; then
+        set -- "$@" __reload__ 'Reload service inventory'
+    fi
     selected=$(kdialog --title 'Mytop Containers' --menu 'Select a workload' "$@") || break
     case "$selected" in
         __enroll__) enroll_workload; continue ;;
         __refresh__) continue ;;
+        __reload__) reload_service_inventory 'Mytop Containers' || :; continue ;;
     esac
     entry=$(printf '%s\n' "$workloads" | jq -ec --arg id "$selected" '.[] | select(.id == $id)') || continue
     label=$(printf '%s\n' "$entry" | jq -r '.label')

@@ -129,9 +129,10 @@ Install KDialog, jq, and a Mytop container agent that supports
 default inventory support read `mytop/compartments.json` from the user
 configuration directory. Set `MYTOP_COMPARTMENTS_FILE` in the user
 service to use a different absolute path or to configure an older agent.
-Restart `mytop-container-agent.service` after changing the inventory.
-If workloads cannot be loaded, the launcher can start the service. If the
-inventory is empty, restart the service from the launcher after editing it.
+Apply inventory changes with **Reload service inventory** when the agent
+supports live reload. The service keeps its last valid inventory if a
+reload fails. Older agents need a restart after the file changes.
+If workloads cannot be loaded, the launcher can start the service.
 Both screens can check the local inventory with a compatible agent. The check uses the desktop
 environment. A path override set only in the service may select a different
 file. Migrate
