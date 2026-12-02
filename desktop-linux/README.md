@@ -49,9 +49,11 @@ follow-up branding belongs in Mytop's session configuration, shell adapter,
 or an opt-in look-and-feel package. Stock Plasma keeps its own theme and
 upstream attribution.
 
-Set `MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell` to try the
-installed Plasma Mobile shell plugin. The compositor supervises Plasma
-Shell, so the launcher disables Plasma's own crash respawn. Press
+Install the matching Plasma Mobile RPMs and run
+`mytop-session --native-lilac` from a Linux TTY to start the Lilac preview.
+Lilac is the Linux mobile UI in Onii Rainbow. Its stock-shell fallback
+keeps a separate configuration from Lavender. The compositor supervises
+Plasma Shell, so the launcher disables Plasma's own crash respawn. Press
 **Super+Shift+E** to end the preview session with a current compositor.
 For a preview started in a terminal, Ctrl+C in that terminal also exits.
 
