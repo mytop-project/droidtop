@@ -144,6 +144,11 @@ case "${1:-}" in
             fi
         fi
         if [ "$desktop_mode" = --native-plasma ] &&
+            printf '%s\n' "$compositor_help" | grep -Fq -- '--plasma-lock-shortcut on'; then
+            set -- "$@" --plasma-lock-shortcut on
+        fi
+
+        if [ "$desktop_mode" = --native-plasma ] &&
             printf '%s\n' "$compositor_help" | grep -Fq -- '--runner PATH' &&
             runner=$(command -v krunner); then
             set -- "$@" --runner "$runner"

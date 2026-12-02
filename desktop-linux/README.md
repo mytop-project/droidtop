@@ -255,7 +255,8 @@ distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
 option off so the compositor can supervise it.
 
-In the native Plasma preview, use **Super+Escape** to lock. The Plasma
+In the native Plasma preview, **Super+L** locks the session on supported
+compositor builds. **Super+Escape** also works. The Plasma
 application menu's **Lock** action expects Plasma's screen-lock service,
 which the native preview does not provide. Use **Super+Escape** and wait
 for the lock screen before suspending or closing the lid. The native
