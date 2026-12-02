@@ -137,6 +137,9 @@ its required isolation before resuming it.
 For a running libvirt VM with an available serial console, select
 **Sample serial output…** to view a short, read-only sample. The action
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
+**Open live display (view only)…** uses the VM package's viewer when
+GTK-VNC support is installed and the agent verifies the current VM
+execution. It requires an enrolled VM with one VNC display.
 **Capture display snapshot…** shows the primary display of a running or paused VM
 with an agent that supports `compartment-display [SOCKET] ID UUID`.
 When the installed client advertises execution checks, the menu confirms
