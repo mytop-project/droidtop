@@ -764,7 +764,7 @@ while :; do
     if "$bulk_status_available" &&
         snapshot=$("$agent" compartment-statuses 2>/dev/null) &&
         workloads=$(printf '%s\n' "$snapshot" | format_workload_list true); then
-        if printf '%s\n' "$workloads" | jq -e 'any(.[]; .state == null)' >/dev/null; then
+        if printf '%s\n' "$workloads" | jq -e 'any(.[]; .state == null or .state == "unknown")' >/dev/null; then
             prompt='Some statuses are unavailable. Select a workload to check it directly.'
         fi
     else
