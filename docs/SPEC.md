@@ -26441,7 +26441,8 @@ Gaming and Desktop) or the Standard Games grid sends a start to Global settings 
 three and backs the counter off to two, so the next start can open a recovery surface. Safe mode is
 `ThemeSafeMode`: `ThemeAssets` resolves no active theme while it is on, which
 is the state the shell already draws its unthemed surface for. The "Use theme" recovery notice starts focused in Gaming and the Standard Games grid
-(mytop-project/tracker#131). Its action accepts gamepad confirm, Enter and touch.
+(mytop-project/tracker#131). Its action accepts gamepad confirm, Enter and touch. While recovery is visible, loading the
+Standard Games grid leaves the notice focused. The grid requests startup focus after recovery ends.
 Home opens unthemed Gaming during crash recovery when Gaming is enabled. With
 Gaming disabled, Home opens the Games grid, which also shows the notice and
 honors the third-crash redirect to Global settings. Recovery keeps the saved
