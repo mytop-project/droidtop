@@ -3064,8 +3064,14 @@ option from the table below.
 | Feature | Kernel has it | droidtop can use it as itself | ... with root |
 |---|---|---|---|
 | user, mount, PID, network and hostname namespaces | the entry in `/proc/self/ns` | a trial `unshare -U` (the others inside a new user namespace mapped to root: `unshare -U -r -m`, ...) | a trial `unshare -m` (and so on) through the root helper |
-| cgroups (v2) | `cgroup2` in `/proc/filesystems`; the controllers from `/sys/fs/cgroup/cgroup.controllers` | never: an app is given no cgroup | yes, when the root helper runs |
+| cgroups (v2) | `cgroup2` in `/proc/filesystems`; controllers reported by this process's unified cgroup | never: an app is given no cgroup | yes, when the root helper runs |
 | overlayfs | `overlay` in `/proc/filesystems` | a trial overlay mount inside `unshare -U -r -m` | a trial mount inside `unshare -m` |
+
+The Android engine and native Linux agent use the shared `LinuxKernelFacts`
+resolver to locate the process's `cgroup.controllers` from its procfs
+membership and mounts. Controller reporting is unavailable if the process
+cannot resolve or read its cgroup. The Android probe can use the root helper
+for the fixed system controller file when it is a resolved candidate.
 
 Every trial is an argv, never a shell line. The overlay trial mounts inside a mount namespace of its own, so nothing
 stays mounted, and its four folders in droidtop's cache are removed one by one, empty, never recursively. Without a
