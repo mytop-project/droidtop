@@ -22,6 +22,13 @@ to list the native sessions.
 
 ## Plasma shell preview
 
+When the Fedora 45 Unstable package is published, install
+`mytop-plasma-session` from the Mytop desktop RPM repository to add the
+preview login entry. It uses the shared native session package and Plasma
+Workspace. The existing `mytop-desktop-session` package provides the
+LXQt login entry. For the patched Workspace and Mobile packages, see the
+[Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45).
+
 Select **Mytop (Native Plasma Preview)** in the display manager or run
 `mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
 Qt Wayland and the native compositor dependencies installed. The Mytop compositor starts
@@ -36,11 +43,11 @@ Shell, so the launcher disables Plasma's own crash respawn. Press
 **Super+Shift+E** to end the preview session with a current compositor.
 For a preview started in a terminal, Ctrl+C in that terminal also exits.
 
-Plasma's desktop and panels use layer shell. Its task manager and virtual
-desktop widgets use KDE Wayland protocols that Mytop does not yet provide.
-Plasma Mobile's KWin task switcher also needs a compositor-independent
-replacement. The preview is a starting point for the shell port. The
-compositor still provides its own session lock and keyboard shortcuts.
+Plasma's desktop and panels use layer shell. The stock task manager and
+virtual desktop widgets expect KDE Wayland protocols. The Mytop patches
+connect them to the compositor's private window and workspace interfaces.
+The patched Mobile task switcher opens a window list on the current
+workspace. The Mytop compositor provides session lock and desktop shortcuts.
 
 For an installation built with the Mytop task and workspace adapters,
 set `MYTOP_PLASMA_ADAPTERS=1` before running the preview. This gives the
