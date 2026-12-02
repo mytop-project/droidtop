@@ -162,7 +162,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   isolation requirements before the provider acts. The menu can apply saved
   inventory changes through the agent's live reload when supported. A failed
   reload preserves the previous inventory, and accepted runtime operations
-  retain their provider ownership while the inventory changes.
+  retain their provider ownership while the inventory changes. With a
+  compatible agent, each VM display or serial preview first verifies the
+  selected running execution and asks the daemon to check it again during
+  capture. A missing or changed execution suppresses the preview.
 
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
