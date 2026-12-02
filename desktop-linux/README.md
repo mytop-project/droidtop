@@ -52,18 +52,20 @@ the compositor supports `--session-menu`, including if the panel has exited.
 If the menu is unavailable, use LXQt's **Log Out** action. Older compositor
 versions may end the session immediately when you press the shortcut.
 
-**Mytop Containers** in the application menu checks the configured rootless
-Podman container's status and lets you start or stop it. Install KDialog, jq,
-and a Mytop container agent that supports `managed-container`. Run
-`systemctl --user edit mytop-container-agent.service` and add a `[Service]`
-section with `Environment=MYTOP_PODMAN_CONTAINER_ID=ID`, using the full
-64-character Podman container ID. Apply it with
-`systemctl --user restart mytop-container-agent.service` before opening the
-launcher.
+**Mytop Containers** lists the configured workloads by name and compartment
+ID. Select a container or VM to view its state and request start or stop.
+A VM stop requests graceful shutdown. Refresh to see when it finishes.
 
-If Podman rejects an operation, refresh the container status before retrying.
-Run `journalctl --user -u mytop-container-agent.service` to see Podman's
-detailed error in the user service log. The container menu shows a short summary.
+Install KDialog, jq, and a Mytop container agent that supports
+`compartments` and the `compartment-*` lifecycle commands. Set
+`MYTOP_COMPARTMENTS_FILE` to the absolute path of the daemon inventory
+in the user service and restart `mytop-container-agent.service`. Migrate
+any existing `MYTOP_PODMAN_CONTAINER_ID` setting to a `ROOTLESS_PODMAN`
+entry in that inventory. The agent configuration lives in
+[mytop-containers](https://github.com/mytop-project/mytop-containers#linux-container-agent).
+
+Refresh the selected workload before retrying an unconfirmed operation.
+For details, run `journalctl --user -u mytop-container-agent.service`.
 
 Install `xdg-desktop-portal-lxqt` to use the LXQt file chooser in apps that
 request a portal dialog. The native LXQt preview falls back to the GTK file

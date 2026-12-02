@@ -131,6 +131,15 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   manages panel startup using its own autostart settings. The LXQt application
   menu is available without Fuzzel. Installing Fuzzel enables Super+D.
 
+- **Workload lifecycle (mytop-project/tracker#985).** The owner's requirement,
+  relayed from Dot, is that the daemon "must manage multiple containers and
+  multiple VMs concurrently". The native Mytop Containers menu uses the agent's
+  same-user socket through its CLI. It selects workloads by durable compartment
+  ID and checks lifecycle replies against the selected runtime. Podman and
+  libvirt guests remain individually selectable when other workloads are
+  running. The menu shows a graceful VM shutdown as pending until inspection
+  reports that it has stopped.
+
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
 - **Not the SteamOS model.** A gaming session under gamescope with a separate desktop session to log out to would break
