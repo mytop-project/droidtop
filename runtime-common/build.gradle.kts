@@ -29,6 +29,8 @@ android {
             // Mytop Naming owns the portable version implementation (mytop-project/tracker#960).
             kotlin.srcDir("../vendor/mytop-naming/version/src/main/kotlin")
             // The trust code droidtop and Enginehost share (docs/SPEC.md 12a "Shared trust code").
+            // The archive entry-name guard every unpacker shares (mytop-project/mytop-archives, pinned as a submodule).
+            kotlin.srcDir("../vendor/mytop-archives/archives/src/main/kotlin")
             kotlin.srcDir("../vendor/mytop-net/trust/src/main/kotlin")
             // The names droidtop and Enginehost agree on to start each other (docs/SPEC.md 7d, mytop-project/tracker#204).
             kotlin.srcDir("../vendor/mytop-net/launch-contract/src/main/kotlin")
