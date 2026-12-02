@@ -86,12 +86,12 @@ case "${1:-}" in
         fi
         if [ "$desktop_mode" = --native-plasma ]; then
             if ! plasma_shell=$(command -v plasmashell); then
-                printf '%s\n' 'Install Plasma Workspace to use the Mytop Plasma preview.' >&2
+                printf '%s\n' 'Install Plasma Workspace to launch Lavender (Preview).' >&2
                 exit 1
             fi
             desktop_session="@MYTOP_SESSION_DATADIR@/mytop-plasma-shell"
             if [ ! -x "$desktop_session" ]; then
-                printf '%s\n' 'Reinstall the Mytop session package to launch Plasma.' >&2
+                printf '%s\n' 'Reinstall the Mytop session package to launch Lavender (Preview).' >&2
                 exit 1
             fi
             export MYTOP_PLASMA_EXEC="$plasma_shell"
@@ -139,7 +139,12 @@ case "${1:-}" in
         elif [ "$desktop_mode" = --native-lxqt ] && terminal=$(command -v qterminal); then
             :
         elif ! terminal=$(command -v foot); then
-            printf '%s\n' 'Install Foot or, for the LXQt preview, QTerminal.' >&2
+            case "$desktop_mode" in
+                --native-plasma) message='Install Konsole or Foot to launch Lavender (Preview).' ;;
+                --native-lxqt) message='Install QTerminal or Foot to launch the LXQt preview.' ;;
+                *) message='Install Foot to launch the native Mytop session.' ;;
+            esac
+            printf '%s\n' "$message" >&2
             exit 1
         fi
         export XDG_CURRENT_DESKTOP=Mytop
