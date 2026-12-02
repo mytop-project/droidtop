@@ -8,7 +8,7 @@ if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] &&
         XDG_SESSION_DESKTOP XDG_MENU_PREFIX
     # The private bus starts before Mytop strips the outer display from its children.
     # Publish an empty value too when this session has no XWayland display.
-    set -- "$@" "DISPLAY=${DISPLAY:-}"
+    set -- "$@" "DISPLAY=${DISPLAY:-}" "XAUTHORITY="
     if [ "${MYTOP_PLASMA_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
         set -- "$@" PLASMA_PLATFORM QT_QUICK_CONTROLS_MOBILE
     fi
