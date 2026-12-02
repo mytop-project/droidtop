@@ -107,7 +107,10 @@ default inventory support read `mytop/compartments.json` from the user
 configuration directory. Set `MYTOP_COMPARTMENTS_FILE` in the user
 service to use a different absolute path or to configure an older agent.
 Restart `mytop-container-agent.service` after changing the inventory.
-If the service is inactive, the workload launcher offers to start it. Migrate
+If workloads cannot be loaded, the launcher can start the service or check
+the local inventory with a compatible agent. The check uses the desktop
+environment. A path override set only in the service may select a different
+file. Migrate
 any existing `MYTOP_PODMAN_CONTAINER_ID` setting to a `ROOTLESS_PODMAN`
 entry in that inventory. The agent configuration lives in
 [mytop-containers](https://github.com/mytop-project/mytop-containers#linux-container-agent).

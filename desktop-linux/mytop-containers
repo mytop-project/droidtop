@@ -60,11 +60,18 @@ inventory_help='Set MYTOP_COMPARTMENTS_FILE in the container agent user service.
 if printf '%s\n' "$agent_help" | grep -Fq -- 'Default inventory: $XDG_CONFIG_HOME/mytop/compartments.json'; then
     inventory_help='Create mytop/compartments.json in your user configuration directory (usually ~/.config).'
 fi
+inventory_check_available=false
+if printf '%s\n' "$agent_help" | grep -Fq -- 'check-inventory'; then
+    inventory_check_available=true
+fi
 
 recover_service() {
     set -- retry 'Try again' cancel 'Close'
     if command -v systemctl >/dev/null 2>&1; then
         set -- "$@" start 'Start the user service'
+    fi
+    if "$inventory_check_available"; then
+        set -- "$@" check 'Check local inventory'
     fi
     choice=$(kdialog --title 'Mytop Containers' --menu 'Could not load workloads. Check the Mytop container user service.' "$@") || return 1
     case "$choice" in
@@ -73,6 +80,14 @@ recover_service() {
             if ! systemctl --user start mytop-container-agent.service; then
                 kdialog --title 'Mytop Containers' --error 'Could not start mytop-container-agent.service. Check that the agent package is installed and review its user service log.' || :
             fi
+            return 0
+            ;;
+        check)
+            result=$("$agent" check-inventory 2>&1) || :
+            {
+                printf '%s\n\n' 'This checks the inventory visible to the desktop. The user service may use a different configuration path.'
+                printf '%s\n' "$result" | LC_ALL=C tr -cd '\011\012\040-\073\075\077-\176'
+            } | kdialog --title 'Mytop Containers — Inventory check' --textbox - 460 250 || :
             return 0
             ;;
         *) return 1 ;;
