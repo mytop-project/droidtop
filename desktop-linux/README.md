@@ -140,6 +140,8 @@ requires an agent that supports `compartment-console [SOCKET] ID UUID`.
 **Open live display (view only)…** uses the VM package's viewer when
 GTK-VNC support is installed and the agent verifies the current VM
 execution. It requires an enrolled VM with one VNC display.
+**Open live serial output (view only)…** shows a continuous plain-text
+serial feed from a running VM with a safe libvirt serial console.
 **Capture display snapshot…** shows the primary display of a running or paused VM
 with an agent that supports `compartment-display [SOCKET] ID UUID`.
 When the installed client advertises execution checks, the menu confirms

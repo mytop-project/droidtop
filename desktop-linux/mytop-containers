@@ -71,11 +71,13 @@ bound_vm_control=false
 pause_available=false
 resume_available=false
 bulk_status_available=false
-live_viewer=
-if [ -x /usr/bin/mytop-view-compartment ] &&
-    printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] ID INSTANCE [--execution EXECUTION]' &&
-    /usr/bin/mytop-view-compartment --available; then
-    live_viewer=/usr/bin/mytop-view-compartment
+live_viewer=false
+live_serial_viewer=false
+viewer=/usr/bin/mytop-view-compartment
+if [ -x "$viewer" ] &&
+    printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] ID INSTANCE [--execution EXECUTION]'; then
+    if "$viewer" --available; then live_viewer=true; fi
+    if "$viewer" --serial --available; then live_serial_viewer=true; fi
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-statuses [SOCKET]'; then
     bulk_status_available=true
@@ -662,7 +664,7 @@ show_compartment() {
         vm_execution_missing=false
         case "$backend:$state" in
             LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
-                if "$bound_vm_control" || [ -n "$live_viewer" ] || supports_bound_preview console || supports_bound_preview display; then
+                if "$bound_vm_control" || "$live_viewer" || "$live_serial_viewer" || supports_bound_preview console || supports_bound_preview display; then
                     if ! vm_execution=$(selected_vm_execution "$workload_id" "$instance" "$state"); then
                         vm_execution_missing=true
                         if "$bound_vm_control"; then vm_control_ready=false; fi
@@ -737,13 +739,16 @@ show_compartment() {
             status=$(printf '%s\n\nCould not confirm the current VM execution. Refresh status to retry.' "$status")
         fi
         if [ "$backend" = LIBVIRT_QEMU_SESSION ] && {
-            [ "$state" = running ] || [ "$state" = blocked ] || { [ "$state" = paused ] && { "$display_available" || [ -n "$live_viewer" ]; }; }
+            [ "$state" = running ] || [ "$state" = blocked ] || { [ "$state" = paused ] && { "$display_available" || "$live_viewer"; }; }
         }; then
             if [ "$state" != paused ] && "$console_available" &&
                 { [ -n "$vm_execution" ] || ! supports_bound_preview console; }; then
                 set -- "$@" console 'Sample serial output…'
             fi
-            if [ -n "$live_viewer" ] && [ -n "$vm_execution" ]; then
+            if "$live_serial_viewer" && [ "$state" != paused ] && [ -n "$vm_execution" ]; then
+                set -- "$@" live_serial 'Open live serial output (view only)…'
+            fi
+            if "$live_viewer" && [ -n "$vm_execution" ]; then
                 set -- "$@" live_display 'Open live display (view only)…'
             fi
             if "$display_available" && { [ -n "$vm_execution" ] || ! supports_bound_preview display; }; then
@@ -765,16 +770,17 @@ show_compartment() {
                 show_console "$workload_id" "$label" "$instance" "$vm_execution" </dev/null &
                 return 0
                 ;;
-            live_display)
+            live_display|live_serial)
                 (
                     set -- "$workload_id" "$instance" "$vm_execution"
+                    if [ "$action" = live_serial ]; then set -- --serial "$@"; fi
                     if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
                         [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then
                         set -- --through-compositor "$@"
                     fi
-                    if ! "$live_viewer" "$@"; then
-                        kdialog --title 'VM live display' --error \
-                            'Could not open or keep the selected VM display. Refresh the workload and check its VNC configuration.' || :
+                    if ! "$viewer" "$@"; then
+                        kdialog --title 'Live VM viewer' --error \
+                            'Could not open or keep the selected live view. Refresh the workload and verify its console or graphics configuration.' || :
                     fi
                 ) </dev/null &
                 return 0
