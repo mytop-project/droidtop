@@ -307,7 +307,11 @@ case "${1:-}" in
         elif [ "$desktop_mode" = --native-plasma ] && [ "$plasma_session_flag" = --private-desktop-session ] &&
             [ "${MYTOP_PLASMA_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&
             [ -x "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher" ]; then
-            set -- "$@" --launcher "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher"
+            launcher_flag=--launcher
+            if printf '%s\n' "$compositor_help" | grep -Fq -- '--launcher-output PATH'; then
+                launcher_flag=--launcher-output
+            fi
+            set -- "$@" "$launcher_flag" "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher"
         elif launcher=$(command -v fuzzel); then
             set -- "$@" --launcher "$launcher"
         elif [ "$desktop_mode" = --native ]; then
