@@ -626,6 +626,9 @@ show_compartment() {
             stopping|shutting-down) status='Stopping. Refresh to check again.' ;;
             removing) status='Being removed. Refresh to check again.' ;;
             stopped|shutoff|exited) status='Stopped' ;;
+            created|configured|initialized) status='Ready to start' ;;
+            crashed) status='Crashed' ;;
+            blocked) status='Waiting for the provider' ;;
             suspended) status='Suspended' ;;
             paused)
                 status='Paused'
@@ -636,7 +639,7 @@ show_compartment() {
             unknown) status='The provider could not determine the workload state.' ;;
         esac
         if [ -n "$state" ] && ! "$bound_lifecycle"; then
-            status="$status. Update the container client to enable Start and Stop."
+            status=$(printf '%s\n\nUpdate the container client to enable Start and Stop.' "$status")
         fi
         if "$pause_available"; then
             case "$backend:$state" in
@@ -732,6 +735,9 @@ format_workload_list() {
         def readable_state:
             if . == null then "Status unavailable"
             elif . == "shutoff" or . == "exited" then "Stopped"
+            elif . == "created" or . == "configured" or . == "initialized" then "Ready to start"
+            elif . == "blocked" then "Waiting for the provider"
+            elif . == "unknown" then "Status unavailable"
             elif . == "shutting-down" or . == "stopping" then "Stopping"
             else gsub("-"; " ") | (.[0:1] | ascii_upcase) + .[1:] end;
         select(length == 1) | .[0] | arrays |
