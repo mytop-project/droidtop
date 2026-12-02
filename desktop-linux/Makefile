@@ -26,7 +26,7 @@ install:
 		sed "s|@MYTOP_CONTAINERS_EXEC@|$$container_path|g" mytop-containers.desktop > "$(DESTDIR)$(APPDIR)/mytop-containers.desktop"
 	chmod 644 "$(DESTDIR)$(APPDIR)/mytop-containers.desktop"
 	set -e; session_path=$$(printf '%s' "$(BINDIR)/mytop-session" | sed 's/[&|]/\\&/g'); \
-	for session in mytop mytop-lxqt mytop-native mytop-native-lxqt; do \
+	for session in mytop mytop-lxqt mytop-native mytop-native-lxqt mytop-native-plasma; do \
 		sed "s|@MYTOP_SESSION_EXEC@|$$session_path|g" "$$session.desktop" > "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 		chmod 644 "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 	done

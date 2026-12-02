@@ -22,8 +22,9 @@ to list the native sessions.
 
 ## Plasma shell preview
 
-Run `mytop-session --native-plasma` with Plasma Workspace, Qt Wayland and the
-native compositor dependencies installed. The Mytop compositor starts
+Select **Mytop (Native Plasma Preview)** in the display manager or run
+`mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
+Qt Wayland and the native compositor dependencies installed. The Mytop compositor starts
 `plasmashell` on its own Wayland display. For a nested preview, use
 `WLR_BACKENDS=wayland` from a Wayland session. The nested shell has a private
 D-Bus session. Use a separate `XDG_CONFIG_HOME` to keep preview settings apart
@@ -31,8 +32,9 @@ from your regular Plasma configuration.
 
 Set `MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell` to try the
 installed Plasma Mobile shell plugin. The compositor supervises Plasma
-Shell, so the launcher disables Plasma's own crash respawn. For a preview
-started in a terminal, press Ctrl+C in that terminal to end the session.
+Shell, so the launcher disables Plasma's own crash respawn. Press
+**Super+Shift+E** to end the preview session with a current compositor.
+For a preview started in a terminal, Ctrl+C in that terminal also exits.
 
 Plasma's desktop and panels use layer shell. Its task manager and virtual
 desktop widgets use KDE Wayland protocols that Mytop does not yet provide.
