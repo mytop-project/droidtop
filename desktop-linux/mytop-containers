@@ -539,14 +539,21 @@ show_console() (
     fi
     serial_file=$(mktemp) || error 'Could not create the VM serial preview.'
     trap 'rm -f -- "$serial_file"' EXIT
-    if ! printf '%s' "$encoded" | base64 --decode > "$serial_file"; then
+    if ! printf '%s' "$encoded" | base64 --decode > "$serial_file" ||
+        [ "$(wc -c < "$serial_file")" -gt 1024 ]; then
         kdialog --title "$title" --error 'The serial sample was incomplete. Try again.' || :
         exit 0
     fi
     # Display a text sample without terminal control bytes or markup.
     output=$(LC_ALL=C tr -cd '\011\012\040-\073\075\077-\176' < "$serial_file")
     if [ -n "$output" ]; then
-        printf '%s\n' "$output" | kdialog --title "$title" --textbox - 460 300 || :
+        printf '%s\n' "$output" > "$serial_file" || error 'Could not prepare the VM serial preview.'
+        kdialog --title "$title" --textbox "$serial_file" 460 300 || {
+            result=$?
+            if [ "$result" -ne 1 ]; then
+                kdialog --title "$title" --error 'Could not open the VM serial preview in the current session.' || :
+            fi
+        }
     else
         kdialog --title "$title" --msgbox 'The VM produced no displayable serial output during the sample.' || :
     fi
