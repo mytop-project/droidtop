@@ -30405,8 +30405,10 @@ without its runtime said "Running". Decisions:
 - **Permissions never contradict their own summary.** Once a plugin is
   approved its page no longer repeats the approval-time "Asks for" list (its
   "Asks first" tags read as the current state next to "7 allowed, 0 ask");
-  the Permissions screen is the one place that shows each permission's real
-  state, and its tier group for the middle tier is titled "Sensitive"
+  the Permissions row shows a short total that fits the portrait Quick Menu
+  (mytop-project/tracker#954, item 4). Its Info text gives the counts by state.
+  The Permissions screen shows each permission's real state, and its tier
+  group for the middle tier is titled "Sensitive"
   instead of "Asks first" because an allowed permission is not one that
   asks. The lists themselves (Adds, Can, Asks for, Offers, Uses) are
   one page of their own, reached from one row under the header ("What

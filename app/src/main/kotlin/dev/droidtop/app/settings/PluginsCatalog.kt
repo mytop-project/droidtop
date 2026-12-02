@@ -891,11 +891,11 @@ internal fun AppSettingsCatalogs.pluginDetailPage(
         null
     } else {
         val rows = permissionRows(record, grantSnapshot)
-        // Only the states some permission is in: "3 allowed, 0 ask first, 2 blocked" counted a zero and took two lines.
+        // The breakdown is available as row info. The value stays short in the portrait Quick Menu (tracker#954).
         val summary = listOf(GrantState.GRANTED to "allowed", GrantState.ASK to "ask first", GrantState.DENIED to "blocked")
             .mapNotNull { (state, word) -> rows.count { it.state == state }.takeIf { it > 0 }?.let { "$it $word" } }
             .joinToString(", ")
-            .ifEmpty { "None" }
+            .takeIf { it.isNotEmpty() }
         CatalogGroup(
             id = "plugin_${m.id}_permissions_group",
             title = "Permissions",
@@ -903,9 +903,9 @@ internal fun AppSettingsCatalogs.pluginDetailPage(
                 NestedScreenItem(
                     id = "plugin_${m.id}_permissions",
                     title = "Permissions",
-                    subtitle = null,
+                    subtitle = summary,
                     inline = pluginPermissionsScreen(m.id),
-                    valueLabel = { summary },
+                    valueLabel = { if (rows.isEmpty()) "None" else "${rows.size} total" },
                 ),
                 // What droidtop had to change to draw its pages (docs/SPEC.md 7, "Developer menu", "Notices"), for the plugin's maker.
                 // A Developer menu row (docs/SPEC.md 7, "Developer menu").
