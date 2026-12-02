@@ -64,6 +64,21 @@ use_plasma_keyboard_layout() {
     fi
 }
 
+has_plasma_mobile_shell() (
+    IFS=:
+    set -f
+    for root in "${XDG_DATA_HOME:-${HOME:+$HOME/.local/share}}" ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do
+        case "$root" in
+            /*)
+                if [ -r "$root/plasma/shells/org.kde.plasma.mobileshell/metadata.json" ]; then
+                    exit 0
+                fi
+                ;;
+        esac
+    done
+    exit 1
+)
+
 require_native_shortcut_executable() {
     case "$2" in
         /*)
@@ -92,7 +107,7 @@ case "${1:-}" in
         [ -n "${DISPLAY:-}" ] || unset DISPLAY
         desktop_mode=$1
         if [ "$desktop_mode" = --native-lilac ]; then
-            if [ ! -r /usr/share/plasma/shells/org.kde.plasma.mobileshell/metadata.json ]; then
+            if ! has_plasma_mobile_shell; then
                 printf '%s\n' 'Install Plasma Mobile to launch Lilac (Preview).' >&2
                 exit 1
             fi
