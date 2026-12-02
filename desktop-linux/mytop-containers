@@ -451,7 +451,7 @@ show_console() (
     # Display a text sample without terminal control bytes or markup.
     output=$(LC_ALL=C tr -cd '\011\012\040-\073\075\077-\176' < "$serial_file")
     if [ -n "$output" ]; then
-        printf '%s\n' "$output" | kdialog --title "$title" --textbox - 460 300 &
+        printf '%s\n' "$output" | kdialog --title "$title" --textbox - 460 300 || :
     else
         kdialog --title "$title" --msgbox 'The VM produced no displayable serial output during the sample.' || :
     fi
@@ -484,13 +484,8 @@ show_display() (
         kdialog --title "$title" --error 'The display snapshot exceeds the preview size limit.' || :
         exit 0
     fi
-    # The dialog owns the snapshot until it closes. Keep the workload menu
-    # available so another workload can be inspected alongside this one.
-    (
-        trap 'rm -f -- "$image_file"' EXIT
-        kdialog --title "$title" --imgbox "$image_file" || :
-    ) &
-    trap - EXIT
+    # This preview process owns the snapshot until its dialog closes.
+    kdialog --title "$title" --imgbox "$image_file" || :
 )
 
 show_compartment() {
@@ -589,8 +584,14 @@ show_compartment() {
                 continue
                 ;;
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
-            console) show_console "$workload_id" "$label" "$instance" "$preview_execution" || return 0; continue ;;
-            display) show_display "$workload_id" "$label" "$instance" "$preview_execution" || return 0; continue ;;
+            console)
+                show_console "$workload_id" "$label" "$instance" "$preview_execution" </dev/null &
+                return 0
+                ;;
+            display)
+                show_display "$workload_id" "$label" "$instance" "$preview_execution" </dev/null &
+                return 0
+                ;;
             unenroll)
                 kdialog --title 'Remove from inventory' --yesno "Remove $label from the local inventory? The container or VM stays in its current state." || continue
                 update_inventory 'Remove from inventory' 'Workload removed from the inventory.' "$workload_id" "$instance" \
