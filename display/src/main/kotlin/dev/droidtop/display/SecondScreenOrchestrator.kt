@@ -383,7 +383,7 @@ class SecondScreenOrchestrator(
                 val shellOnSecond = shellOnSecondNow || move == DualScreenOrchestration.ShellMove.TO_SECOND
 
                 publishLaunchTargeting(
-                    outputs, currentDisplay, second?.androidDisplayId, gaming, shellOnSecondNow,
+                    outputs, second?.androidDisplayId, gaming,
                     mainId = arrangement.mainId, companionId = arrangement.companionId,
                 )
 
@@ -443,18 +443,19 @@ class SecondScreenOrchestrator(
      */
     private suspend fun publishLaunchTargeting(
         outputs: List<dev.droidtop.runtime.DisplayOutput>,
-        currentDisplay: Int,
         secondId: Int?,
         gaming: Boolean,
-        shellOnSecond: Boolean,
         mainId: Int,
         companionId: Int?,
     ) {
         val launchTarget = if (gaming && secondId != null) DisplayRolePrefs.gameLaunchTarget(context) else null
-        val targetDisplayId = SecondScreenPlan.gameLaunchDisplay(launchTarget, shellOnSecond, secondId)
         // Every screen's name (docs/SPEC.md 4c, "Screen names"), kept for the rows that name a screen.
         val screenNames = withContext(Dispatchers.IO) { dev.droidtop.runtime.ScreenNaming.names(context, outputs) }
         dev.droidtop.runtime.ScreenNaming.current = screenNames
+        // The shell can move while the display names are loading.
+        val currentDisplay = host.currentDisplayId()
+        val shellOnSecond = DualScreenOrchestration.shellIsOnSecond(currentDisplay, secondId)
+        val targetDisplayId = SecondScreenPlan.gameLaunchDisplay(launchTarget, shellOnSecond, secondId)
         val askOptions = if (launchTarget == DisplayRolePrefs.GameLaunchTarget.ASK) {
             DualScreenOrchestration.chooserCandidates(
                 outputs.map { it.androidDisplayId },
