@@ -21706,6 +21706,9 @@ the Quick Menu's and the left menu's) was an unlabelled clickable view and TalkB
 button read after the panel. The mode switcher's current mode had no state (fixed with #91, "Accessibility of the
 custom dialogs"). What TalkBack speaks is still unheard: that needs a device.
 
+Quick Menu's Recent notices expose a single description with the tone, message, source
+when available and time (mytop-project/tracker#87). Reading one does not offer an action.
+
 **Colour vision and text size (mytop-project/tracker#87, owner: "if it's simple. build it").** Two
 choice rows in an **Accessibility** group of Global settings (a catalog, so Gaming's rows and
 Mobile's preferences both show them, reachable by D-pad and by touch), stored in the launcher
