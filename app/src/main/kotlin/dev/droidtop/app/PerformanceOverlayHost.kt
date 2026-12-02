@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.hardware.input.InputManager
 import android.os.Build
 import android.util.Log
 import android.util.TypedValue
@@ -107,6 +108,11 @@ private class OverlayWindow {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
+                // Input dispatch checks the window's alpha, independent of the label's background.
+                val input = app.getSystemService(InputManager::class.java) ?: return
+                alpha = input.maximumObscuringOpacityForTouch
+            }
             gravity = when (corner) {
                 OverlayCorner.TOP_START -> Gravity.TOP or Gravity.START
                 OverlayCorner.TOP_END -> Gravity.TOP or Gravity.END
