@@ -97,9 +97,11 @@ case "${1:-}" in
                 exit 1
             fi
             export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell
+            plasma_preview_name='Lilac (Preview)'
             desktop_mode=--native-plasma
         elif [ "$desktop_mode" = --native-plasma ]; then
             export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.desktop
+            plasma_preview_name='Lavender (Preview)'
             use_plasma_keyboard_layout
         fi
         private_plasma_bus=false
@@ -132,12 +134,12 @@ case "${1:-}" in
         fi
         if [ "$desktop_mode" = --native-plasma ]; then
             if ! plasma_shell=$(command -v plasmashell); then
-                printf '%s\n' 'Install Plasma Workspace to launch Lavender (Preview).' >&2
+                printf 'Install Plasma Workspace to launch %s.\n' "$plasma_preview_name" >&2
                 exit 1
             fi
             desktop_session="@MYTOP_SESSION_DATADIR@/mytop-plasma-shell"
             if [ ! -x "$desktop_session" ]; then
-                printf '%s\n' 'Reinstall the Mytop session package to launch Lavender (Preview).' >&2
+                printf 'Reinstall the Mytop session package to launch %s.\n' "$plasma_preview_name" >&2
                 exit 1
             fi
             export MYTOP_PLASMA_EXEC="$plasma_shell"
@@ -186,7 +188,7 @@ case "${1:-}" in
             :
         elif ! terminal=$(command -v foot); then
             case "$desktop_mode" in
-                --native-plasma) message='Install Konsole or Foot to launch Lavender (Preview).' ;;
+                --native-plasma) message="Install Konsole or Foot to launch $plasma_preview_name." ;;
                 --native-lxqt) message='Install QTerminal or Foot to launch the LXQt preview.' ;;
                 *) message='Install Foot to launch the native Mytop session.' ;;
             esac
