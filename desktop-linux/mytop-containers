@@ -439,6 +439,10 @@ show_capabilities() (
                 arrays | select(all(.[]; type == "string" and test("^[A-Z][A-Z0-9_]{0,63}$"))) |
                 map(if . == "HOST_FILESYSTEM_PASSTHROUGH" then
                         "direct host filesystem access"
+                    elif . == "EXTERNAL_FILESYSTEM_SERVICE" then
+                        "filesystem access supplied by an external service"
+                    elif . == "MEDIATED_FILES" then
+                        "verified file mediation"
                     else ascii_downcase | gsub("_"; " ") end) |
                 if length == 0 then $empty else join(", ") end;
             select(length == 1) | .[0] | objects |
@@ -447,9 +451,9 @@ show_capabilities() (
             "Required guarantees: \(.requiredGuarantees | names("None configured"))\n" +
             "Verified guarantees: \(.capabilities.effectiveGuarantees | names("None verified"))\n" +
             (if has("plannedGuarantees") then
-                "Expected on startup: \(.plannedGuarantees | names("None verified"))\n"
+                "Planned guarantees at startup: \(.plannedGuarantees | names("None verified"))\n"
              else "" end) +
-            "Known remaining authority: \(.capabilities.residualAuthority | names("None reported"))\n" +
+            "Known remaining access: \(.capabilities.residualAuthority | names("None reported"))\n" +
             (if has("plannedResidualAuthority") and (.plannedResidualAuthority | length) > 0 then
                 "Known startup access: \(.plannedResidualAuthority | names("None reported"))\n"
              else "" end) +
