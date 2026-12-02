@@ -6179,6 +6179,11 @@ fallback:
   read as a riddle to a newcomer, console build 1386). The "Always" rows are offered only for the
   default display and the second display, because the remembered answer is a role (built-in or
   second), not a display.
+- **Screens in onboarding (mytop-project/tracker#598).** When two or more screens
+  are available, onboarding lists their names and lets the person identify
+  them with the same numbers shown in the picker. It remembers the choice
+  by stable screen ID and rechecks that the screen is connected before
+  saving. Continuing without a connected selection keeps the current setup.
 - **Screen names** (decided 2026-10-09, owner, mytop-project/tracker#162: "That dichotomy only makes
   sense on the current device configuration. It doesn't make sense on multi-display devices. We
   need better than just going all or nothing"; and "Some devices have multiple internal displays
