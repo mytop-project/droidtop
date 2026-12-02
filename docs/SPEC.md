@@ -139,6 +139,12 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   workspace and task controls that need KWin's Wayland extensions await
   support from the compositor.
 
+- **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
+  are Wayland-first. `MYTOP_NATIVE_XWAYLAND=1` requests the compositor's
+  `--xwayland on` option when supported. The compositor supplies its own
+  `DISPLAY` to the apps it launches. Nested Plasma includes that display
+  in its private D-Bus activation environment when present.
+
 - **Workload lifecycle (mytop-project/tracker#985).** The owner's requirement,
   relayed from Dot, is that the daemon "must manage multiple containers and
   multiple VMs concurrently". The native Mytop Containers menu uses the agent's
