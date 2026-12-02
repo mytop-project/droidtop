@@ -87,6 +87,7 @@ class RemoteStreamActivity : Activity() {
     private val gamepads = Gamepads { send(it) }
     private val heldRemoteKeys = mutableSetOf<Int>()
     private var remoteTouchCancels = emptyList<Input>()
+    private var resumedForInput = false
 
     private lateinit var stage: FrameLayout
     private lateinit var surface: SurfaceView
@@ -417,6 +418,7 @@ class RemoteStreamActivity : Activity() {
     private fun end(message: String) {
         if (streamEnded || isFinishing || isDestroyed) return
         streamEnded = true
+        releaseRemoteInputs()
         main.removeCallbacks(startTimeout)
         main.removeCallbacks(windowListTimeout)
         main.removeCallbacks(windowSearchRetry)
@@ -439,8 +441,11 @@ class RemoteStreamActivity : Activity() {
         }
     }
 
+    private fun canSendRemoteInput(): Boolean =
+        resumedForInput && hasWindowFocus() && !streamEnded && renderer != null
+
     private fun touch(view: View, event: MotionEvent): Boolean {
-        if (streamEnded || renderer == null) return false
+        if (!canSendRemoteInput()) return false
         val window = watching ?: return false
         val action = event.actionMasked
         if (action != MotionEvent.ACTION_DOWN && remoteTouchCancels.isEmpty()) return false
@@ -461,7 +466,7 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (streamEnded || renderer == null || event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (!canSendRemoteInput() || event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (gamepads.onKey(event)) return true
         val (input, handled) = InputAdapter.key(event)
         if (input != null) {
@@ -475,8 +480,19 @@ class RemoteStreamActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (!streamEnded && renderer != null && gamepads.onMotion(event)) return true
+        if (canSendRemoteInput() && gamepads.onMotion(event)) return true
         return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumedForInput = true
+    }
+
+    override fun onPause() {
+        resumedForInput = false
+        releaseRemoteInputs()
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
