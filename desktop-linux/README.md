@@ -252,6 +252,13 @@ distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
 option off so the compositor can supervise it.
 
+In the native Plasma preview, use **Super+Escape** to lock. The Plasma
+application menu's **Lock** action expects Plasma's screen-lock service,
+which the native preview does not provide. Use **Super+Escape** and wait
+for the lock screen before suspending or closing the lid. The native
+session currently has no lock-before-sleep integration, so suspend alone
+does not guarantee an authentication prompt on resume.
+
 Install Waybar with its `ext/workspaces` module to get clickable workspaces,
 an **Apps** button, battery status on supported
 devices, and a clock. Packages with tray support also show tray items.
