@@ -144,8 +144,22 @@ ROWS
             manual_prompt="Could not list the available workloads. $manual_prompt"
         fi
     fi
-    entered=$(kdialog --title "$title" --inputbox "$manual_prompt") || exit 1
-    jq -cn --arg id "$entered" '{id: $id, name: ""}'
+    entered=
+    while :; do
+        entered=$(kdialog --title "$title" --inputbox "$manual_prompt" "$entered") || exit 1
+        if selection=$(jq -cen --arg id "$entered" --arg backend "$backend" '
+            ($id | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $canonical |
+            if $backend == "ROOTLESS_PODMAN" then
+                select($canonical | test("^[a-f0-9]{64}$"))
+            else
+                select($canonical | test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"))
+            end | {id: $canonical, name: ""}
+        '); then
+            printf '%s\n' "$selection"
+            break
+        fi
+        kdialog --title "$title" --error "$manual_prompt" || :
+    done
 )
 
 enroll_workload() (
