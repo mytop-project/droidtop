@@ -294,10 +294,10 @@ confirmed_reply() {
 }
 
 request_lifecycle() {
-    if [ "$1" = pause ] || [ "$1" = resume ] || "$bound_lifecycle"; then
-        "$agent" "compartment-$1" "$2" --instance "$3"
+    if [ "$1" = inspect ] && ! "$bound_lifecycle"; then
+        "$agent" compartment-inspect "$2"
     else
-        "$agent" "compartment-$1" "$2"
+        "$agent" "compartment-$1" "$2" --instance "$3"
     fi
 }
 
@@ -442,9 +442,15 @@ show_compartment() {
         if "$unenrollment_available"; then
             set -- "$@" unenroll 'Remove from inventory'
         fi
+        if "$bound_lifecycle"; then
+            case "$state" in
+                running|paused|blocked) set -- "$@" stop 'Stop' ;;
+                stopped|exited|created|configured|initialized|shutoff|crashed) set -- "$@" start 'Start' ;;
+            esac
+        elif [ -n "$state" ]; then
+            status="$status. Update the container client to enable Start and Stop."
+        fi
         case "$state" in
-            running|paused|blocked) set -- "$@" stop 'Stop' ;;
-            stopped|exited|created|configured|initialized|shutoff|crashed) set -- "$@" start 'Start' ;;
             stopping|shutting-down) status='Stopping. Refresh to check again.' ;;
             removing) status='Being removed. Refresh to check again.' ;;
         esac
