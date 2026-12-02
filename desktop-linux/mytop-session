@@ -255,6 +255,10 @@ case "${1:-}" in
         esac
         case "${MYTOP_NATIVE_XWAYLAND:-auto}" in
             1)
+                if ! command -v Xwayland >/dev/null 2>&1; then
+                    printf 'Install XWayland before starting %s with native X11 support required.\n' "$preview_name" >&2
+                    exit 1
+                fi
                 if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland on'; then
                     printf '%s\n' 'Install a mytop-compositor build with XWayland support to enable native X11 apps.' >&2
                     exit 1
@@ -262,10 +266,13 @@ case "${1:-}" in
                 set -- "$@" --xwayland on
                 ;;
             auto)
-                if [ "$desktop_mode" = --native-plasma ] && ! "$private_plasma_bus" &&
-                    command -v Xwayland >/dev/null 2>&1 &&
-                    printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland auto'; then
-                    set -- "$@" --xwayland auto
+                if [ "$desktop_mode" = --native-plasma ] && ! "$private_plasma_bus"; then
+                    if command -v Xwayland >/dev/null 2>&1 &&
+                        printf '%s\n' "$compositor_help" | grep -Fq -- '--xwayland auto'; then
+                        set -- "$@" --xwayland auto
+                    else
+                        printf '%s is starting without XWayland. X11 applications will be unavailable.\n' "$preview_name" >&2
+                    fi
                 fi
                 ;;
             0) ;;
