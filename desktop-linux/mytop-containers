@@ -44,11 +44,15 @@ else
 fi
 command -v jq >/dev/null 2>&1 || error 'Install jq to read container status.'
 console_available=false
+display_available=false
 capabilities_available=false
 bound_lifecycle=false
 agent_help=$("$agent" --help 2>/dev/null || :)
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-console [SOCKET] ID UUID'; then
     console_available=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-display [SOCKET] ID UUID'; then
+    display_available=true
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] ID INSTANCE'; then
     capabilities_available=true
@@ -204,6 +208,36 @@ show_console() (
     fi
 )
 
+show_display() (
+    title="VM display — $2"
+    if reply=$("$agent" compartment-display "$1" "$3"); then
+        if ! encoded=$(printf '%s\n' "$reply" | jq -ers --arg id "$1" --arg instance "$3" '
+            select(length == 1) | .[0] | objects |
+            select(.type == "captured" and .compartmentId == $id and .instanceId == $instance) |
+            select(.mimeType == "image/png" or .mimeType == "image/x-portable-pixmap") |
+            .imageBase64 | strings | select(length > 0 and length <= 11184812)
+        ' 2>/dev/null); then
+            kdialog --title "$title" --error 'The service did not confirm the display for this VM. Reload the workload list before retrying.' || :
+            exit 1
+        fi
+    else
+        message=$(operation_error "$reply" "$?")
+        kdialog --title "$title" --error "$message" || :
+        exit 0
+    fi
+    image_file=$(mktemp) || error 'Could not create the VM display preview.'
+    trap 'rm -f -- "$image_file"' EXIT
+    if ! printf '%s' "$encoded" | base64 --decode > "$image_file" || [ ! -s "$image_file" ]; then
+        kdialog --title "$title" --error 'The display snapshot was incomplete. Try again.' || :
+        exit 0
+    fi
+    if [ "$(wc -c < "$image_file")" -gt 8388608 ]; then
+        kdialog --title "$title" --error 'The display snapshot exceeds the preview size limit.' || :
+        exit 0
+    fi
+    kdialog --title "$title" --imgbox "$image_file" || :
+)
+
 show_compartment() {
     workload_id=$1
     label=$2
@@ -230,8 +264,13 @@ show_compartment() {
             stopping|shutting-down) status='Stopping. Refresh to check again.' ;;
             removing) status='Being removed. Refresh to check again.' ;;
         esac
-        if "$console_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$state" = running ]; then
-            set -- "$@" console 'Preview serial output'
+        if [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$state" = running ]; then
+            if "$console_available"; then
+                set -- "$@" console 'Preview serial output'
+            fi
+            if "$display_available"; then
+                set -- "$@" display 'Preview VM display'
+            fi
         fi
         action=$(kdialog --title 'Mytop Containers' --menu "$label: $status" "$@") || return 0
         case "$action" in
@@ -239,6 +278,7 @@ show_compartment() {
             back) return 0 ;;
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
             console) show_console "$workload_id" "$label" "$instance" || return 0; continue ;;
+            display) show_display "$workload_id" "$label" "$instance" || return 0; continue ;;
             start) ;;
             stop) kdialog --title 'Mytop Containers' --yesno "Stop $label?" || continue ;;
             *) return 0 ;;

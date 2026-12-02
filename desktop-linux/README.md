@@ -101,6 +101,8 @@ A VM stop requests graceful shutdown. Refresh to see when it finishes.
 For a running libvirt VM with an available serial console, select
 **Preview serial output** to view a short, read-only sample. The action
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
+**Preview VM display** shows a snapshot of the running VM's primary display
+with an agent that supports `compartment-display [SOCKET] ID UUID`.
 With an agent that supports `compartment-capabilities`, **View isolation
 details** shows verified guarantees, known remaining authority, and any
 requirements that are still unmet. For a stopped VM, compatible agents
