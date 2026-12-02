@@ -102,6 +102,10 @@ enrollment_policy_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'enroll ID NAME BACKEND INSTANCE [--require GUARANTEE]'; then
     enrollment_policy_available=true
 fi
+edit_policy_available=false
+if printf '%s\n' "$agent_help" | grep -Fq -- 'set-requirements ID BACKEND INSTANCE --add GUARANTEE'; then
+    edit_policy_available=true
+fi
 unenrollment_available=false
 if printf '%s\n' "$agent_help" | grep -Fq -- 'unenroll ID BACKEND INSTANCE'; then
     unenrollment_available=true
@@ -206,6 +210,22 @@ enroll_workload() (
     update_inventory "$title" 'Workload enrolled.' "$id" "$instance" "$requirement" "$@"
 )
 
+edit_vm_policy() (
+    id=$1
+    label=$2
+    instance=$3
+    title="Isolation requirement — $label"
+    policy=$(kdialog --title "$title" --menu 'Choose the rule for future VM starts and resumes.' \
+        add 'Require a separate kernel' remove 'Clear the separate-kernel requirement') || exit 0
+    case "$policy" in
+        add) expected=SEPARATE_KERNEL ;;
+        remove) expected='!SEPARATE_KERNEL' ;;
+        *) exit 0 ;;
+    esac
+    update_inventory "$title" 'Isolation requirement saved.' "$id" "$instance" "$expected" \
+        set-requirements "$id" LIBVIRT_QEMU_SESSION "$instance" "--$policy" SEPARATE_KERNEL
+)
+
 update_inventory() (
     title=$1
     success_message=$2
@@ -262,8 +282,12 @@ reload_service_inventory() (
     if ! printf '%s\n' "$response" | jq -es --arg edit "$edit" --arg id "$id" --arg instance "$instance" --arg requirement "$requirement" '
         select(length == 1) | .[0] | objects | select(.type == "reloaded") |
         .compartments | arrays |
-        if $edit == "enroll" then any(.[]; .id == $id and .runtime.instanceId == $instance and
-            ($requirement == "" or ((.requiredGuarantees // []) | index($requirement) != null)))
+        if $edit == "enroll" or $edit == "set-requirements" then
+            any(.[]; .id == $id and .runtime.instanceId == $instance and
+                ((.requiredGuarantees // []) as $rules |
+                    if $requirement == "" then true
+                    elif ($requirement | startswith("!")) then ($rules | index($requirement[1:]) == null)
+                    else ($rules | index($requirement) != null) end))
         elif $edit == "unenroll" then all(.[]; .id != $id or .runtime.instanceId != $instance)
         else true end
     ' >/dev/null 2>&1; then
@@ -538,6 +562,9 @@ show_compartment() {
         if "$unenrollment_available"; then
             set -- "$@" unenroll 'Remove from inventory'
         fi
+        if "$edit_policy_available" && [ "$backend" = LIBVIRT_QEMU_SESSION ]; then
+            set -- "$@" policy 'Change the VM isolation requirement'
+        fi
         if "$bound_lifecycle"; then
             case "$backend:$state" in
                 LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked)
@@ -609,6 +636,7 @@ show_compartment() {
                 continue
                 ;;
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
+            policy) edit_vm_policy "$workload_id" "$label" "$instance"; continue ;;
             console)
                 show_console "$workload_id" "$label" "$instance" "$preview_execution" </dev/null &
                 return 0
