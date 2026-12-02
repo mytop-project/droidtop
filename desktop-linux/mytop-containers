@@ -257,7 +257,11 @@ update_inventory() (
             select(.compartmentId == $id and .instanceId == $instance and .restartRequired == true)
         ' >/dev/null 2>&1; then
             if "$inventory_reload_available"; then
-                if kdialog --title "$title" --yesno "$success_message Reload the user service inventory now?"; then
+                if [ "$edit" = set-requirements ]; then
+                    if reload_service_inventory "$title" "$edit" "$id" "$instance" "$requirement"; then
+                        kdialog --title "$title" --msgbox 'Isolation requirement updated for future starts and resumes.' || :
+                    fi
+                elif kdialog --title "$title" --yesno "$success_message Reload the user service inventory now?"; then
                     reload_service_inventory "$title" "$edit" "$id" "$instance" "$requirement" || :
                 fi
             elif command -v systemctl >/dev/null 2>&1; then
@@ -288,6 +292,9 @@ reload_service_inventory() (
     requirement=${5:-}
     if ! response=$("$agent" reload-inventory 2>/dev/null); then
         message='Could not reload the user service inventory. Its previous inventory remains available if the service rejected the reload.'
+        if [ "$edit" = set-requirements ]; then
+            message='The rule was saved. Reload the inventory before starting or resuming this VM.'
+        fi
         if reason=$(reply_reason "$response"); then
             message=$(printf '%s\n\n%s' "$message" "$reason")
         fi
@@ -307,9 +314,10 @@ reload_service_inventory() (
         else true end
     ' >/dev/null 2>&1; then
         message='The service did not confirm the inventory reload.'
-        if [ -n "$edit" ]; then
-            message='The service inventory did not confirm the change. Check whether the desktop and service use the same inventory path.'
-        fi
+        case "$edit" in
+            set-requirements) message='The rule was saved, but the service did not confirm it. Check the service inventory path and reload before starting or resuming this VM.' ;;
+            enroll|unenroll) message='The service inventory did not confirm the change. Check whether the desktop and service use the same inventory path.' ;;
+        esac
         kdialog --title "$title" --error "$message" || :
         exit 1
     fi
