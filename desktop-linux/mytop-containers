@@ -47,6 +47,7 @@ console_available=false
 display_available=false
 capabilities_available=false
 bound_lifecycle=false
+resume_available=false
 bulk_status_available=false
 agent_help=$("$agent" --help 2>/dev/null || :)
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-statuses [SOCKET]'; then
@@ -63,6 +64,9 @@ if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] 
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'ID [--instance INSTANCE]'; then
     bound_lifecycle=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-resume [SOCKET] ID --instance INSTANCE'; then
+    resume_available=true
 fi
 inventory_help='Set MYTOP_COMPARTMENTS_FILE in the container agent user service.'
 if printf '%s\n' "$agent_help" | grep -Fq -- 'Default inventory: $XDG_CONFIG_HOME/mytop/compartments.json'; then
@@ -249,7 +253,7 @@ confirmed_reply() {
 }
 
 request_lifecycle() {
-    if "$bound_lifecycle"; then
+    if [ "$1" = resume ] || "$bound_lifecycle"; then
         "$agent" "compartment-$1" "$2" --instance "$3"
     else
         "$agent" "compartment-$1" "$2"
@@ -379,6 +383,13 @@ show_compartment() {
             stopping|shutting-down) status='Stopping. Refresh to check again.' ;;
             removing) status='Being removed. Refresh to check again.' ;;
         esac
+        if "$resume_available"; then
+            case "$backend:$state" in
+                ROOTLESS_PODMAN:paused|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
+                    set -- "$@" resume 'Resume'
+                    ;;
+            esac
+        fi
         if [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$state" = running ]; then
             if "$console_available"; then
                 set -- "$@" console 'Preview serial output'
@@ -400,7 +411,7 @@ show_compartment() {
                     unenroll "$workload_id" "$backend" "$instance"
                 return 0
                 ;;
-            start) ;;
+            start|resume) ;;
             stop) kdialog --title 'Mytop Containers' --yesno "Stop $label?" || continue ;;
             *) return 0 ;;
         esac

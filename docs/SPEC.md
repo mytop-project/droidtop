@@ -155,7 +155,10 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   reports that it has stopped. The list uses a single status snapshot from
   compatible agents, with states obtained by provider. Opening a workload
   rechecks its state before offering lifecycle actions. A failed provider
-  lookup leaves its rows selectable with status unavailable.
+  lookup leaves its rows selectable with status unavailable. The menu
+  offers Resume for paused containers and paused or suspended VMs with a
+  compatible agent. Resume requires the selected runtime ID and its
+  isolation requirements before the provider acts.
 
 The earlier mobile Linux design notes below describe integration goals for follow-up work.
 
