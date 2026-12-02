@@ -42,6 +42,12 @@ Plasma Mobile's KWin task switcher also needs a compositor-independent
 replacement. The preview is a starting point for the shell port. The
 compositor still provides its own session lock and keyboard shortcuts.
 
+For an installation built with the Mytop task and workspace adapters,
+set `MYTOP_PLASMA_ADAPTERS=1` before running the preview. This gives the
+shell a private Wayland connection for window and workspace controls
+and enables both Plasma adapters. Use the patched `plasmashell` on
+`PATH` and a compositor with `--private-desktop-session` support.
+
 ## LXQt foundation
 
 For either native compositor session, set `MYTOP_NATIVE_OUTPUT_SCALE` to a

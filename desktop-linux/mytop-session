@@ -245,7 +245,16 @@ case "${1:-}" in
             else
                 unset MYTOP_PLASMA_PRIVATE_BUS
             fi
-            set -- "$@" --desktop-session "$desktop_session"
+            plasma_session_flag=--desktop-session
+            if [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ]; then
+                if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--private-desktop-session PATH'; then
+                    printf '%s\n' 'Update mytop-compositor for the Plasma task and workspace adapters.' >&2
+                    exit 1
+                fi
+                export MYTOP_PLASMA_EXT_WORKSPACE=1 MYTOP_PLASMA_WLR_TASKS=1
+                plasma_session_flag=--private-desktop-session
+            fi
+            set -- "$@" "$plasma_session_flag" "$desktop_session"
             if printf '%s\n' "$compositor_help" | grep -Fq -- '[--exit-shortcut on]'; then
                 set -- "$@" --exit-shortcut on
             fi
