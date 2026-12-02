@@ -286,6 +286,15 @@ case "${1:-}" in
                 if [ "${MYTOP_WINDOWCAST_STATE#/}" = "$MYTOP_WINDOWCAST_STATE" ] ||
                     [ ! -d "$MYTOP_WINDOWCAST_STATE" ] || [ ! -x "$MYTOP_WINDOWCAST_STATE" ]; then
                     printf '%s\n' 'Set MYTOP_WINDOWCAST_STATE to an absolute directory the desktop user can access. Starting without window sharing.' >&2
+                elif [ -n "${MYTOP_WINDOWCAST_AGENT:-}" ]; then
+                    if [ "${MYTOP_WINDOWCAST_AGENT#/}" != "$MYTOP_WINDOWCAST_AGENT" ] &&
+                        [ -f "$MYTOP_WINDOWCAST_AGENT" ] && [ -x "$MYTOP_WINDOWCAST_AGENT" ] &&
+                        supports_windowcast "$MYTOP_WINDOWCAST_AGENT"; then
+                        export MYTOP_WINDOWCAST_AGENT
+                        set -- "$@" --capture-client "$capture_client"
+                    else
+                        printf '%s\n' 'Set MYTOP_WINDOWCAST_AGENT to an absolute Droidtop Agent executable with window sharing support. Starting without window sharing.' >&2
+                    fi
                 elif [ -z "$agent$user_agent" ]; then
                     printf '%s\n' 'Install Droidtop Agent to enable window sharing.' >&2
                 elif [ -n "$agent" ] && supports_windowcast "$agent"; then
