@@ -239,7 +239,8 @@ object WebViewProviders {
         var reported = false
         try {
             val request = asked.request
-            if (request.mode == WebSessionRequest.Mode.BROWSE) {
+            // Closing the page cancels any resolver handoff or response offers still held by this request.
+            if (request.mode == WebSessionRequest.Mode.BROWSE || !args.optBoolean("completed", false)) {
                 reported = true
                 complete(token, asked, WebSessionResult(false, null, null))
                 return true
@@ -259,9 +260,8 @@ object WebViewProviders {
                 download
             } else emptyList()
             if (renewed.isNotEmpty() && context != null) DownloadSites.renewLater(context.applicationContext, renewed)
-            val completed = args.optBoolean("completed", false)
             reported = true
-            complete(token, asked, WebSessionResult(completed, session, downloads.firstOrNull(), downloads, asked.handoff))
+            complete(token, asked, WebSessionResult(true, session, downloads.firstOrNull(), downloads, asked.handoff))
             return true
         } catch (error: Exception) {
             if (!reported) {
