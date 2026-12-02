@@ -58,6 +58,7 @@ console_available=false
 display_available=false
 capabilities_available=false
 bound_lifecycle=false
+bound_vm_control=false
 pause_available=false
 resume_available=false
 bulk_status_available=false
@@ -75,6 +76,9 @@ if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-capabilities [SOCKET] 
 fi
 if supports_bound_lifecycle "$agent_help"; then
     bound_lifecycle=true
+fi
+if printf '%s\n' "$agent_help" | grep -Fq -- 'Append --execution EXECUTION to VM pause, resume, or stop'; then
+    bound_vm_control=true
 fi
 if printf '%s\n' "$agent_help" | grep -Fq -- 'compartment-pause [SOCKET] ID --instance INSTANCE'; then
     pause_available=true
@@ -426,6 +430,8 @@ confirmed_reply() {
 request_lifecycle() {
     if [ "$1" = inspect ] && ! "$bound_lifecycle"; then
         "$agent" compartment-inspect "$2"
+    elif [ -n "${4:-}" ]; then
+        "$agent" "compartment-$1" "$2" --instance "$3" --execution "$4"
     else
         "$agent" "compartment-$1" "$2" --instance "$3"
     fi
@@ -487,14 +493,14 @@ supports_bound_preview() {
 selected_vm_execution() (
     id=$1
     instance=$2
+    expected_state=$3
     report=$("$agent" compartment-capabilities "$id" "$instance" 2>/dev/null) || exit 1
-    printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" '
+    printf '%s\n' "$report" | jq -ers --arg id "$id" --arg instance "$instance" --arg state "$expected_state" '
         select(length == 1) | .[0] | objects |
         select(.type == "report" and .compartmentId == $id and
             .capabilities.runtime.backend == "LIBVIRT_QEMU_SESSION" and
             .capabilities.runtime.instanceId == $instance and
-            (.runtimeState == "running" or .runtimeState == "blocked" or .runtimeState == "paused") and
-            .runtimeUnavailableReason == null) |
+            .runtimeState == $state and .runtimeUnavailableReason == null) |
         .executionId | strings | select(test("^[0-9a-f]{64}$"))
     ' 2>/dev/null
 )
@@ -617,6 +623,19 @@ show_compartment() {
             status=$(operation_error "$reply" "$?")
         fi
 
+        vm_execution=
+        vm_control_ready=true
+        vm_execution_missing=false
+        case "$backend:$state" in
+            LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
+                if "$bound_vm_control" || supports_bound_preview console || supports_bound_preview display; then
+                    if ! vm_execution=$(selected_vm_execution "$workload_id" "$instance" "$state"); then
+                        vm_execution_missing=true
+                        if "$bound_vm_control"; then vm_control_ready=false; fi
+                    fi
+                fi
+                ;;
+        esac
         if [ -n "$state" ] && [ "$state" != unknown ]; then
             set -- refresh 'Refresh status' back 'Back to workloads'
         else
@@ -635,7 +654,7 @@ show_compartment() {
         if "$bound_lifecycle"; then
             case "$backend:$state" in
                 LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked)
-                    set -- "$@" stop 'Request guest shutdown' ;;
+                    if "$vm_control_ready"; then set -- "$@" stop 'Request guest shutdown'; fi ;;
                 ROOTLESS_PODMAN:running|ROOTLESS_PODMAN:paused|ROOTLESS_PODMAN:blocked)
                     set -- "$@" stop 'Stop' ;;
                 ROOTLESS_PODMAN:stopped|ROOTLESS_PODMAN:exited|ROOTLESS_PODMAN:created|\
@@ -666,36 +685,31 @@ show_compartment() {
         fi
         if "$pause_available"; then
             case "$backend:$state" in
-                ROOTLESS_PODMAN:running|LIBVIRT_QEMU_SESSION:running) set -- "$@" pause 'Pause' ;;
+                ROOTLESS_PODMAN:running|LIBVIRT_QEMU_SESSION:running)
+                    if "$vm_control_ready"; then set -- "$@" pause 'Pause'; fi ;;
             esac
         fi
         if "$resume_available"; then
             case "$backend:$state" in
                 ROOTLESS_PODMAN:paused|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
-                    set -- "$@" resume 'Resume'
+                    if "$vm_control_ready"; then set -- "$@" resume 'Resume'; fi
                     if [ "$state" = suspended ]; then
                         status='Suspended. Resume to wake the VM.'
                     fi
                     ;;
             esac
         fi
-        preview_execution=
+        if "$vm_execution_missing"; then
+            status=$(printf '%s\n\nCould not confirm the current VM execution. Refresh status to retry.' "$status")
+        fi
         if [ "$backend" = LIBVIRT_QEMU_SESSION ] && {
             [ "$state" = running ] || [ "$state" = blocked ] || { [ "$state" = paused ] && "$display_available"; }
         }; then
-            # Bind the action to the activation shown in this menu, even if
-            # the VM restarts while the menu is open.
-            if supports_bound_preview console || supports_bound_preview display; then
-                if ! preview_execution=$(selected_vm_execution "$workload_id" "$instance"); then
-                    preview_execution=
-                    status=$(printf '%s\n\nCould not confirm this VM for previews. Refresh status to retry.' "$status")
-                fi
-            fi
             if [ "$state" != paused ] && "$console_available" &&
-                { [ -n "$preview_execution" ] || ! supports_bound_preview console; }; then
+                { [ -n "$vm_execution" ] || ! supports_bound_preview console; }; then
                 set -- "$@" console 'Preview serial output'
             fi
-            if "$display_available" && { [ -n "$preview_execution" ] || ! supports_bound_preview display; }; then
+            if "$display_available" && { [ -n "$vm_execution" ] || ! supports_bound_preview display; }; then
                 set -- "$@" display 'Preview VM display'
             fi
         fi
@@ -711,11 +725,11 @@ show_compartment() {
             isolation) show_capabilities "$workload_id" "$label" "$backend" "$instance" || return 0; continue ;;
             policy) edit_vm_policy "$workload_id" "$label" "$instance"; continue ;;
             console)
-                show_console "$workload_id" "$label" "$instance" "$preview_execution" </dev/null &
+                show_console "$workload_id" "$label" "$instance" "$vm_execution" </dev/null &
                 return 0
                 ;;
             display)
-                show_display "$workload_id" "$label" "$instance" "$preview_execution" </dev/null &
+                show_display "$workload_id" "$label" "$instance" "$vm_execution" </dev/null &
                 return 0
                 ;;
             unenroll)
@@ -736,7 +750,12 @@ show_compartment() {
             *) return 0 ;;
         esac
 
-        if reply=$(request_lifecycle "$action" "$workload_id" "$instance"); then
+        action_execution=
+        if "$bound_vm_control" && [ "$backend" = LIBVIRT_QEMU_SESSION ] && [ "$action" != start ]; then
+            action_execution=$vm_execution
+            if [ -z "$action_execution" ]; then continue; fi
+        fi
+        if reply=$(request_lifecycle "$action" "$workload_id" "$instance" "$action_execution"); then
             if ! confirmed_reply "$reply" "$action" "$instance" >/dev/null; then
                 kdialog --title 'Mytop Containers' --error 'The service did not confirm the selected workload. Return to the list to reload it.' || :
                 return 0
