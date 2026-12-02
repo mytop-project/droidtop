@@ -1,8 +1,17 @@
 #!/bin/sh
 set -eu
 
-if command -v busctl >/dev/null 2>&1 &&
-    busctl --user --auto-start=no --timeout=2 call org.kde.plasmashell \
+# Select the session that launched the shortcut, including a nested preview.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    set -- "--address=$DBUS_SESSION_BUS_ADDRESS"
+elif [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ]; then
+    set --
+else
+    set -- --user
+fi
+
+if [ "$#" -gt 0 ] && command -v busctl >/dev/null 2>&1 &&
+    busctl "$@" --auto-start=no --timeout=2 call org.kde.plasmashell \
         /PlasmaShell org.kde.PlasmaShell activateLauncherMenu >/dev/null 2>&1; then
     exit 0
 fi
