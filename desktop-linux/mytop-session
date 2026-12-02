@@ -52,6 +52,7 @@ case "${1:-}" in
     --native|--native-lxqt|--native-plasma)
         desktop_mode=$1
         private_plasma_bus=false
+        plasma_session_flag=--desktop-session
         direct_backend=false
         case "${WLR_BACKENDS:-}" in
             ''|drm|libinput,drm|drm,libinput) direct_backend=true ;;
@@ -89,6 +90,22 @@ case "${1:-}" in
                 exit 1
             fi
             export MYTOP_PLASMA_EXEC="$plasma_shell"
+            if printf '%s\n' "$compositor_help" | grep -Fq -- '--private-desktop-session PATH'; then
+                case "${MYTOP_PLASMA_ADAPTERS:-auto}" in
+                    1)
+                        plasma_session_flag=--private-desktop-session
+                        ;;
+                    auto)
+                        marker="$plasma_shell.mytop-adapters-v1"
+                        if [ -f "$marker" ] && grep -Fxq -- 'mytop-plasma-adapters-v1' "$marker"; then
+                            plasma_session_flag=--private-desktop-session
+                        fi
+                        ;;
+                esac
+            elif [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ]; then
+                printf '%s\n' 'Update mytop-compositor for the Plasma task and workspace adapters.' >&2
+                exit 1
+            fi
             if ! "$direct_backend" || [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
                 private_plasma_bus=true
                 if ! command -v dbus-run-session >/dev/null 2>&1; then
@@ -131,7 +148,7 @@ case "${1:-}" in
             set -- "$@" --launcher "$MYTOP_NATIVE_LAUNCHER"
         elif [ "$desktop_mode" = --native-lxqt ] && launcher=$(command -v lxqt-runner); then
             set -- "$@" --launcher "$launcher"
-        elif [ "$desktop_mode" = --native-plasma ] && [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ] &&
+        elif [ "$desktop_mode" = --native-plasma ] && [ "$plasma_session_flag" = --private-desktop-session ] &&
             [ "${MYTOP_PLASMA_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&
             [ -x "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher" ]; then
             set -- "$@" --launcher "@MYTOP_SESSION_DATADIR@/mytop-plasma-launcher"
@@ -274,14 +291,10 @@ case "${1:-}" in
             else
                 unset MYTOP_PLASMA_PRIVATE_BUS
             fi
-            plasma_session_flag=--desktop-session
-            if [ "${MYTOP_PLASMA_ADAPTERS:-}" = 1 ]; then
-                if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--private-desktop-session PATH'; then
-                    printf '%s\n' 'Update mytop-compositor for the Plasma task and workspace adapters.' >&2
-                    exit 1
-                fi
+            if [ "$plasma_session_flag" = --private-desktop-session ]; then
                 export MYTOP_PLASMA_EXT_WORKSPACE=1 MYTOP_PLASMA_WLR_TASKS=1
-                plasma_session_flag=--private-desktop-session
+            else
+                unset MYTOP_PLASMA_EXT_WORKSPACE MYTOP_PLASMA_WLR_TASKS
             fi
             set -- "$@" "$plasma_session_flag" "$desktop_session"
             if printf '%s\n' "$compositor_help" | grep -Fq -- '[--exit-shortcut on]'; then

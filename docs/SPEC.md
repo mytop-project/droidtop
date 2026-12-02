@@ -135,9 +135,12 @@ is extracted. Its first milestone is a Linux login session for everyday developm
   directed the compositor work to "start with our current compositor" and
   use KWin as a "compositor reference for classical implementation".
   `mytop-session --native-plasma` starts the installed Plasma shell through
-  Mytop's compositor. Nested previews use a private D-Bus session. Plasma
-  workspace and task controls that need KWin's Wayland extensions await
-  support from the compositor.
+  Mytop's compositor. Nested previews use a private D-Bus session. The
+  preview should “automatically enable private shell/task/workspace
+  integration when matching packages installed” (coordinator). The launcher
+  checks for the selected shell's versioned adapter marker and compositor
+  support before enabling the private Wayland connection. Use
+  `MYTOP_PLASMA_ADAPTERS=0` to disable it or `1` for an older patched shell.
 
 - **Native X11 compatibility (mytop-project/tracker#910).** Native sessions
   are Wayland-first. `MYTOP_NATIVE_XWAYLAND=1` requests the compositor's

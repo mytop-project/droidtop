@@ -39,8 +39,8 @@ Select **Mytop Env (Preview)** in the display manager or run
 Qt Wayland and the native compositor dependencies installed. The Mytop compositor starts
 `plasmashell` on its own Wayland display. For a nested preview, use
 `WLR_BACKENDS=wayland` from a Wayland session. The nested shell has a private
-D-Bus session. Use a separate `XDG_CONFIG_HOME` to keep preview settings apart
-from your regular Plasma configuration.
+D-Bus session. The patched Plasma Workspace gives the Mytop desktop its own
+panel and widget configuration while applications keep their usual settings.
 
 Set `MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell` to try the
 installed Plasma Mobile shell plugin. The compositor supervises Plasma
@@ -54,11 +54,12 @@ connect them to the compositor's private window and workspace interfaces.
 The patched Mobile task switcher opens a window list on the current
 workspace. The Mytop compositor provides session lock and desktop shortcuts.
 
-For an installation built with the Mytop task and workspace adapters,
-set `MYTOP_PLASMA_ADAPTERS=1` before running the preview. This gives the
-shell a private Wayland connection for window and workspace controls
-and enables both Plasma adapters. Use the patched `plasmashell` on
-`PATH` and a compositor with `--private-desktop-session` support.
+The login automatically enables the private Wayland connection for tasks and
+workspaces when the compositor supports it and the selected `plasmashell`
+ships its matching `plasmashell.mytop-adapters-v1` marker. Set
+`MYTOP_PLASMA_ADAPTERS=0` to disable the adapters or set it to `1` to use an
+older patched build that has no marker. Stock Plasma starts on the regular
+Wayland connection by default.
 With the patched desktop shell, **Super+D** opens the Plasma panel menu.
 If the shell cannot be reached, the shortcut uses Fuzzel when installed.
 
