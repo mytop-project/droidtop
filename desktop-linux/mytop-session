@@ -1,15 +1,21 @@
 #!/bin/sh
 set -eu
 
+case "${1:-}" in
+    --native-plasma) preview_name='Lavender (Preview)' ;;
+    --native-lilac) preview_name='Lilac (Preview)' ;;
+    *) preview_name='Mytop' ;;
+esac
+
 case "${XDG_RUNTIME_DIR:-}" in
     /*)
         if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -O "$XDG_RUNTIME_DIR" ]; then
-            printf '%s\n' 'Lavender needs a local login with a runtime directory owned by your user.' >&2
+            printf '%s needs a local login with a runtime directory owned by your user.\n' "$preview_name" >&2
             exit 1
         fi
         ;;
     *)
-        printf '%s\n' 'Lavender needs an absolute XDG_RUNTIME_DIR from the Linux login session.' >&2
+        printf '%s needs an absolute XDG_RUNTIME_DIR from the Linux login session.\n' "$preview_name" >&2
         exit 1
         ;;
 esac
@@ -112,13 +118,11 @@ case "${1:-}" in
                 exit 1
             fi
             export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell
-            plasma_preview_name='Lilac (Preview)'
             desktop_mode=--native-plasma
         elif [ "$desktop_mode" = --native-plasma ]; then
             export MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.desktop
-            plasma_preview_name='Lavender (Preview)'
-            use_plasma_keyboard_layout
         fi
+        if [ "$desktop_mode" = --native-plasma ]; then use_plasma_keyboard_layout; fi
         private_plasma_bus=false
         plasma_session_flag=--desktop-session
         direct_backend=false
@@ -149,12 +153,12 @@ case "${1:-}" in
         fi
         if [ "$desktop_mode" = --native-plasma ]; then
             if ! plasma_shell=$(command -v plasmashell); then
-                printf 'Install Plasma Workspace to launch %s.\n' "$plasma_preview_name" >&2
+                printf 'Install Plasma Workspace to launch %s.\n' "$preview_name" >&2
                 exit 1
             fi
             desktop_session="@MYTOP_SESSION_DATADIR@/mytop-plasma-shell"
             if [ ! -x "$desktop_session" ]; then
-                printf 'Reinstall the Mytop session package to launch %s.\n' "$plasma_preview_name" >&2
+                printf 'Reinstall the Mytop session package to launch %s.\n' "$preview_name" >&2
                 exit 1
             fi
             export MYTOP_PLASMA_EXEC="$plasma_shell"
@@ -203,7 +207,7 @@ case "${1:-}" in
             :
         elif ! terminal=$(command -v foot); then
             case "$desktop_mode" in
-                --native-plasma) message="Install Konsole or Foot to launch $plasma_preview_name." ;;
+                --native-plasma) message="Install Konsole or Foot to launch $preview_name." ;;
                 --native-lxqt) message='Install QTerminal or Foot to launch the LXQt preview.' ;;
                 *) message='Install Foot to launch the native Mytop session.' ;;
             esac
@@ -235,7 +239,7 @@ case "${1:-}" in
             1)
                 if [ "$desktop_mode" != --native-plasma ] || ! "$direct_backend" ||
                     [ -n "${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-}${DISPLAY:-}" ]; then
-                    printf '%s\n' 'Lock before sleep requires a direct Lavender (Preview) login from the display manager or a Linux TTY.' >&2
+                    printf 'Lock before sleep requires a direct %s login from the display manager or a Linux TTY.\n' "$preview_name" >&2
                     exit 1
                 fi
                 if ! printf '%s\n' "$compositor_help" | grep -Fq -- '--direct-logind on'; then
@@ -289,7 +293,7 @@ case "${1:-}" in
             if runner=$(command -v krunner) || runner=$(command -v fuzzel); then
                 set -- "$@" --runner "$runner"
             else
-                printf '%s\n' 'Install KRunner or Fuzzel to use Alt+Space and Alt+F2 in Lavender.' >&2
+                printf 'Install KRunner or Fuzzel to use Alt+Space and Alt+F2 in %s.\n' "$preview_name" >&2
             fi
         fi
 
@@ -489,7 +493,8 @@ EOF
         elif [ "$desktop_mode" = --native-plasma ]; then
             export XDG_CURRENT_DESKTOP=Mytop-Plasma:Mytop:KDE
             screencast_backend=${MYTOP_NATIVE_SCREENCAST_BACKEND:-}
-            if [ -z "${MYTOP_NATIVE_SCREENCAST_BACKEND+x}" ]; then
+            if [ -z "${MYTOP_NATIVE_SCREENCAST_BACKEND+x}" ] &&
+                [ "$MYTOP_PLASMA_SHELL_PLUGIN" = org.kde.plasma.desktop ]; then
                 if [ -n "$config_root" ] && [ -f "$config_root/mytop/enable-screencast" ]; then
                     screencast_backend=/usr/libexec/mytop-screencast-backend
                 fi
