@@ -609,7 +609,7 @@ show_compartment() {
             status=$(operation_error "$reply" "$?")
         fi
 
-        if [ -n "$state" ]; then
+        if [ -n "$state" ] && [ "$state" != unknown ]; then
             set -- refresh 'Refresh status' back 'Back to workloads'
         else
             set -- back 'Reload workload list' refresh 'Retry status for this selection'
