@@ -91,23 +91,24 @@ select_runtime() (
             select(length == 1) | .[0] | objects | select(.backend == $backend and (.workloads | type == "array")) |
             .workloads | map(select(.enrolledCompartmentId == null and
                 (.instanceId | type == "string" and test("^[a-z0-9-]{1,128}$")) and (.name | type == "string")) |
-                {id: .instanceId, label: ((.name | gsub("[[:cntrl:]<>]"; " ") | .[0:128]) + " (" + (.instanceId | .[0:12]) + ")")}) |
-            unique_by(.id) | sort_by(.label | ascii_downcase)
+                {id: .instanceId, name: (.name | gsub("[[:cntrl:]<>]"; " ") | .[0:128])}) |
+            unique_by(.id) | sort_by(.name | ascii_downcase)
         ' 2>/dev/null) && [ "$choices" != '[]' ]; then
         set --
         while IFS= read -r id && IFS= read -r label; do
             set -- "$@" "$id" "$label"
         done <<ROWS
-$(printf '%s\n' "$choices" | jq -r '.[] | .id, .label')
+$(printf '%s\n' "$choices" | jq -r '.[] | .id, "\(.name) (\(.id | .[0:12]))"')
 ROWS
         set -- "$@" manual 'Enter the full ID manually'
         selected=$(kdialog --title "$title" --menu 'Select an existing workload to enroll' "$@") || exit 1
         if [ "$selected" != manual ]; then
-            printf '%s\n' "$selected"
-            exit 0
+            printf '%s\n' "$choices" | jq -ec --arg id "$selected" '.[] | select(.id == $id)'
+            exit $?
         fi
     fi
-    kdialog --title "$title" --inputbox "$manual_prompt"
+    entered=$(kdialog --title "$title" --inputbox "$manual_prompt") || exit 1
+    jq -cn --arg id "$entered" '{id: $id, name: ""}'
 )
 
 enroll_workload() (
@@ -119,9 +120,11 @@ enroll_workload() (
         LIBVIRT_QEMU_SESSION) instance_prompt='Enter the UUID of the existing VM in your libvirt QEMU session.' ;;
         *) exit 0 ;;
     esac
-    instance=$(select_runtime "$title" "$backend" "$instance_prompt") || exit 0
+    selection=$(select_runtime "$title" "$backend" "$instance_prompt") || exit 0
+    instance=$(printf '%s\n' "$selection" | jq -er '.id') || exit 0
+    suggested_name=$(printf '%s\n' "$selection" | jq -er '.name') || exit 0
     id=$(kdialog --title "$title" --inputbox 'Choose a permanent compartment ID using lowercase letters, digits and hyphens. Start with a letter.') || exit 0
-    name=$(kdialog --title "$title" --inputbox 'Choose the name shown in Mytop Containers.' "$id") || exit 0
+    name=$(kdialog --title "$title" --inputbox 'Choose the name shown in Mytop Containers.' "${suggested_name:-$id}") || exit 0
     kdialog --title "$title" --yesno 'Add this workload to your local inventory? The user service may use a different file if it has a path override.' || exit 0
     update_inventory "$title" 'Workload enrolled.' "$id" "$instance" enroll "$id" "$name" "$backend" "$instance"
 )
