@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.view.Display
+import android.view.WindowManager
 import android.util.Log
 import dev.droidtop.library.settings.Mode
 import dev.droidtop.runtime.CompanionScreenGuard
@@ -471,14 +472,20 @@ class SecondScreenOrchestrator(
 
     /** Shows the companion as a Presentation on [displayId], moving it there if it is elsewhere; null takes it down. */
     private fun showCompanionPresentation(displayId: Int?) {
-        if (displayId == null) {
-            secondScreenPresentation?.dismiss()
-            secondScreenPresentation = null
-            return
+        val current = secondScreenPresentation
+        if (displayId != null && current?.isShowing == true && current.display.displayId == displayId) return
+
+        // Android can dismiss the window after a display configuration change without changing its display ID.
+        secondScreenPresentation = null
+        current?.dismiss()
+        val display = displayId?.let(displayManager::getDisplay) ?: return
+        try {
+            val presentation = SecondScreenPresentation(context, display)
+            presentation.show()
+            secondScreenPresentation = presentation
+        } catch (error: WindowManager.InvalidDisplayException) {
+            Log.w(TAG, "Display $displayId became unavailable while showing the companion", error)
         }
-        if (secondScreenPresentation?.display?.displayId == displayId) return
-        secondScreenPresentation?.dismiss()
-        secondScreenPresentation = displayManager.getDisplay(displayId)?.let { SecondScreenPresentation(context, it).also { p -> p.show() } }
     }
 
     /** Takes [step] ([SecondScreenPlan.relocation]) at [now]; a refused move to the second screen stops further tries. */
