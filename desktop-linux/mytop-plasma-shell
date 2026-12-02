@@ -21,19 +21,23 @@ if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] &&
         printf '%s\n' 'Could not update the Plasma preview activation environment.' >&2
 fi
 
-# Stock Workspace uses the normal Plasma layout filename. Give only its
-# preview shell a separate writable config directory.
+# Separate nested trials from the direct login's layout. Stock Workspace
+# also needs its own directory because it uses the stock Plasma filename.
 plasma_exec=${MYTOP_PLASMA_EXEC:?Start Plasma through mytop-session}
-if ! grep -Fxq 'mytop-plasma-adapters-v1' "$plasma_exec.mytop-adapters-v1" 2>/dev/null; then
+if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] ||
+    ! grep -Fxq 'mytop-plasma-adapters-v1' "$plasma_exec.mytop-adapters-v1" 2>/dev/null; then
     config_root=${XDG_CONFIG_HOME:-}
     case "$config_root" in
         /*) ;;
         *) config_root=${HOME:?Lavender needs a user home}/.config ;;
     esac
-    case "${MYTOP_PLASMA_SHELL_PLUGIN:-}" in
-        org.kde.plasma.mobileshell) XDG_CONFIG_HOME=$config_root/mytop/stock-mobile-preview ;;
-        *) XDG_CONFIG_HOME=$config_root/mytop/stock-plasma-preview ;;
+    case "${MYTOP_PLASMA_PRIVATE_BUS:-}:${MYTOP_PLASMA_SHELL_PLUGIN:-}" in
+        1:org.kde.plasma.mobileshell) profile=nested-mobile-preview ;;
+        1:*) profile=nested-plasma-preview ;;
+        *:org.kde.plasma.mobileshell) profile=stock-mobile-preview ;;
+        *) profile=stock-plasma-preview ;;
     esac
+    XDG_CONFIG_HOME=$config_root/mytop/$profile
     (umask 077; mkdir -p -- "$XDG_CONFIG_HOME")
     export XDG_CONFIG_HOME
 fi
