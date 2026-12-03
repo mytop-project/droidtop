@@ -26,7 +26,9 @@ install:
 	lavender_path=$$(printf '%s' "$(LAVENDER_PREFIX)" | sed 's/[&|]/\\&/g'); \
 		sed "s|@LAVENDER_PREFIX@|$$lavender_path|g" mytop-lavender-env > "$(DESTDIR)$(DATADIR)/mytop-session/mytop-lavender-env"
 	chmod 644 "$(DESTDIR)$(DATADIR)/mytop-session/mytop-lavender-env"
-	install -m 755 mytop-windowcast mytop-lavender-shell mytop-lavender-launcher mytop-lavender-lock "$(DESTDIR)$(DATADIR)/mytop-session/"
+	install -m 755 mytop-windowcast mytop-lavender-shell mytop-lavender-launcher mytop-lavender-lock mytop-lavender-autostart "$(DESTDIR)$(DATADIR)/mytop-session/"
+	install -D -m 644 lavender-share/dbus-1/services/org.kde.KSplash.service "$(DESTDIR)$(LAVENDER_PREFIX)/share/dbus-1/services/org.kde.KSplash.service"
+	install -D -m 644 lavender-config/plasma-welcomerc "$(DESTDIR)$(LAVENDER_PREFIX)/etc/xdg/plasma-welcomerc"
 	install -d "$(DESTDIR)$(APPDIR)"
 	install -m 755 mytop-containers "$(DESTDIR)$(BINDIR)/mytop-containers"
 	container_path=$$(printf '%s' "$(BINDIR)/mytop-containers" | sed 's/[&|]/\\&/g'); \

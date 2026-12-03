@@ -34,6 +34,15 @@ esac
 # Mytop supervises this process and ends the session when the shell exits.
 # Wayland is required for the shell's private connection. Pass it as a
 # shell argument so apps it launches can still choose their own Qt backend.
+# Lavender has no systemd user units, so start the XDG autostart helpers
+# (Power Devil, kaccess, ...) beside the shell. Close the compositor's private
+# socket descriptors in the helper. Desktop only: Lilac keeps its own list.
+lavender_autostart=/usr/share/mytop-session/mytop-lavender-autostart
+if [ "${MYTOP_LAVENDER_SHELL_PLUGIN:-org.kde.plasma.desktop}" = org.kde.plasma.desktop ] &&
+    [ -x "$lavender_autostart" ]; then
+    "$lavender_autostart" 3>&- 4>&- &
+fi
+
 set -- "$lavender_exec" -platform wayland --no-respawn
 if [ -n "${MYTOP_LAVENDER_SHELL_PLUGIN:-}" ]; then
     set -- "$@" --shell-plugin "$MYTOP_LAVENDER_SHELL_PLUGIN"
