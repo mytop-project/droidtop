@@ -15,6 +15,7 @@ import com.winlator.xserver.ScreenInfo
 import com.winlator.xserver.XServer
 import dev.droidtop.library.theme.RoleTokens
 import dev.droidtop.runtime.windows.WineXSession
+import dev.droidtop.shared.runners.wine.redist.RedistTable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import timber.log.Timber
