@@ -192,6 +192,14 @@ object DroidtopWideSettings {
                     category = "System",
                     items = listOf(
                         ActionItem(
+                            id = "pref_global_app_migration",
+                            title = "Import from the other installation",
+                            subtitle = "Approve a one-time transfer from the other app",
+                            run = { ctx ->
+                                ctx.startActivity(Intent(ctx, BackupMigrationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            },
+                        ),
+                        ActionItem(
                             id = "pref_global_rerun_onboarding",
                             title = "Rerun onboarding",
                             run = { ctx ->
@@ -789,9 +797,13 @@ object DroidtopWideSettings {
      * The settings file as JSON, with the credentials only when the person chose to back them up (encoded) and
      * [mayCarryCredentials]: a backup sent to a share the person trusts in plain never carries them (SPEC 7p).
      */
-    private fun settingsJson(context: Context, mayCarryCredentials: Boolean = true): JSONObject {
+    private fun settingsJson(
+        context: Context,
+        mayCarryCredentials: Boolean = true,
+        includeCredentials: Boolean = mayCarryCredentials && CatalogPrefs.prefs(context).getBoolean(KEY_BACKUP_CREDENTIALS, false),
+        allowDeviceSignIn: Boolean = true,
+    ): JSONObject {
         val json = JSONObject()
-        val includeCredentials = mayCarryCredentials && CatalogPrefs.prefs(context).getBoolean(KEY_BACKUP_CREDENTIALS, false)
         val credentials = JSONObject()
         for ((key, value) in CatalogPrefs.prefs(context).all) {
             if (key == KEY_BACKUP_CREDENTIALS) continue
@@ -809,7 +821,9 @@ object DroidtopWideSettings {
         json.put(PcScraperSourcePrefs.KEY_SOURCE, PcScraperSourcePrefs.key(context))
         if (includeCredentials) {
             // The user's own keys live in the encrypted store, not the preferences file.
-            CredentialStore.snapshot(context).forEach { (key, value) -> credentials.put(key, value) }
+            CredentialStore.snapshot(context).forEach { (key, value) ->
+                if (allowDeviceSignIn || key != CredentialStore.REALDEBRID_SIGNIN) credentials.put(key, value)
+            }
             json.put(BACKUP_CREDENTIALS_FIELD, Base64.encodeToString(credentials.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
         }
         return json
@@ -920,16 +934,26 @@ object DroidtopWideSettings {
         }
 
     /** Writes a backup's settings into the settings file; credentials only from the backup's encoded section. */
-    internal fun exportMigration(context: Context, uri: Uri) {
-        DroidtopBackup.write(context, uri, settingsJson(context, mayCarryCredentials = false))
+    internal fun exportMigration(context: Context, output: java.io.OutputStream, credentials: Boolean) {
+        DroidtopBackup.write(context, output, settingsJson(context, includeCredentials = credentials, allowDeviceSignIn = false))
     }
 
-    internal fun restoreMigration(context: Context, uri: Uri) {
-        val staged = DroidtopBackup.stage(context, uri)
-        staged.settings?.let { applySettings(context, it, allowCredentials = false) }
+    internal fun restoreMigration(
+        context: Context,
+        input: java.io.InputStream,
+        credentials: Boolean,
+        verifyComplete: () -> Unit,
+    ) {
+        val staged = DroidtopBackup.stage(context, input, verifyComplete = verifyComplete)
+        staged.settings?.let { applySettings(context, it, allowCredentials = credentials, allowDeviceSignIn = false) }
     }
 
-    private fun applySettings(context: Context, json: JSONObject, allowCredentials: Boolean = true) {
+    private fun applySettings(
+        context: Context,
+        json: JSONObject,
+        allowCredentials: Boolean = true,
+        allowDeviceSignIn: Boolean = true,
+    ) {
         val editor = CatalogPrefs.prefs(context).edit()
         for (key in json.keys()) {
             if (key == BACKUP_CREDENTIALS_FIELD || key == KEY_BACKUP_CREDENTIALS || isCredentialKey(key)) continue
@@ -949,6 +973,7 @@ object DroidtopWideSettings {
         json.optString(BACKUP_CREDENTIALS_FIELD).takeIf { allowCredentials && it.isNotEmpty() }?.let { encoded ->
             val credentials = JSONObject(String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8))
             for (key in credentials.keys()) {
+                if (!allowDeviceSignIn && key == CredentialStore.REALDEBRID_SIGNIN) continue
                 if (key in CredentialStore.KEYS) {
                     CredentialStore.put(context, key, credentials.getString(key))
                 } else if (key in CREDENTIAL_KEYS) {
