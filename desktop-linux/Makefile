@@ -17,16 +17,16 @@ install:
 	@case "$(PORTALDIR)" in /*) ;; *) echo 'PORTALDIR must be absolute for desktop portal settings.' >&2; exit 1;; esac
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/mytop-session" "$(DESTDIR)$(SESSIONDIR)" "$(DESTDIR)$(PORTALDIR)"
 	install -m 644 mytop-portals.conf mytop-lxqt-portals.conf "$(DESTDIR)$(PORTALDIR)/"
-	install -D -m 644 mytop-plasma-portals.conf "$(DESTDIR)$(LAVENDER_PREFIX)/share/xdg-desktop-portal/mytop-plasma-portals.conf"
+	install -D -m 644 mytop-lavender-portals.conf "$(DESTDIR)$(LAVENDER_PREFIX)/share/xdg-desktop-portal/mytop-lavender-portals.conf"
 	install -d "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart"
 	install -m 644 lxqt-managed-panel/autostart/*.desktop "$(DESTDIR)$(DATADIR)/mytop-session/lxqt-managed-panel/autostart/"
 	asset_path=$$(printf '%s' "$(DATADIR)/mytop-session" | sed 's/[&|]/\\&/g'); \
 		sed "s|@MYTOP_SESSION_DATADIR@|$$asset_path|g" mytop-session > "$(DESTDIR)$(BINDIR)/mytop-session"
 	chmod 755 "$(DESTDIR)$(BINDIR)/mytop-session"
 	lavender_path=$$(printf '%s' "$(LAVENDER_PREFIX)" | sed 's/[&|]/\\&/g'); \
-		sed "s|@LAVENDER_PREFIX@|$$lavender_path|g" mytop-plasma-env > "$(DESTDIR)$(DATADIR)/mytop-session/mytop-plasma-env"
-	chmod 644 "$(DESTDIR)$(DATADIR)/mytop-session/mytop-plasma-env"
-	install -m 755 mytop-windowcast mytop-plasma-shell mytop-plasma-launcher mytop-plasma-lock "$(DESTDIR)$(DATADIR)/mytop-session/"
+		sed "s|@LAVENDER_PREFIX@|$$lavender_path|g" mytop-lavender-env > "$(DESTDIR)$(DATADIR)/mytop-session/mytop-lavender-env"
+	chmod 644 "$(DESTDIR)$(DATADIR)/mytop-session/mytop-lavender-env"
+	install -m 755 mytop-windowcast mytop-lavender-shell mytop-lavender-launcher mytop-lavender-lock "$(DESTDIR)$(DATADIR)/mytop-session/"
 	install -d "$(DESTDIR)$(APPDIR)"
 	install -m 755 mytop-containers "$(DESTDIR)$(BINDIR)/mytop-containers"
 	container_path=$$(printf '%s' "$(BINDIR)/mytop-containers" | sed 's/[&|]/\\&/g'); \
@@ -34,7 +34,7 @@ install:
 	chmod 644 "$(DESTDIR)$(APPDIR)/mytop-containers.desktop"
 	set -e; session_path=$$(printf '%s' "$(BINDIR)/mytop-session" | sed 's/[&|]/\\&/g'); \
 	lavender_path=$$(printf '%s' "$(LAVENDER_PREFIX)" | sed 's/[&|]/\\&/g'); \
-	for session in mytop mytop-lxqt mytop-native mytop-native-lxqt mytop-native-plasma; do \
+	for session in mytop mytop-lxqt mytop-native mytop-native-lxqt mytop-native-lavender; do \
 		sed -e "s|@MYTOP_SESSION_EXEC@|$$session_path|g" -e "s|@LAVENDER_PREFIX@|$$lavender_path|g" "$$session.desktop" > "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 		chmod 644 "$(DESTDIR)$(SESSIONDIR)/$$session.desktop"; \
 	done

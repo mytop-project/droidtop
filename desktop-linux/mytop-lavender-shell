@@ -3,13 +3,13 @@ set -eu
 
 # Nested previews publish their child display on Lavender's private bus.
 # A direct login publishes through the compositor's activation helper.
-if [ "${MYTOP_PLASMA_NESTED:-}" = 1 ]; then
+if [ "${MYTOP_LAVENDER_NESTED:-}" = 1 ]; then
     set -- WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
         XDG_SESSION_DESKTOP XDG_MENU_PREFIX
     # The private bus starts before Mytop strips the outer display from its children.
     # Publish an empty value too when this session has no XWayland display.
     set -- "$@" "DISPLAY=${DISPLAY:-}" "XAUTHORITY="
-    if [ "${MYTOP_PLASMA_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
+    if [ "${MYTOP_LAVENDER_SHELL_PLUGIN:-}" = org.kde.plasma.mobileshell ]; then
         set -- "$@" PLASMA_PLATFORM QT_QUICK_CONTROLS_MOBILE
     fi
     # The compositor puts its private Wayland socket on fd 3 or 4.
@@ -18,24 +18,24 @@ if [ "${MYTOP_PLASMA_NESTED:-}" = 1 ]; then
         unset WAYLAND_SOCKET
         exec dbus-update-activation-environment "$@" 3>&- 4>&-
     ); then
-        printf '%s\n' 'Could not publish the nested display to Plasma services. The preview will close.' >&2
+        printf '%s\n' 'Could not publish the nested display to desktop services. The preview will close.' >&2
         exit 1
     fi
 fi
 
-# Lavender runs with its own XDG roots and Plasma files (mytop-plasma-env),
+# Lavender runs with its own XDG roots and files (mytop-lavender-env),
 # set by mytop-session. Refuse to start a shell outside that environment.
-plasma_exec=${MYTOP_PLASMA_EXEC:?Start Plasma through mytop-session}
-case "$plasma_exec" in
-    "${LAVENDER_PREFIX:?Start Plasma through mytop-session}"/bin/plasmashell) ;;
-    *) printf '%s\n' 'Lavender starts only its own plasmashell.' >&2; exit 1 ;;
+lavender_exec=${MYTOP_LAVENDER_EXEC:?Start Lavender through mytop-session}
+case "$lavender_exec" in
+    "${LAVENDER_PREFIX:?Start Lavender through mytop-session}"/bin/plasmashell) ;;
+    *) printf '%s\n' 'Lavender starts only its own shell.' >&2; exit 1 ;;
 esac
 
 # Mytop supervises this process and ends the session when the shell exits.
 # Wayland is required for the shell's private connection. Pass it as a
 # shell argument so apps it launches can still choose their own Qt backend.
-set -- "$plasma_exec" -platform wayland --no-respawn
-if [ -n "${MYTOP_PLASMA_SHELL_PLUGIN:-}" ]; then
-    set -- "$@" --shell-plugin "$MYTOP_PLASMA_SHELL_PLUGIN"
+set -- "$lavender_exec" -platform wayland --no-respawn
+if [ -n "${MYTOP_LAVENDER_SHELL_PLUGIN:-}" ]; then
+    set -- "$@" --shell-plugin "$MYTOP_LAVENDER_SHELL_PLUGIN"
 fi
 exec "$@"

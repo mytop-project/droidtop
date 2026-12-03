@@ -76,7 +76,7 @@ live_serial_viewer=false
 viewer_unavailable=
 viewer_route=
 case ":${XDG_CURRENT_DESKTOP:-}:" in
-    *:Mytop-Plasma:*) viewer_route=--through-compositor ;;
+    *:Mytop-Lavender:*) viewer_route=--through-compositor ;;
     *)
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] &&
             [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY.compartments" ]; then

@@ -4,8 +4,8 @@
 # lavender_enter_environment runs, and only inside the Lavender session
 # process tree, so a stock Plasma session of the same user is never touched.
 #
-# Lavender's own Plasma files live under @LAVENDER_PREFIX@ (the
-# lavender-plasma-workspace packages). The host's stock Plasma, KDE Frameworks,
+# Lavender's own files live under @LAVENDER_PREFIX@ (the
+# lavender-workspace packages). The host's stock Plasma, KDE Frameworks,
 # Qt and KDE applications are used as installed. Where a Lavender file and a
 # stock file have the same name, the Lavender one wins inside the session only.
 
@@ -13,7 +13,7 @@ lavender_prefix=@LAVENDER_PREFIX@
 
 lavender_require_prefix() {
     if [ ! -x "$lavender_prefix/bin/plasmashell" ]; then
-        printf 'Install lavender-plasma-workspace to launch %s. Stock Plasma is not used.\n' "${preview_name:-Lavender}" >&2
+        printf 'Install lavender-workspace to launch %s. Stock Plasma is not used.\n' "${preview_name:-Lavender}" >&2
         return 1
     fi
 }

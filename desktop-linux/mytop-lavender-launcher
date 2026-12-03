@@ -6,7 +6,7 @@ output=${1:-}
 # Select the session that launched the shortcut, including a nested preview.
 if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     set -- "--address=$DBUS_SESSION_BUS_ADDRESS"
-elif [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] || [ "${LAVENDER_SESSION:-}" = 1 ]; then
+elif [ "${MYTOP_LAVENDER_PRIVATE_BUS:-}" = 1 ] || [ "${LAVENDER_SESSION:-}" = 1 ]; then
     # A Lavender session never talks to the user bus.
     set --
 else
@@ -40,5 +40,5 @@ if [ "$#" -gt 0 ] && command -v krunner >/dev/null 2>&1; then
     exec krunner
 fi
 
-printf '%s\n' 'Could not open the Plasma menu. Use the panel launcher or install Fuzzel.' >&2
+printf '%s\n' 'Could not open the application menu. Use the panel launcher or install Fuzzel.' >&2
 exit 1
