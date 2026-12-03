@@ -161,6 +161,10 @@ select_runtime() (
             provider='Rootless Podman'
             id_pattern='^[a-f0-9]{64}$'
             ;;
+        INTEGRATED_CONTAINER)
+            provider='Integrated container (rootless Podman sharing your home, display, audio and devices)'
+            id_pattern='^[a-f0-9]{64}$'
+            ;;
         LIBVIRT_QEMU_SESSION)
             provider='Libvirt QEMU user session (qemu:///session)'
             id_pattern='^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'
@@ -217,9 +221,11 @@ ROWS
 enroll_workload() (
     title='Enroll a workload'
     backend=$(kdialog --title "$title" --menu 'Choose an existing workload type' \
-        ROOTLESS_PODMAN 'Rootless Podman container' LIBVIRT_QEMU_SESSION 'Libvirt QEMU session VM') || exit 0
+        ROOTLESS_PODMAN 'Rootless Podman container' LIBVIRT_QEMU_SESSION 'Libvirt QEMU session VM' \
+        INTEGRATED_CONTAINER 'Integrated container (shares your home, display and devices)') || exit 0
     case "$backend" in
         ROOTLESS_PODMAN) instance_prompt='Enter the full ID of the existing rootless Podman container.' ;;
+        INTEGRATED_CONTAINER) instance_prompt='Enter the full ID of the existing integrated container. It stays isolated only as far as its own configuration says.' ;;
         LIBVIRT_QEMU_SESSION) instance_prompt='Enter the UUID of the existing VM in your libvirt QEMU session.' ;;
         *) exit 0 ;;
     esac
@@ -502,6 +508,18 @@ show_capabilities() (
                         "filesystem access supplied by an external service"
                     elif . == "MEDIATED_FILES" then
                         "verified file mediation"
+                    elif . == "SHARED_HOME_DIRECTORY" then "your whole home directory"
+                    elif . == "SHARED_USER_RUNTIME_DIR" then "your session runtime directory (session bus and sockets)"
+                    elif . == "SHARED_DISPLAY_SOCKET" then "your display"
+                    elif . == "SHARED_AUDIO_SOCKET" then "your audio"
+                    elif . == "HOST_DEVICE_NODES" then "host device nodes"
+                    elif . == "HOST_GPU_DRI" then "host GPU render nodes"
+                    elif . == "HOST_GPU_NVIDIA" then "the host NVIDIA GPU"
+                    elif . == "CONTAINER_ENGINE_SOCKET" then "a container engine socket (can start other containers)"
+                    elif . == "HOST_NAMESPACES" then "host namespaces"
+                    elif . == "PRIVILEGED_CONTAINER" then "privileged container mode"
+                    elif . == "RELAXED_CONFINEMENT" then "relaxed confinement"
+                    elif . == "HOST_INTEGRATION_UNVERIFIED" then "unverified host integration (configuration unreadable)"
                     else ascii_downcase | gsub("_"; " ") end) |
                 if length == 0 then $empty else join(", ") end;
             select(length == 1) | .[0] | objects |
@@ -516,7 +534,7 @@ show_capabilities() (
             (if .runtimeUnavailableReason == null and has("plannedGuarantees") and
                 (.runtimeState as $state |
                     (if $backend == "LIBVIRT_QEMU_SESSION" then ["shutoff", "crashed"]
-                     elif $backend == "ROOTLESS_PODMAN" then ["stopped", "exited", "created", "configured", "initialized"]
+                     elif ($backend == "ROOTLESS_PODMAN" or $backend == "INTEGRATED_CONTAINER") then ["stopped", "exited", "created", "configured", "initialized"]
                      else [] end) | index($state) != null) then
                 "Required guarantees missing from the startup plan: \((.requiredGuarantees - .plannedGuarantees) | names("None"))\n"
              else "" end) +
@@ -671,6 +689,9 @@ show_compartment() {
     workload_id=$1
     label=$2
     backend=$3
+    # An integrated container is Podman underneath: its states and actions are Podman's.
+    kind=$backend
+    if [ "$backend" = INTEGRATED_CONTAINER ]; then kind=ROOTLESS_PODMAN; fi
     instance=$4
     while :; do
         state=
@@ -686,7 +707,7 @@ show_compartment() {
         vm_execution=
         vm_control_ready=true
         vm_execution_missing=false
-        case "$backend:$state" in
+        case "$kind:$state" in
             LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
                 if "$bound_vm_control" || "$live_viewer" || "$live_serial_viewer" || supports_bound_preview console || supports_bound_preview display; then
                     if ! vm_execution=$(selected_vm_execution "$workload_id" "$instance" "$state"); then
@@ -712,7 +733,7 @@ show_compartment() {
             set -- "$@" policy 'Change the VM isolation requirement'
         fi
         if "$bound_lifecycle"; then
-            case "$backend:$state" in
+            case "$kind:$state" in
                 LIBVIRT_QEMU_SESSION:running|LIBVIRT_QEMU_SESSION:blocked)
                     if "$vm_control_ready"; then set -- "$@" stop 'Request guest shutdown'; fi ;;
                 ROOTLESS_PODMAN:running|ROOTLESS_PODMAN:paused|ROOTLESS_PODMAN:blocked)
@@ -744,13 +765,13 @@ show_compartment() {
             status=$(printf '%s\n\nUpdate the container client to enable Start and Stop.' "$status")
         fi
         if "$pause_available"; then
-            case "$backend:$state" in
+            case "$kind:$state" in
                 ROOTLESS_PODMAN:running|LIBVIRT_QEMU_SESSION:running)
                     if "$vm_control_ready"; then set -- "$@" pause 'Pause'; fi ;;
             esac
         fi
         if "$resume_available"; then
-            case "$backend:$state" in
+            case "$kind:$state" in
                 ROOTLESS_PODMAN:paused|LIBVIRT_QEMU_SESSION:paused|LIBVIRT_QEMU_SESSION:suspended)
                     if "$vm_control_ready"; then set -- "$@" resume 'Resume'; fi
                     if [ "$state" = suspended ]; then
@@ -882,6 +903,7 @@ format_workload_list() {
             (.name | gsub("[<>]"; "")) + " (" +
             (if .runtime.backend == "ROOTLESS_PODMAN" then "Container"
              elif .runtime.backend == "LIBVIRT_QEMU_SESSION" then "VM"
+             elif .runtime.backend == "INTEGRATED_CONTAINER" then "Integrated container"
              else .runtime.backend end) + ", " + .id + ")"
         )}) |
         map(. + {listLabel: (.label + " — " + (if $live then .state else null end | readable_state))})
