@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-# Nested previews have their own bus. Publish the child display there only.
-if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ]; then
+# Nested previews publish their child display on Lavender's private bus.
+# A direct login publishes through the compositor's activation helper.
+if [ "${MYTOP_PLASMA_NESTED:-}" = 1 ]; then
     set -- WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
         XDG_SESSION_DESKTOP XDG_MENU_PREFIX
     # The private bus starts before Mytop strips the outer display from its children.
@@ -22,26 +23,13 @@ if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ]; then
     fi
 fi
 
-# Separate nested trials from the direct login's layout. Stock Workspace
-# also needs its own directory because it uses the stock Plasma filename.
+# Lavender runs with its own XDG roots and Plasma files (mytop-plasma-env),
+# set by mytop-session. Refuse to start a shell outside that environment.
 plasma_exec=${MYTOP_PLASMA_EXEC:?Start Plasma through mytop-session}
-if [ "${MYTOP_PLASMA_PRIVATE_BUS:-}" = 1 ] ||
-    ! grep -Fxq 'mytop-plasma-adapters-v1' "$plasma_exec.mytop-adapters-v1" 2>/dev/null; then
-    config_root=${XDG_CONFIG_HOME:-}
-    case "$config_root" in
-        /*) ;;
-        *) config_root=${HOME:?Lavender needs a user home}/.config ;;
-    esac
-    case "${MYTOP_PLASMA_PRIVATE_BUS:-}:${MYTOP_PLASMA_SHELL_PLUGIN:-}" in
-        1:org.kde.plasma.mobileshell) profile=nested-mobile-preview ;;
-        1:*) profile=nested-plasma-preview ;;
-        *:org.kde.plasma.mobileshell) profile=stock-mobile-preview ;;
-        *) profile=stock-plasma-preview ;;
-    esac
-    XDG_CONFIG_HOME=$config_root/mytop/$profile
-    (umask 077; mkdir -p -- "$XDG_CONFIG_HOME")
-    export XDG_CONFIG_HOME
-fi
+case "$plasma_exec" in
+    "${LAVENDER_PREFIX:?Start Plasma through mytop-session}"/bin/plasmashell) ;;
+    *) printf '%s\n' 'Lavender starts only its own plasmashell.' >&2; exit 1 ;;
+esac
 
 # Mytop supervises this process and ends the session when the shell exits.
 # Wayland is required for the shell's private connection. Pass it as a

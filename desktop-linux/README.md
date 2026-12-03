@@ -23,16 +23,13 @@ to list the native sessions.
 ## Plasma shell preview
 
 When the Fedora 45 Unstable package is published, install
-`mytop-plasma-session` from the Mytop desktop RPM repository to add the
-preview login entry. It uses the shared native session package and Plasma
-Workspace. The existing `mytop-desktop-session` package provides the
-LXQt login entry.
+`lavender-session` from the Mytop desktop RPM repository to add the
+preview login entry. It uses the shared native session package, Lavender's own
+`lavender-plasma-workspace` packages and the host's stock Plasma. The existing
+`mytop-desktop-session` package provides the LXQt login entry.
 
-Plasma's per-display tasks and workspace widgets require the patched
-Plasma Workspace RPMs from the separate Mytop Plasma preview repository.
-Use the matching patched Mobile RPMs for the mobile shell. See the
-[Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45)
-for the pinned source overlays and repository setup.
+Lavender installs beside stock KDE Plasma. See "Lavender beside stock Plasma"
+below for what is private to Lavender and what is shared.
 
 Select **Lavender (Preview)** in the display manager or run
 `mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
@@ -93,6 +90,69 @@ The preview uses `xdg-desktop-portal-gtk` for file pickers and other
 supported desktop dialogs. Screen capture and remote desktop portals are
 unavailable in this preview. Windowcast's compositor-granted window sharing
 uses its own integration.
+
+## Lavender beside stock Plasma
+
+Lavender never replaces a stock Plasma file. Its own pieces are the packages
+`lavender-plasma-workspace` and `lavender-plasma-workspace-libs`, which hold
+`plasmashell`, `libkworkspace6`, `libtaskmanager` and the QML plugins for the
+task manager, the session library and the application menu, all under
+`/usr/lib/lavender` (a package-owned directory in the atomic `/usr` tree, so
+it deploys and rolls back with the image; `/opt` is not part of it). Plasma
+Workspace's other parts, libplasma, Plasma Desktop, KWin, KDE Frameworks, Qt
+and KDE applications come from the host unchanged.
+
+`mytop-session --native-plasma` sources `mytop-plasma-env` and, for this
+session only:
+
+- puts `/usr/lib/lavender/bin` first in `PATH`, `/usr/lib/lavender/lib64` first
+  in `LD_LIBRARY_PATH` and `/usr/lib/lavender/lib64/qt6/qml` first in
+  `QML_IMPORT_PATH` and `QML2_IMPORT_PATH`;
+- prepends `/usr/lib/lavender/share` to `XDG_DATA_DIRS` and
+  `/usr/lib/lavender/etc/xdg` to `XDG_CONFIG_DIRS`, keeping the host's
+  directories and Flatpak exports after them so installed applications still
+  appear;
+- starts the compositor and shell under `dbus-run-session`. The bus address
+  inherited from the login is discarded;
+- points `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
+  `XDG_CACHE_HOME` at `~/.local/share/lavender/session/{config,data,state,cache}`
+  (`nested` instead of `session` for a nested preview, and a `-mobile` suffix
+  for Lilac). Stock Plasma's `~/.config/plasma*`, `kdeglobals`, `kwinrc`,
+  KScreen data and caches are not read or written.
+
+A stock Plasma session of the same user does not see any of this: the
+variables exist only in the process tree that `mytop-session` starts, the
+login entry is the only file in `/usr/share/wayland-sessions`, and the
+Lavender packages have no autostart entry, D-Bus service, systemd unit or
+`ldconfig` registration.
+
+Shared with stock Plasma, read-only:
+
+- The keyboard layout. If Lavender has no `kxkbrc` yet, the layout, variant
+  and options are read once from the host's `kxkbrc`, which is never opened for
+  writing. Copy the file into `~/.local/share/lavender/session/config` to stop
+  reading it.
+- Mytop's own settings in `~/.config/mytop` (`lock-before-sleep`,
+  `windowcast-launchers`, `enable-screencast`). They are not Plasma state.
+- System-wide files: `/etc/xdg`, `/usr/share` and the stock Plasma packages.
+
+Trade-offs of the private D-Bus session:
+
+- Activation cannot reach units or services of the login's user bus. Anything
+  that Lavender needs is started on demand from `/usr/share/dbus-1/services`
+  and Lavender's own `share` directory. Services that are normally one per
+  user (portals, notification daemon, kded, kglobalacceld) run a second copy
+  while a stock session is also logged in, which is the reason for the
+  separate bus. The document portal cannot mount the same FUSE directory twice,
+  so Flatpak document access is limited while both sessions run at once.
+- The system bus, logind, PipeWire and PolicyKit are shared, so audio,
+  power, networking and authentication keep working.
+- Applications that keep their settings under `XDG_CONFIG_HOME` start with
+  empty settings inside Lavender. Applications that use their own dotfiles in
+  `HOME` keep theirs. There is no
+  setting to share a directory; edit the roots in `mytop-plasma-env` for that.
+- The experimental ScreenCast launch files still need the user bus and stay
+  off in Lavender.
 
 ## LXQt foundation
 
