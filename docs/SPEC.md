@@ -7806,7 +7806,9 @@ source (now `:runtime-windows`, §9):
     gamenative's `Container`; a prefix's own values are written through
     `ContainerUtils.applyToContainer`, the save path gamenative's own
     dialog uses. `WineOptions` (`:runtime-windows`) reads and writes them;
-    `WineOptionPlan` holds which apply to which Wine build on which CPU and
+    `WineOptionPlan` (in mytop-project/mytop-runners `:wine`, pinned as
+    `vendor/mytop-runners`, with `WineBuildRules`; mytop-project/tracker#960 step 1.10)
+    holds which apply to which Wine build on which CPU and
     how they couple, copied from the fork (`ContainerConfigDialog`'s
     emulator/Wine coupling, `buildDxvkContext`'s DXVK 2.1 floor for VKD3D),
     and is unit-tested. An x86_64 device is never offered an arm64ec build;
