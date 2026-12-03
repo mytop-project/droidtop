@@ -30,6 +30,20 @@ lavender_profile_root() { # lavender_profile_root nested|session [mobile]
     for sub in config data state cache; do
         (umask 077; mkdir -p -- "$root/$sub") || return 1
     done
+    # Stock Plasma keeps its Desktop folder in ~/Desktop. Give Lavender its own
+    # and keep every other user directory shared with the login.
+    if [ ! -e "$root/config/user-dirs.dirs" ]; then
+        mkdir -p -- "$root/desktop" &&
+        printf '%s\n' \
+            "XDG_DESKTOP_DIR=\"$root/desktop\"" \
+            "XDG_DOWNLOAD_DIR=\"\$HOME/Downloads\"" \
+            "XDG_TEMPLATES_DIR=\"\$HOME/Templates\"" \
+            "XDG_PUBLICSHARE_DIR=\"\$HOME/Public\"" \
+            "XDG_DOCUMENTS_DIR=\"\$HOME/Documents\"" \
+            "XDG_MUSIC_DIR=\"\$HOME/Music\"" \
+            "XDG_PICTURES_DIR=\"\$HOME/Pictures\"" \
+            "XDG_VIDEOS_DIR=\"\$HOME/Videos\"" > "$root/config/user-dirs.dirs" || return 1
+    fi
 }
 
 # One read-only share: the keyboard layout. Lavender's own kxkbrc wins; when
@@ -46,6 +60,10 @@ lavender_enter_environment() { # lavender_enter_environment ROOT
     host_data_home=${XDG_DATA_HOME:-${HOME:+$HOME/.local/share}}
     host_data_dirs=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
     host_config_dirs=${XDG_CONFIG_DIRS:-/etc/xdg}
+    # Drop the per-user defaults directory a stock Plasma login adds
+    # (~/.config/kdedefaults); it belongs to stock Plasma.
+    host_config_dirs=$(printf '%s' "$host_config_dirs" | tr ':' '\n' | grep -v '/kdedefaults$' | paste -sd: -)
+    host_config_dirs=${host_config_dirs:-/etc/xdg}
     # Installed applications stay visible: read-only package and Flatpak
     # export directories, appended after Lavender's own.
     extra=
