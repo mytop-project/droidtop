@@ -410,6 +410,11 @@ object AppSelfUpdate {
         requireInstallAllowed(context)
         require(apk.isFile) { "the downloaded APK is missing" }
         require(sha256(apk) == digest.uppercase()) { "the downloaded APK does not match the published digest" }
+        @Suppress("DEPRECATION")
+        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+        require(archive?.packageName == context.packageName) {
+            "This update is for a different Android app. Choose a build for the app you have installed."
+        }
         // Installing ends this process. Every running job is written down first with its last checkpoint, so the new
         // version runs it again from there instead of losing up to a second of it (mytop-project/tracker#842).
         runCatching { kotlinx.coroutines.runBlocking { dev.droidtop.pluginhost.PluginJobsCenter.flushNow() } }
