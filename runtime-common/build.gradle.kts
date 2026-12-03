@@ -28,8 +28,8 @@ android {
             kotlin.srcDir("../vendor/mytop-ui/components/src/commonMain/kotlin/dev/droidtop/library/settings")
             // Mytop Naming owns the portable version implementation (mytop-project/tracker#960).
             kotlin.srcDir("../vendor/mytop-naming/version/src/main/kotlin")
-            // The trust code droidtop and Enginehost share (docs/SPEC.md 12a "Shared trust code").
-            kotlin.srcDir("../vendor/mytop-net/trust/src/main/kotlin")
+            // The trust code droidtop and Enginehost share (docs/SPEC.md 12a "Shared trust code"): now mytop-trust; the launch contract below stays in mytop-net.
+            kotlin.srcDir("../vendor/mytop-trust/trust/src/main/kotlin")
             // The names droidtop and Enginehost agree on to start each other (docs/SPEC.md 7d, mytop-project/tracker#204).
             kotlin.srcDir("../vendor/mytop-net/launch-contract/src/main/kotlin")
             // The pad model droidtop and Enginehost share: mytop-project/mytop-input's PadFamily, PadFamilies.classify (SDL's ids)
