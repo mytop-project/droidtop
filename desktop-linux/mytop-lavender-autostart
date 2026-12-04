@@ -1,0 +1,65 @@
+#!/bin/sh
+# Starts the KDE background helpers that stock Plasma starts through its
+# systemd user units and XDG autostart. Lavender runs on its own D-Bus session
+# and has no plasma-workspace.target, so nothing else would start them
+# (Power Devil, kaccess, the global menu proxy, the XEmbed tray proxy, ...).
+#
+# Follows the XDG autostart rules: the user's directory wins over system ones
+# by file name; Hidden, OnlyShowIn, NotShowIn and TryExec are honored.
+# Skipped on purpose:
+#   org.kde.plasmashell        the shell is Lavender's own and already running
+#   polkit-kde-authentication-agent-1  Carabiner starts it on direct logins
+#   pam_kwallet_init, session restore, user-dirs, at-spi, geoclue demo
+#                              login-time or ksmserver-only helpers
+# A nested preview shares the host's system services, so Power Devil is left
+# out there unless LAVENDER_AUTOSTART_POWER=1.
+skip=" org.kde.plasmashell.desktop polkit-kde-authentication-agent-1.desktop pam_kwallet_init.desktop org.kde.plasma-fallback-session-restore.desktop at-spi-dbus-bus.desktop xdg-user-dirs.desktop geoclue-demo-agent.desktop "
+if [ "${MYTOP_LAVENDER_NESTED:-}" = 1 ] && [ "${LAVENDER_AUTOSTART_POWER:-}" != 1 ]; then
+    skip="$skip powerdevil.desktop "
+fi
+
+nl='
+'
+oldifs=$IFS
+matches() { # matches LIST: does XDG_CURRENT_DESKTOP name one of the ;-separated entries?
+    IFS=:
+    for current in ${XDG_CURRENT_DESKTOP:-}; do
+        IFS=';'
+        for entry in $1; do
+            if [ "$current" = "$entry" ]; then IFS=$oldifs; return 0; fi
+        done
+        IFS=:
+    done
+    IFS=$oldifs
+    return 1
+}
+
+dirs=${XDG_CONFIG_HOME:-${HOME:+$HOME/.config}}
+IFS=:
+for d in ${XDG_CONFIG_DIRS:-/etc/xdg}; do dirs="$dirs:$d"; done
+IFS=:
+seen=" "
+for dir in $dirs; do
+    IFS=$oldifs
+    [ -d "$dir/autostart" ] || { IFS=:; continue; }
+    for file in "$dir"/autostart/*.desktop; do
+        [ -f "$file" ] || continue
+        id=${file##*/}
+        case "$seen" in *" $id "*) continue ;; esac
+        seen="$seen$id "
+        case "$skip" in *" $id "*) continue ;; esac
+        grep -q '^Hidden=true' "$file" && continue
+        only=$(sed -n 's/^OnlyShowIn=//p' "$file" | head -n 1)
+        not=$(sed -n 's/^NotShowIn=//p' "$file" | head -n 1)
+        if [ -n "$only" ] && ! matches "$only"; then continue; fi
+        if [ -n "$not" ] && matches "$not"; then continue; fi
+        try=$(sed -n 's/^TryExec=//p' "$file" | head -n 1)
+        if [ -n "$try" ] && ! command -v "$try" >/dev/null 2>&1; then continue; fi
+        command=$(sed -n 's/^Exec=//p' "$file" | head -n 1 | sed -E 's/ %[a-zA-Z]//g')
+        [ -n "$command" ] || continue
+        printf 'Lavender autostart: %s\n' "$id" >&2
+        (setsid sh -c "$command" </dev/null >/dev/null 2>&1 &)
+    done
+    IFS=:
+done
+IFS=$oldifs

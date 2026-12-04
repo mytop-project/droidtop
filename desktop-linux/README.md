@@ -20,31 +20,38 @@ or add the custom data directory to the corresponding services' search paths.
 The display manager must also be able to find `mytop-compositor` on its own `PATH`
 to list the native sessions.
 
-## Plasma shell preview
+## Lavender and Lilac previews
 
 When the Fedora 45 Unstable package is published, install
-`mytop-plasma-session` from the Mytop desktop RPM repository to add the
-preview login entry. It uses the shared native session package and Plasma
-Workspace. The existing `mytop-desktop-session` package provides the
-LXQt login entry.
+`lavender-session` from the Mytop desktop RPM repository to add the
+preview login entry. It uses the shared native session package, Lavender's own
+`lavender-workspace` packages and the host's stock Plasma. The existing
+`mytop-desktop-session` package provides the LXQt login entry.
 
-Plasma's per-display tasks and workspace widgets require the patched
-Plasma Workspace RPMs from the separate Mytop Plasma preview repository.
-Use the matching patched Mobile RPMs for the mobile shell. See the
-[Fedora 45 Plasma preview packaging](https://github.com/mytop-project/plasma-workspace/tree/develop/packaging/fedora45)
-for the pinned source overlays and repository setup.
+Lavender installs beside stock KDE Plasma. See "Lavender beside stock Plasma"
+below for what is private to Lavender and what is shared.
 
-Select **Mytop Env (Preview)** in the display manager or run
-`mytop-session --native-plasma` from a Linux TTY with Plasma Workspace,
+Select **Lavender (Preview)** in the display manager or run
+`mytop-session --native-lavender` from a Linux TTY with the Lavender workspace packages,
 Qt Wayland and the native compositor dependencies installed. The Mytop compositor starts
 `plasmashell` on its own Wayland display. For a nested preview, use
 `WLR_BACKENDS=wayland` from a Wayland session. The nested shell has a private
-D-Bus session. The patched Plasma Workspace gives the Mytop desktop its own
+D-Bus session. The Lavender workspace packages give the Mytop desktop its own
 panel and widget configuration while applications keep their usual settings.
 
-Set `MYTOP_PLASMA_SHELL_PLUGIN=org.kde.plasma.mobileshell` to try the
-installed Plasma Mobile shell plugin. The compositor supervises Plasma
-Shell, so the launcher disables Plasma's own crash respawn. Press
+The Lavender login entry and new taskbar launchers use the Lavender preview
+icon. New layouts use the packaged wallpaper. The session starts without the
+upstream Plasma splash and uses a Lavender-colored lock screen. The patched
+shell's About page names Lavender, Onii Rainbow, and Onii Mediaworks and
+credits KDE Plasma. Existing layouts keep their chosen wallpaper and launcher
+settings. The greeter decides whether to render session icons.
+
+With the matching Lilac workspace RPMs installed, select **Lilac
+(Preview)** in the display manager or run `mytop-session --native-lilac` from
+a Linux TTY. Its login entry and About window use the packaged neutral icon.
+Lilac is the Linux mobile UI in Onii Rainbow. Its stock-shell fallback
+keeps a separate configuration from Lavender. The compositor supervises
+Plasma Shell, so the launcher disables the shell's own crash respawn. Press
 **Super+Shift+E** to end the preview session with a current compositor.
 For a preview started in a terminal, Ctrl+C in that terminal also exits.
 
@@ -56,12 +63,14 @@ workspace. The Mytop compositor provides session lock and desktop shortcuts.
 
 The login automatically enables the private Wayland connection for tasks and
 workspaces when the compositor supports it and the selected `plasmashell`
-ships its matching `plasmashell.mytop-adapters-v1` marker. Set
-`MYTOP_PLASMA_ADAPTERS=0` to disable the adapters or set it to `1` to use an
+ships its matching `lavender-adapters-v1` marker beside it. Set
+`MYTOP_LAVENDER_ADAPTERS=0` to disable the adapters or set it to `1` to use an
 older patched build that has no marker. Stock Plasma starts on the regular
 Wayland connection by default.
-With the patched desktop shell, **Super+D** opens the Plasma panel menu.
-If the shell cannot be reached, the shortcut uses Fuzzel when installed.
+With the patched desktop shell, **Super+D** opens the panel menu.
+If the shell cannot open a launcher, the shortcut uses Fuzzel when installed and passes the requested display.
+KRunner is the fallback when Fuzzel is unavailable and the session bus is known.
+**Super+Enter** opens Konsole when installed and falls back to Foot.
 **Alt+Space** opens KRunner when it is installed and the compositor
 supports the runner shortcut.
 Volume and mute keys control the default PipeWire output when WirePlumber
@@ -81,6 +90,85 @@ The preview uses `xdg-desktop-portal-gtk` for file pickers and other
 supported desktop dialogs. Screen capture and remote desktop portals are
 unavailable in this preview. Windowcast's compositor-granted window sharing
 uses its own integration.
+
+## Lavender beside stock Plasma
+
+Lavender never replaces a stock Plasma file. Each Lavender piece is its own
+package under `/usr/lib/lavender` (a package-owned directory in the atomic
+`/usr` tree, so it deploys and rolls back with the image; `/opt` is not part
+of it), installed at the same relative path as the stock file it stands in
+for:
+
+| Package | Lavender copy | Stock counterpart |
+| --- | --- | --- |
+| `lavender-shell` | `bin/plasmashell`, `bin/lavender-adapters-v1` | `/usr/bin/plasmashell` |
+| `lavender-libkworkspace` | `lib64/libkworkspace6.so.6*`, QML `org.kde.kworkspace` | `/usr/lib64/libkworkspace6.so.6*`, same QML module |
+| `lavender-libtaskmanager` | `lib64/libtaskmanager.so.6*`, QML `org.kde.taskmanager` | stock `libtaskmanager`, same QML module |
+| `lavender-kicker-plugin` | QML `org.kde.plasma.private.kicker` | stock `kicker` QML plugin |
+| `lavender-workspace` | meta package requiring the four above | none |
+
+Rule: inside a Lavender session `mytop-lavender-env` puts the prefix first in
+`PATH`, `LD_LIBRARY_PATH`, `QML_IMPORT_PATH`, `QML2_IMPORT_PATH`,
+`QT_PLUGIN_PATH`, `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS`. A path that exists
+under the prefix wins; every other path falls through to stock. To swap one
+more stock piece for our fork, add a package that installs that piece at its
+stock-relative path under `/usr/lib/lavender`. Nothing else changes, stock
+Plasma and its configuration are not touched, and removing the package falls
+back to stock. Everything not in the table (Plasma Workspace's other parts,
+libplasma, Plasma Desktop, KWin, KDE Frameworks, Qt, KDE applications) is
+consumed from the host unchanged.
+
+`mytop-session --native-lavender` sources `mytop-lavender-env` and, for this
+session only:
+
+- puts `/usr/lib/lavender/bin` first in `PATH`, `/usr/lib/lavender/lib64` first
+  in `LD_LIBRARY_PATH` and `/usr/lib/lavender/lib64/qt6/qml` first in
+  `QML_IMPORT_PATH` and `QML2_IMPORT_PATH`;
+- prepends `/usr/lib/lavender/share` to `XDG_DATA_DIRS` and
+  `/usr/lib/lavender/etc/xdg` to `XDG_CONFIG_DIRS`, keeping the host's
+  directories and Flatpak exports after them so installed applications still
+  appear;
+- starts the compositor and shell under `dbus-run-session`. The bus address
+  inherited from the login is discarded;
+- points `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
+  `XDG_CACHE_HOME` at `~/.local/share/lavender/session/{config,data,state,cache}`
+  (`nested` instead of `session` for a nested preview, and a `-mobile` suffix
+  for Lilac). Stock Plasma's `~/.config/plasma*`, `kdeglobals`, `kwinrc`,
+  KScreen data and caches are not read or written.
+
+A stock Plasma session of the same user does not see any of this: the
+variables exist only in the process tree that `mytop-session` starts, the
+login entry is the only file in `/usr/share/wayland-sessions`, and the
+Lavender packages have no autostart entry, D-Bus service, systemd unit or
+`ldconfig` registration.
+
+Shared with stock Plasma, read-only:
+
+- The keyboard layout. If Lavender has no `kxkbrc` yet, the layout, variant
+  and options are read once from the host's `kxkbrc`, which is never opened for
+  writing. Copy the file into `~/.local/share/lavender/session/config` to stop
+  reading it.
+- Mytop's own settings in `~/.config/mytop` (`lock-before-sleep`,
+  `windowcast-launchers`, `enable-screencast`). They are not Plasma state.
+- System-wide files: `/etc/xdg`, `/usr/share` and the stock Plasma packages.
+
+Trade-offs of the private D-Bus session:
+
+- Activation cannot reach units or services of the login's user bus. Anything
+  that Lavender needs is started on demand from `/usr/share/dbus-1/services`
+  and Lavender's own `share` directory. Services that are normally one per
+  user (portals, notification daemon, kded, kglobalacceld) run a second copy
+  while a stock session is also logged in, which is the reason for the
+  separate bus. The document portal cannot mount the same FUSE directory twice,
+  so Flatpak document access is limited while both sessions run at once.
+- The system bus, logind, PipeWire and PolicyKit are shared, so audio,
+  power, networking and authentication keep working.
+- Applications that keep their settings under `XDG_CONFIG_HOME` start with
+  empty settings inside Lavender. Applications that use their own dotfiles in
+  `HOME` keep theirs. There is no
+  setting to share a directory; edit the roots in `mytop-lavender-env` for that.
+- The experimental ScreenCast launch files still need the user bus and stay
+  off in Lavender.
 
 ## LXQt foundation
 
@@ -125,9 +213,14 @@ is running. **Resume** is available for paused containers and paused or
 suspended VMs. The agent checks the selected runtime and
 its required isolation before resuming it.
 For a running libvirt VM with an available serial console, select
-**Preview serial output** to view a short, read-only sample. The action
+**Sample serial output…** to view a short, read-only sample. The action
 requires an agent that supports `compartment-console [SOCKET] ID UUID`.
-**Preview VM display** shows a snapshot of the running VM's primary display
+**Open live display (view only)…** uses the VM package's viewer when
+GTK-VNC support is installed and the agent verifies the current VM
+execution. It requires an enrolled VM with one VNC display.
+**Open live serial output (view only)…** shows a continuous plain-text
+serial feed from a running VM with a safe libvirt serial console.
+**Capture display snapshot…** shows the primary display of a running or paused VM
 with an agent that supports `compartment-display [SOCKET] ID UUID`.
 When the installed client advertises execution checks, the menu confirms
 the running VM with the service before either preview. If the VM changed
@@ -210,8 +303,8 @@ and the compositor supports `--xwayland auto`. The session can still start
 if XWayland initialization fails. Set `MYTOP_NATIVE_XWAYLAND=0` to disable
 that default. To require XWayland in a native or nested session, set
 `MYTOP_NATIVE_XWAYLAND=1`. For example, from a Wayland desktop, run
-`WLR_BACKENDS=wayland MYTOP_NATIVE_XWAYLAND=1 mytop-session --native-plasma`.
-Mytop gives apps its own X11 display. Nested Plasma publishes that display
+`WLR_BACKENDS=wayland MYTOP_NATIVE_XWAYLAND=1 mytop-session --native-lavender`.
+Mytop gives apps its own X11 display. The nested preview publishes that display
 to its private D-Bus session, alongside the native Wayland display.
 
 | Action | Control |
@@ -251,23 +344,27 @@ sharing video from the focused window with a trusted device. The share uses a
 private Wayland connection and ends when the compositor revokes the grant.
 
 To supply your own capture client, set `MYTOP_NATIVE_CAPTURE_CLIENT` to its
-absolute executable path. This takes precedence over the bundled launcher.
+absolute executable path. This takes precedence over the bundled launcher
+and the launcher list. For simultaneous shares, list one to four distinct
+absolute executable paths in `${XDG_CONFIG_HOME:-$HOME/.config}/mytop/windowcast-launchers`.
+Each trusted launcher must use a separate listener address and state directory.
+Blank lines and lines beginning with `#` are ignored.
 
 The preview uses Swaylock's system authentication and needs the
 distribution's Swaylock PAM setup where applicable. The native compositor
 starts it on a private Wayland connection. Leave Swaylock's daemonize
 option off so the compositor can supervise it.
 
-In **Mytop Env (Preview)**, the Plasma application menu's **Lock** action
+In **Lavender (Preview)**, the application menu's **Lock** action
 uses the compositor's locker when the patched Workspace RPM and the
 matching compositor are installed and the private shell adapters are
-enabled. **Super+L** works with a compositor that supports the Plasma
+enabled. **Super+L** works with a compositor that supports the Lavender
 shortcut. **Super+Escape** also works with older native compositor
 packages. Lock and wait for the lock screen before suspending or closing
 the lid. This is the default in the Fedora preview.
 
 On a supported compositor, `MYTOP_NATIVE_LOCK_BEFORE_SLEEP=1` requests
-experimental lock-before-sleep in a direct **Mytop Env (Preview)** login.
+experimental lock-before-sleep in a direct **Lavender (Preview)** login.
 It requires an active local logind session and the DRM backend. Logind
 can proceed when its delay expires, even if Mytop has not confirmed
 a locked frame. Check the session log for degraded operation and keep
