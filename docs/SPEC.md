@@ -117,7 +117,7 @@ folder of separate emulator-style apps:
 ### Mytop as a native Linux desktop environment (mytop-project/tracker#919)
 
 The owner, 2026-11-30: "The linux DE will NOT use our Compose UI itself".
-The first session in [desktop-linux](../desktop-linux/README.md) runs a native Wayland
+The first session in [mytop-session](https://github.com/mytop-project/mytop-session) runs a native Wayland
 panel, launcher, terminal and notification daemon over Sway while the Mytop compositor
 is extracted. Its first milestone is a Linux login session for everyday development.
 
