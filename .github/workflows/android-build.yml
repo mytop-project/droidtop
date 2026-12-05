@@ -152,19 +152,14 @@ jobs:
           cp app/build/generated/changelog/changelog.json app/build/outputs/changelog.json
 
       - name: Upload APK
-        # The universal APKs are what the channel publishes. The x86_64-only
-        # pair is for x86 devices whose package manager installs the
-        # universal APK as arm64-v8a under ARM translation (the BlueStacks
-        # rig; see app/build.gradle.kts `splits`): it is uploaded here, not
-        # published.
+        # The universal APKs are the only APKs the build makes (no per-ABI
+        # APK: docs/SPEC.md 10b); the channel publishes them.
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: droidtop-apk
           path: |
             app/build/outputs/apk/release/app-universal-release.apk
             app/build/outputs/apk/debug/app-universal-debug.apk
-            app/build/outputs/apk/release/app-x86_64-release.apk
-            app/build/outputs/apk/debug/app-x86_64-debug.apk
             app/build/outputs/release-info.json
             app/build/outputs/changelog.json
           if-no-files-found: error
@@ -242,13 +237,13 @@ jobs:
             --other-process libgstdroidtopff.so
 
       - name: ABI sets (arm64-v8a libraries without an x86_64 build)
-        # The fat APK installs as x86_64 on an Android-x86 device with ARM
-        # translation only when its x86_64 set holds every arm64 name
-        # (docs/SPEC.md 10b). A report, not a gate, while the per-ABI
-        # splits still cover that case; it gets --require-complete when
-        # they go.
+        # The universal APK installs as x86_64 on an Android-x86 device with
+        # ARM translation only when its x86_64 set holds every arm64 name
+        # (docs/SPEC.md 10b). With no per-ABI APK to fall back on this is a
+        # gate: a native library for arm64-v8a with no x86_64 build fails
+        # the build.
         if: ${{ !cancelled() }}
-        run: python3 build-scripts/abi_sets.py app/build/outputs/apk/release/app-universal-release.apk
+        run: python3 build-scripts/abi_sets.py app/build/outputs/apk/release/app-universal-release.apk --require-complete
 
       - name: Sandbox host libraries packaged
         # Wine's tree attaches through libsbx_child.so and execs through the

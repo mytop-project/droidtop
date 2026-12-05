@@ -637,8 +637,9 @@ class ProotRuntime(
      * exec'ing the ARM proot on that x86_64 kernel falls through to
      * `/system/bin/sh` reading the ELF as a script (rig, dq-desktop-01:
      * "libproot.so[1]: syntax error: unexpected '('"). Said as what it is,
-     * with the remedy that works: the per-ABI APK (app/build.gradle.kts
-     * `splits`). Forcing the ABI at install (`pm install --abi`) crashed
+     * with what is wrong: there is no per-ABI APK (docs/SPEC.md 10b), so the
+     * x86_64 library set was incomplete or the device's package manager
+     * is one the ABI-set check has not covered. Forcing the ABI at install (`pm install --abi`) crashed
      * the rig's package installer (dq-desktop-03).
      */
     private fun installedAbiMismatch(): String? {
@@ -651,7 +652,8 @@ class ProotRuntime(
         if (installedAbi == deviceAbi) return null
         return "droidtop is installed as $installedAbi, but this device's own ABI is $deviceAbi: Android " +
             "chose to run droidtop's native code through ARM translation, which cannot start the Linux " +
-            "container tools. Install droidtop's $deviceAbi-only APK instead of the universal one."
+            "container tools. droidtop ships one universal APK, so this device's package manager picked " +
+            "the other ABI's libraries; Desktop mode cannot run here."
     }
 
     override fun primaryWaylandSocketPath(): String =

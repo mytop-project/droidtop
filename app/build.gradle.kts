@@ -65,20 +65,24 @@ android {
         // two together.
     }
 
-    // One universal APK with both ABIs is what the release channel
-    // publishes (docs/SPEC.md 10b). The per-ABI APKs exist because an app's
-    // native libraries are ONE ABI's, chosen at install, and Android-x86
-    // derivatives with ARM translation (the BlueStacks rig) choose
-    // arm64-v8a for the universal APK: their package manager's ABIPicker
-    // takes the x86_64 set only when it holds every arm64 library, and
-    // gamenative's prebuilt natives exist for arm64 alone. Everything droidtop
-    // EXECUTES (proot and its loaders, crane) must be the kernel's own ABI,
-    // so on such a device Desktop mode needs the x86_64 APK (docs/SPEC.md 3).
+    // ONE universal APK with both ABIs, and no arch-specific APK (owner,
+    // 2026-12-04; docs/SPEC.md 10b). An app's native libraries are ONE ABI's,
+    // chosen at install; Android-x86 derivatives with ARM translation choose
+    // arm64-v8a for a universal APK whose x86_64 set is not complete (their
+    // ABIPicker takes the x86_64 set only when it holds every arm64
+    // library). So the invariant is the library sets, not a second APK:
+    // x86_64 holds every arm64 name, and build-scripts/abi_sets.py
+    // --require-complete fails the build otherwise (android-build.yml).
+    // Everything droidtop EXECUTES (proot and its loaders, crane) must be
+    // the kernel's own ABI (docs/SPEC.md 3).
+    //
+    // `reset()` with an empty `include` is what makes the splits produce the
+    // universal APK alone (app-universal-<type>.apk, the names the channel
+    // and the workflows use) and no per-ABI APK.
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "x86_64")
             isUniversalApk = true
         }
     }

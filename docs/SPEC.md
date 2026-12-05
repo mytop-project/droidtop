@@ -2920,7 +2920,8 @@ set holding an ELF of another machine type counts as invalid. Forcing the
 ABI at install (`pm install --abi x86_64`) crashed the rig's package
 installer instead (AIOOBE in `NativeLibraryHelper.copyNativeBinariesWithOverride`,
 dq-desktop-03). So the fat APK's x86_64 set must hold every library the
-arm64 set does (§10b, "Fat APKs only"). The proot check names this case
+arm64 set does (§10b, "Fat APKs only"; CI enforces it with `abi_sets.py
+--require-complete`, and there is no per-ABI APK to install instead). The proot check names this case
 outright (installed ABI versus `Build.SUPPORTED_64_BIT_ABIS[0]`). A real arm64 device (the Retroid) is unaffected.
 
 **Not every Android lets an app trace its children.** The BlueStacks rig
@@ -25418,9 +25419,13 @@ heap on 2026-10-08, after both fixes above (run 37808986646).
 
 **ABIs.** droidtop ships `arm64-v8a` (real hardware) and `x86_64` (x86
 devices and emulators). The release channel publishes one universal APK
-holding both; ABI splits also build an `x86_64`-only APK, uploaded but not
-published, for x86 devices whose package manager installs the universal
-APK as arm64 under ARM translation (`app/build.gradle.kts`, `splits`).
+holding both, and the build makes no other APK: no arm64-only and no
+x86_64-only APK (owner, 2026-12-04: "no arch-specific APKs"). The `splits`
+block in `app/build.gradle.kts` is configured to produce the universal APK
+alone. The updater needs no ABI choice: `release-info.json` names one APK
+per channel and build type, and the package manager picks the ABI at
+install from the device's own ABI list, as Play does with its ABI-matched
+split. What keeps that pick right is the library sets (below).
 
 **Shared UI components (owner handoff, 2026-11-27).** "Switch to mytop-ui
 0.5.0 components and delete droidtop's copies." `vendor/mytop-ui` is pinned
@@ -25862,13 +25867,15 @@ arm64-v8a only when its x86_64 library set is incomplete (the ABI picker's
 rule, §3), so the fix for such a device is a COMPLETE x86_64 set: every
 native library the arm64 set ships (gamenative's included) is built for
 x86_64 too. The AGP `splits` block and the x86_64-only artifact that were
-added the same day as a stopgap are removed once the set is complete.
+added the same day as a stopgap were removed on 2026-12-04, once the set was complete.
 
 The list of what is missing is read from each build, not kept here:
 `build-scripts/abi_sets.py` runs on the universal release APK in
-`android-build.yml` and prints every arm64 name with no x86_64 build. It
-reports while the splits exist and becomes a failing gate
-(`--require-complete`) in the change that removes them. On 2026-09-24
+`android-build.yml` and prints every arm64 name with no x86_64 build. It is a failing gate
+(`--require-complete`) since the change that removed the splits (2026-12-04):
+a native library for arm64-v8a with no x86_64 build fails the build. On 2026-12-04
+the arm64 set held 54 libraries and the x86_64 set 55 (the extra one,
+`libvirgl_vtest.so`, is x86_64-only), so the check passes. On 2026-09-24
 (build of `ce75426`) 24 of the 39 arm64 libraries were missing, all
 gamenative's. `:runtime-windows` builds their x86_64 half with AGP's
 CMake (`runtime-windows/native/CMakeLists.txt`, GameNative's sources in
@@ -26183,8 +26190,14 @@ start to the launch. It does not work where the kernel refuses
 `ptrace(PTRACE_TRACEME)` (the BlueStacks rig, §3); there the Steam path is
 unavailable and says so.
 
-The splits block, the x86_64-only artifact and the proot check's
-install-the-other-APK text go when `abi_sets.py` reports nothing missing.
+The x86_64-only artifact and the proot check's install-the-other-APK text
+went on 2026-12-04, when `abi_sets.py` reported nothing missing (the `splits`
+block stays, configured for the universal APK alone).
+
+Tested: the universal APK installs with `primaryCpuAbi=x86_64` on the Android
+34 `google_apis` x86_64 emulator (ABI list `x86_64,arm64-v8a`). Not tested
+(BlueStacks is gone): other Android-x86 derivatives (Waydroid and the like);
+the library-set rule is the one their ABIPicker is documented to follow.
 
 Copying an arm64 binary into the x86_64 set does not count: the picker
 treats an x86_64 set that holds an ELF of another machine type as invalid.
