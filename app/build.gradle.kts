@@ -60,9 +60,8 @@ android {
         // priv.packages rig check, mytop-project/tracker#130). CI builds the test APK; nothing runs it there.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The ABIs droidtop ships (arm64-v8a for real hardware, x86_64 for
-        // x86 devices and emulators) are set by `splits` below and the
-        // packaging excludes, not an ndk abiFilters block: AGP refuses the
-        // two together.
+        // x86 devices and emulators) are the modules' abiFilters and the
+        // packaging excludes, not an ndk abiFilters block here.
     }
 
     // ONE universal APK with both ABIs, and no arch-specific APK (owner,
@@ -75,17 +74,9 @@ android {
     // --require-complete fails the build otherwise (android-build.yml).
     // Everything droidtop EXECUTES (proot and its loaders, crane) must be
     // the kernel's own ABI (docs/SPEC.md 3).
-    //
-    // `reset()` with an empty `include` is what makes the splits produce the
-    // universal APK alone (app-universal-<type>.apk, the names the channel
-    // and the workflows use) and no per-ABI APK.
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            isUniversalApk = true
-        }
-    }
+
+    // No `splits` block: without one AGP builds the single APK (app-<type>.apk) holding every ABI the
+    // modules and the packaging excludes leave, which is exactly the universal APK, and no per-ABI APK.
 
     // Only configured when the signing secrets are present (real CI runs,
     // via SIGNING_KEYSTORE_PATH/SIGNING_STORE_PASSWORD/SIGNING_KEY_ALIAS/

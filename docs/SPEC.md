@@ -25420,9 +25420,9 @@ heap on 2026-10-08, after both fixes above (run 37808986646).
 **ABIs.** droidtop ships `arm64-v8a` (real hardware) and `x86_64` (x86
 devices and emulators). The release channel publishes one universal APK
 holding both, and the build makes no other APK: no arm64-only and no
-x86_64-only APK (owner, 2026-12-04: "no arch-specific APKs"). The `splits`
-block in `app/build.gradle.kts` is configured to produce the universal APK
-alone. The updater needs no ABI choice: `release-info.json` names one APK
+x86_64-only APK (owner, 2026-12-04: "no arch-specific APKs"). The app has
+no `splits` block (`app/build.gradle.kts`): AGP's single `app-<type>.apk`
+holds both ABIs. The updater needs no ABI choice: `release-info.json` names one APK
 per channel and build type, and the package manager picks the ABI at
 install from the device's own ABI list, as Play does with its ABI-matched
 split. What keeps that pick right is the library sets (below).
@@ -25855,7 +25855,7 @@ rig: 3955/3765/4023 ms debug against 685/738/728 ms release), because a person
 who leaves it on has quietly chosen a build that starts five times slower.
 
 **64-bit only (decided 2026-10-24; owner: "Drop 32-bit ABIs everywhere").** droidtop and every one of its native modules
-build arm64-v8a and x86_64 and nothing else: the app's ABI splits list those two, its packaging excludes
+build arm64-v8a and x86_64 and nothing else: the app has no ABI splits, its packaging excludes
 `lib/armeabi*` and `lib/x86`, each module with native code filters to the two (`abiFilters`), and the CI workflows
 build only them. `build-scripts/abi_sets.py` fails the build when the universal APK carries a library for any other
 ABI. (`libproot-loader32.so` is not a 32-bit ABI: it is proot's 64-bit loader for 32-bit guest programs.)
@@ -26191,8 +26191,8 @@ start to the launch. It does not work where the kernel refuses
 unavailable and says so.
 
 The x86_64-only artifact and the proot check's install-the-other-APK text
-went on 2026-12-04, when `abi_sets.py` reported nothing missing (the `splits`
-block stays, configured for the universal APK alone).
+went on 2026-12-04, when `abi_sets.py` reported nothing missing, with the
+`splits` block (the APK is AGP's plain `app-release.apk` / `app-debug.apk`).
 
 Tested: the universal APK installs with `primaryCpuAbi=x86_64` on the Android
 34 `google_apis` x86_64 emulator (ABI list `x86_64,arm64-v8a`). Not tested

@@ -3,7 +3,7 @@
 # the universal debug build (it installs as x86_64 on the emulator) and its test APK from one android-build run are installed, the rig tests that make sense on
 # a stock emulator are run with `am instrument`, and droidtop is started once to see that it stays up.
 #
-#   scripts/emulator-tests.sh <dir holding app-universal-debug.apk and app-debug-androidTest.apk, at any depth> <results dir>
+#   scripts/emulator-tests.sh <dir holding app-debug.apk and app-debug-androidTest.apk, at any depth> <results dir>
 #
 # Fails when the contained-files test fails or droidtop does not start. PluginStartRigTest is run and reported, and
 # does not fail the run: it holds a start-time budget that the BlueStacks rig itself does not yet meet, and a CI
@@ -81,10 +81,10 @@ instrument() {
 say "## Emulator tests"
 
 # The artifacts keep the folders the build wrote them in, so the two APKs are found by name.
-app_apk="$(find "$apks" -name app-universal-debug.apk | head -1)"
+app_apk="$(find "$apks" -name app-debug.apk | head -1)"
 test_apk="$(find "$apks" -name app-debug-androidTest.apk | head -1)"
 if [ -z "$app_apk" ] || [ -z "$test_apk" ]; then
-  say "- the build's APKs are not all there: app-universal-debug.apk '${app_apk}', app-debug-androidTest.apk '${test_apk}'"
+  say "- the build's APKs are not all there: app-debug.apk '${app_apk}', app-debug-androidTest.apk '${test_apk}'"
   exit 1
 fi
 

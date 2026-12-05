@@ -99,8 +99,8 @@ BASE_VERSION = "0.2.0"
 # later, promoted to testing or stable, so the names it references have to be
 # identical everywhere it might land.
 ASSETS = [
-    ("droidtop.apk", "apk/release/app-universal-release.apk"),
-    ("droidtop-debug.apk", "apk/debug/app-universal-debug.apk"),
+    ("droidtop.apk", "apk/release/app-release.apk"),
+    ("droidtop-debug.apk", "apk/debug/app-debug.apk"),
     ("release-info.json", "release-info.json"),
 ]
 STAGED_PREFIX = "next."
